@@ -13,6 +13,7 @@ su ruta.
 |---|---|---|---|
 | [Sálvese quien pueda!](juegos/salvese/) — correr por el oro y bombardear a tus amigos en un tablero, todos a la vez | 1 a 10 | 4 min | jugable, falta playtest con gente |
 | [¡Una más!](juegos/unamas/) — pedir otra carta o plantarse, sin repetir número | 1 a 10 | 7 min | jugable, falta playtest con gente |
+| [Batalla Naval](juegos/naval/) — dos equipos, cada uno vota dónde disparar | 1 a 10 | 10 min | jugable, falta playtest con gente |
 
 ## Estructura
 

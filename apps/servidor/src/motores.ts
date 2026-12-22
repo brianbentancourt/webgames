@@ -3,6 +3,7 @@
  * pone sus reglas en su `core`; acá solo se enchufan a la misma forma.
  */
 
+import * as naval from '@naval/core';
 import * as salvese from '@salvese/core';
 import * as unamas from '@unamas/core';
 
@@ -16,7 +17,8 @@ export interface Participante {
 export type Entrante =
   | Exclude<salvese.MensajeEntrante, { t: 'jugar' }>
   | salvese.MensajeEntrante
-  | unamas.MensajeEntrante;
+  | unamas.MensajeEntrante
+  | naval.MensajeEntrante;
 
 export type Comando =
   | { t: 'empezar'; semilla: string; jugadores: Participante[] }
@@ -93,6 +95,30 @@ export const MOTORES = {
     },
     proyectarTV: (e, ctx) => unamas.proyectarTV(e as unamas.EstadoPartida, ctx),
     proyectarJugador: (e, id, ctx) => unamas.proyectarJugador(e as unamas.EstadoPartida, id, ctx),
+  },
+  naval: {
+    ruta: '/ws/naval',
+    version: naval.VERSION_PROTOCOLO,
+    limites: naval.LIMITES,
+    nombresBot: ['Almirante Tuerca'],
+    leer: naval.leerEntrante,
+    jugada: (m, jugador) => {
+      if (m.t === 'cambiar_equipo' || m.t === 'sortear' || m.t === 'zarpar') return { t: m.t, jugador } as Comando;
+      if (m.t === 'mira' || m.t === 'fuego') return { t: m.t, jugador, celda: m.celda } as Comando;
+      return null;
+    },
+    reducir: (e, c) => naval.reducir(e as naval.EstadoPartida | null, c as naval.Comando),
+    marcador: (e) => {
+      const p = e as naval.EstadoPartida;
+      // El puntaje es del equipo: las casillas de barco que acertó.
+      const aciertos = ([0, 1] as const).map((i) => {
+        const rival = new Set(p.equipos[i === 0 ? 1 : 0].barcos.flat());
+        return p.equipos[i].tiros.filter((c) => rival.has(c)).length;
+      });
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: aciertos[j.equipo]! })) };
+    },
+    proyectarTV: (e, ctx) => naval.proyectarTV(e as naval.EstadoPartida, ctx),
+    proyectarJugador: (e, id, ctx) => naval.proyectarJugador(e as naval.EstadoPartida, id, ctx),
   },
 } satisfies Record<string, Motor>;
 

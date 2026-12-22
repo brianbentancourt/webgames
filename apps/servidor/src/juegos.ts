@@ -48,6 +48,15 @@ export const JUEGOS: readonly FichaJuego[] = [
     estado: 'jugable',
     carpeta: 'unamas',
   },
+  {
+    id: 'naval',
+    nombre: 'Batalla Naval',
+    resumen: 'Dos equipos, dos flotas escondidas. Pónganse de acuerdo dónde disparar.',
+    jugadores: '1 a 10',
+    minutos: 10,
+    estado: 'jugable',
+    carpeta: 'naval',
+  },
 ];
 
 /**
