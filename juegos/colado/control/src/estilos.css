@@ -1,0 +1,472 @@
+/* El celular: el lienzo y poco más. */
+
+:root {
+  --fondo: #1b1035;
+  --tinta: #fff6e0;
+  --suave: rgba(255, 246, 224, 0.65);
+  --oro: #ffcb3d;
+  --brasa: #ff7a3c;
+  --panel: rgba(255, 255, 255, 0.08);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#raiz {
+  min-height: 100%;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: ui-rounded, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 18px;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+.marco {
+  min-height: 100dvh;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+}
+
+.contenido {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.cabecera-marca {
+  color: var(--oro);
+  font-weight: 900;
+}
+
+.cabecera-derecha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ficha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+}
+
+.ficha-cara {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+
+.boton-ayuda {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--suave);
+  background: none;
+  font-weight: 800;
+}
+
+.enlace-volver,
+.sala-codigo {
+  color: var(--suave);
+  text-decoration: none;
+  letter-spacing: 0.08em;
+}
+
+.portada {
+  text-align: center;
+  padding: 3vh 0 1vh;
+}
+
+.portada-marca {
+  font-size: 34px;
+  font-weight: 900;
+  color: var(--oro);
+  line-height: 1.1;
+}
+
+.portada-bajada {
+  color: var(--suave);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo-etiqueta,
+.campo-ayuda {
+  color: var(--suave);
+  font-size: 14px;
+}
+
+.campo input {
+  background: var(--panel);
+  border: 2px solid transparent;
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 22px;
+  width: 100%;
+}
+
+.campo input:focus {
+  border-color: var(--oro);
+  outline: none;
+}
+
+.campo .campo-codigo {
+  text-align: center;
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: 0.3em;
+}
+
+.error {
+  color: #ff8a75;
+  font-weight: 700;
+}
+
+.formulario button,
+.grande,
+.modal-contenido button {
+  border: 0;
+  border-radius: 16px;
+  padding: 18px;
+  background: var(--brasa);
+  color: #1a0d00;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.grande.secundario {
+  background: var(--panel);
+  color: var(--tinta);
+}
+
+button:disabled {
+  opacity: 0.45;
+}
+
+.estado {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+}
+
+.estado-icono {
+  font-size: 56px;
+  line-height: 1.1;
+}
+
+.estado-titulo {
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.estado-etiqueta {
+  color: var(--suave);
+  font-size: 14px;
+}
+
+.estado-bien .estado-titulo {
+  color: var(--oro);
+}
+
+.estado-mal .estado-titulo {
+  color: #ff6a52;
+}
+
+.cuenta {
+  font-size: 40vw;
+  font-weight: 900;
+  color: var(--oro);
+}
+
+.lista-jugadores {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.lista-jugadores li {
+  display: flex;
+  gap: 6px;
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.lista-jugadores span {
+  margin-left: auto;
+  color: #7fe07a;
+}
+
+.modal-contenido h3 {
+  font-size: 16px;
+  color: var(--oro);
+}
+
+.segundos {
+  text-align: center;
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 900;
+}
+
+.urgente {
+  color: #ff5a43;
+}
+
+@media (min-width: 520px) {
+  .cuenta {
+    font-size: 200px;
+  }
+}
+
+.separador {
+  text-align: center;
+  font-weight: 800;
+  margin-top: 8px;
+}
+
+.quitar {
+  border: 0;
+  background: none;
+  font-size: 22px;
+  padding: 0 4px;
+}
+
+.invitar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.invitar-codigo {
+  font-size: 48px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  color: var(--brasa);
+  line-height: 1;
+}
+
+.invitar img {
+  width: 180px;
+  border-radius: 12px;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 10;
+}
+
+.modal-contenido {
+  background: #1d2844;
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100dvh - 32px);
+}
+
+.modal-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.modal-lista-ayuda {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.destello {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  box-shadow: inset 0 0 60px 18px var(--oro);
+  opacity: 0;
+  animation: destellar 0.6s ease-out 2;
+}
+
+@keyframes destellar {
+  30% {
+    opacity: 1;
+  }
+}
+
+.despues {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.despues small,
+.voto small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--suave);
+}
+
+.voto {
+  text-align: center;
+  font-weight: 800;
+}
+
+.salir {
+  border: 0;
+  background: none;
+  color: var(--suave);
+  text-decoration: underline;
+  padding: 10px;
+}
+
+.faltan {
+  text-align: center;
+  color: var(--suave);
+}
+
+.contenido > .estado-titulo {
+  text-align: center;
+}
+
+.categoria {
+  text-align: center;
+  color: var(--oro);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.lienzo {
+  width: 100%;
+  aspect-ratio: 1;
+  background: #0e0820;
+  border: 3px solid var(--panel);
+  border-radius: 18px;
+}
+
+.lienzo.activo {
+  border-color: var(--oro);
+  touch-action: none;
+}
+
+.lienzo polyline {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.leyenda {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  font-size: 15px;
+}
+
+.leyenda li {
+  border-bottom: 4px solid;
+}
+
+.botonera {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.marco .botonera button,
+.marco .secreto {
+  min-height: 56px;
+  padding: 10px;
+  border: 3px solid var(--panel);
+  border-radius: 14px;
+  background: var(--panel);
+  font-weight: 800;
+}
+
+.marco .botonera button.elegido {
+  border-color: var(--oro);
+  background: rgba(255, 203, 61, 0.25);
+}
+
+.marco .secreto {
+  width: 100%;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.puntajes {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.puntajes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-left: 6px solid;
+  border-radius: 8px;
+  background: var(--panel);
+}

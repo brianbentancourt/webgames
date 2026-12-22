@@ -1,0 +1,96 @@
+/* El tablero mide lo que le diga quien lo use: todo sale de su ancho. */
+
+.tablero {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  border-radius: 4%;
+  background: #1c3557;
+}
+
+.tablero[data-golpe='0'] {
+  animation: temblor-a 0.45s;
+}
+
+.tablero[data-golpe='1'] {
+  animation: temblor-b 0.45s;
+}
+
+.hueco,
+.ficha-pos {
+  position: absolute;
+  width: 22cqw;
+  height: 22cqw;
+  left: calc(2.4cqw + var(--col) * 24.4cqw);
+  top: calc(2.4cqw + var(--fila) * 24.4cqw);
+}
+
+.hueco {
+  border-radius: 3cqw;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.ficha-pos {
+  display: grid;
+  place-items: center;
+  transition:
+    left 0.13s ease-out,
+    top 0.13s ease-out;
+}
+
+.bola {
+  display: grid;
+  place-items: center;
+  width: calc(var(--talle) * 22cqw);
+  height: calc(var(--talle) * 22cqw);
+  border-radius: 50%;
+  font-size: 10cqw;
+  font-weight: 900;
+  color: #10263f;
+  background: radial-gradient(circle at 32% 28%, #fff, var(--tono) 75%);
+  box-shadow: inset -0.8cqw -1.2cqw 2cqw rgba(10, 30, 60, 0.3);
+  animation: nacer 0.18s ease-out;
+}
+
+.bola[data-nivel='1'] { --tono: #e8f4ff; --talle: 0.62; }
+.bola[data-nivel='2'] { --tono: #c4e4ff; --talle: 0.68; }
+.bola[data-nivel='3'] { --tono: #93d0ff; --talle: 0.74; }
+.bola[data-nivel='4'] { --tono: #6fe0d8; --talle: 0.8; }
+.bola[data-nivel='5'] { --tono: #8be68a; --talle: 0.86; }
+.bola[data-nivel='6'] { --tono: #ffd95e; --talle: 0.91; }
+.bola[data-nivel='7'] { --tono: #ffa24d; --talle: 0.96; }
+.bola[data-nivel='8'] { --tono: #ff6f6f; --talle: 1; }
+.bola[data-nivel='9'] { --tono: #c78bff; --talle: 1; }
+
+.roca {
+  width: 20cqw;
+  height: 18cqw;
+  border-radius: 42% 46% 30% 34% / 52% 56% 30% 32%;
+  background: linear-gradient(150deg, #9a9088, #4d4641 70%);
+  box-shadow: inset -1cqw -1.4cqw 2cqw rgba(0, 0, 0, 0.35);
+  animation: caer 0.35s ease-in;
+}
+
+@keyframes nacer {
+  from {
+    scale: 0.3;
+  }
+}
+
+@keyframes caer {
+  from {
+    translate: 0 -30cqw;
+    opacity: 0;
+  }
+}
+
+@keyframes temblor-a {
+  20%, 60% { translate: -2% 0; }
+  40%, 80% { translate: 2% 0; }
+}
+
+@keyframes temblor-b {
+  20%, 60% { translate: 2% 0; }
+  40%, 80% { translate: -2% 0; }
+}

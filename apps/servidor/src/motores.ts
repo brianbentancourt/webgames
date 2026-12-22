@@ -3,6 +3,8 @@
  * pone sus reglas en su `core`; acá solo se enchufan a la misma forma.
  */
 
+import * as avalancha from '@avalancha/core';
+import * as colado from '@colado/core';
 import * as naval from '@naval/core';
 import * as salvese from '@salvese/core';
 import * as unamas from '@unamas/core';
@@ -18,6 +20,8 @@ export type Entrante =
   | Exclude<salvese.MensajeEntrante, { t: 'jugar' }>
   | salvese.MensajeEntrante
   | unamas.MensajeEntrante
+  | avalancha.MensajeEntrante
+  | colado.MensajeEntrante
   | naval.MensajeEntrante;
 
 export type Comando =
@@ -95,6 +99,44 @@ export const MOTORES = {
     },
     proyectarTV: (e, ctx) => unamas.proyectarTV(e as unamas.EstadoPartida, ctx),
     proyectarJugador: (e, id, ctx) => unamas.proyectarJugador(e as unamas.EstadoPartida, id, ctx),
+  },
+  colado: {
+    ruta: '/ws/colado',
+    version: colado.VERSION_PROTOCOLO,
+    limites: colado.LIMITES,
+    // Sin bots: no saben dibujar ni disimular.
+    nombresBot: [],
+    leer: colado.leerEntrante,
+    jugada: (m, jugador) => {
+      if (m.t === 'visto') return { t: 'visto', jugador } as Comando;
+      if (m.t === 'trazo') return { t: 'trazo', jugador, puntos: m.puntos } as Comando;
+      // `votar` y `adivinar` solo existen en este juego.
+      if (m.t === 'votar') return { t: 'votar', jugador, a: m.a } as Comando;
+      if (m.t === 'adivinar') return { t: 'adivinar', jugador, palabra: m.palabra } as Comando;
+      return null;
+    },
+    reducir: (e, c) => colado.reducir(e as colado.EstadoPartida | null, c as colado.Comando),
+    marcador: (e) => {
+      const p = e as colado.EstadoPartida;
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: j.total })) };
+    },
+    proyectarTV: (e, ctx) => colado.proyectarTV(e as colado.EstadoPartida, ctx),
+    proyectarJugador: (e, id, ctx) => colado.proyectarJugador(e as colado.EstadoPartida, id, ctx),
+  },
+  avalancha: {
+    ruta: '/ws/avalancha',
+    version: avalancha.VERSION_PROTOCOLO,
+    limites: avalancha.LIMITES,
+    nombresBot: ['Tuerca'],
+    leer: avalancha.leerEntrante,
+    jugada: (m, jugador) => (m.t === 'mover' ? ({ t: 'mover', jugador, dir: m.dir } as Comando) : null),
+    reducir: (e, c) => avalancha.reducir(e as avalancha.EstadoPartida | null, c as avalancha.Comando),
+    marcador: (e) => {
+      const p = e as avalancha.EstadoPartida;
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: j.puntos })) };
+    },
+    proyectarTV: (e, ctx) => avalancha.proyectarTV(e as avalancha.EstadoPartida, ctx),
+    proyectarJugador: (e, id, ctx) => avalancha.proyectarJugador(e as avalancha.EstadoPartida, id, ctx),
   },
   naval: {
     ruta: '/ws/naval',

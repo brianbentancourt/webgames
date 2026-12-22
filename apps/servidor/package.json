@@ -10,8 +10,10 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@naval/core": "workspace:*",
+    "@avalancha/core": "workspace:*",
     "@salvese/core": "workspace:*",
+    "@colado/core": "workspace:*",
+    "@naval/core": "workspace:*",
     "@unamas/core": "workspace:*",
     "ws": "^8.18.0",
     "zod": "^3.24.1"

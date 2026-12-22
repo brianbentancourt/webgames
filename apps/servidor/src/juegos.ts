@@ -49,6 +49,15 @@ export const JUEGOS: readonly FichaJuego[] = [
     carpeta: 'unamas',
   },
   {
+    id: 'avalancha',
+    nombre: 'Avalancha',
+    resumen: 'Duelo de nieve: juntá bolas iguales y tirale rocas al otro.',
+    jugadores: '1 a 2',
+    minutos: 6,
+    estado: 'jugable',
+    carpeta: 'avalancha',
+  },
+  {
     id: 'naval',
     nombre: 'Batalla Naval',
     resumen: 'Dos equipos, dos flotas escondidas. Pónganse de acuerdo dónde disparar.',
@@ -56,6 +65,15 @@ export const JUEGOS: readonly FichaJuego[] = [
     minutos: 10,
     estado: 'jugable',
     carpeta: 'naval',
+  },
+  {
+    id: 'colado',
+    nombre: 'El Colado',
+    resumen: 'Dibujen juntos una palabra, un trazo cada uno. Hay uno que no sabe cuál es.',
+    jugadores: '3 a 10',
+    minutos: 10,
+    estado: 'jugable',
+    carpeta: 'colado',
   },
 ];
 

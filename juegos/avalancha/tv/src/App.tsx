@@ -1,0 +1,185 @@
+/**
+ * Renderer tonto (D4). Recibe estado y pinta. No calcula reglas, no decide cuándo
+ * animar: las animaciones se disparan por cambio de `paso`.
+ *
+ * Acá vive la sala: cómo sumarse, cómo se juega, quién llegó y qué tablero se
+ * vota. La partida la pinta `JuegoTV`.
+ *
+ * La sala es lo primero que ve una mesa que nunca jugó, desde el sillón. Tiene
+ * que contestar tres preguntas sin que nadie lea en voz alta: cómo entro, de qué
+ * se trata y cuándo arranca.
+ */
+
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import type { VistaTV } from '@avalancha/core';
+import { personaje } from '@avalancha/core';
+import { useConexion } from './conexion.js';
+import { JuegoTV } from './JuegoTV.js';
+
+interface JugadorEnSala {
+  id: string;
+  nombre: string;
+  listo: boolean;
+}
+
+/**
+ * Adónde mandar a los celulares. En producción el control cuelga del mismo
+ * origen; en desarrollo lo sirve otro Vite, en el 5174 del mismo host.
+ */
+function urlControl(codigo: string | null): { completa: string; visible: string } {
+  const base = import.meta.env.DEV
+    ? `${location.protocol}//${location.hostname}:5180/`
+    : `${location.origin}/avalancha/control/`;
+  return {
+    completa: codigo ? `${base}?sala=${codigo}` : base,
+    visible: base.replace(/^https?:\/\//, '').replace(/\/$/, ''),
+  };
+}
+
+function Sala({
+  codigo,
+  jugadores,
+  bots,
+  cuentaRegresiva,
+  quitar,
+}: {
+  codigo: string | null;
+  jugadores: JugadorEnSala[];
+  bots: boolean;
+  cuentaRegresiva: number | null;
+  quitar: (id: string) => void;
+}) {
+  const [qr, setQr] = useState<string | null>(null);
+  const url = urlControl(codigo);
+
+  useEffect(() => {
+    if (!codigo) {
+      setQr(null);
+      return;
+    }
+    QRCode.toDataURL(url.completa, { margin: 1, width: 480, color: { dark: '#0d1b2e', light: '#eef7ff' } })
+      .then(setQr)
+      .catch((err) => console.error('no se pudo generar el QR:', err));
+  }, [codigo, url.completa]);
+
+  const listos = jugadores.filter((j) => j.listo).length;
+  const contraLaMaquina = bots && jugadores.length === 1;
+  const estado =
+    jugadores.length === 0
+      ? 'Escaneen el código con el celu'
+      : listos < jugadores.length
+        ? `${listos} de ${jugadores.length} listos`
+        : 'Todos listos';
+
+  return (
+    <main className="sala">
+      <header className="sala-cabecera">
+        <h1>Avalancha</h1>
+        <p>Juntá nieve. Tirale rocas al otro.</p>
+        <a href="/">← juegos</a>
+      </header>
+
+      <div className="sala-cuerpo">
+        <div className="sumate">
+          {qr && <img src={qr} alt="QR para entrar a la sala" />}
+          <p className="sumate-url">
+            o entrá a <strong>{url.visible}</strong>
+          </p>
+          <p className="sumate-codigo">{codigo ?? '····'}</p>
+        </div>
+
+        <div className="sala-mesa">
+          <ul className="sala-jugadores">
+            {jugadores.map((j, i) => (
+              <li key={j.id} style={{ '--color': personaje(i).color } as React.CSSProperties}>
+                <span className="sala-emoji">{personaje(i).emoji}</span>
+                <span>{j.nombre}</span>
+                <span className="sala-check">{j.listo ? '✓' : '…'}</span>
+                <button onClick={() => quitar(j.id)} title={`Sacar a ${j.nombre}`}>
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="sala-estado">{estado}</p>
+          {contraLaMaquina && <p className="sala-bots">Si no entra nadie más, el rival es la máquina</p>}
+        </div>
+      </div>
+
+      <ol className="reglas">
+        <li>
+          <span>👆</span>
+          <strong>Deslizá:</strong> las bolas iguales se juntan
+        </li>
+        <li>
+          <span>🪨</span>
+          <strong>Las bolas grandes</strong> le tiran rocas al otro
+        </li>
+        <li>
+          <span>🏔️</span>
+          <strong>Gana</strong> quien llegue a la bola 9 o no se trabe
+        </li>
+      </ol>
+
+      {cuentaRegresiva !== null && (
+        <div className="cuenta" key={cuentaRegresiva}>
+          {cuentaRegresiva}
+        </div>
+      )}
+    </main>
+  );
+}
+
+export function App() {
+  const { estado, ultimo, mandar, desactualizado } = useConexion();
+  const [codigo, setCodigo] = useState<string | null>(null);
+  const [jugadores, setJugadores] = useState<JugadorEnSala[]>([]);
+  const [cuentaRegresiva, setCuentaRegresiva] = useState<number | null>(null);
+  const [vistaJuego, setVistaJuego] = useState<VistaTV | null>(null);
+  const [bots, setBots] = useState(true);
+
+  useEffect(() => {
+    if (ultimo === null) return;
+    if (ultimo.t === 'sala') {
+      setCodigo(ultimo.codigo);
+      setJugadores(ultimo.jugadores);
+      setCuentaRegresiva(ultimo.cuentaRegresiva ?? null);
+      setBots(ultimo.bots);
+      setVistaJuego(null);
+    }
+    if (ultimo.t === 'tv') setVistaJuego(ultimo.vista);
+  }, [ultimo]);
+
+  // Recargarse solo ya se intentó una vez en `conexion.ts` y no alcanzó: acá el
+  // problema no es el caché, así que se dice y no se reintenta en loop.
+  if (desactualizado) {
+    return (
+      <main className="aviso-pantalla">
+        <p className="aviso-titulo">El servidor se actualizó</p>
+        <p className="aviso-texto">Recargá esta pantalla para seguir jugando.</p>
+      </main>
+    );
+  }
+
+  if (estado !== 'abierta') {
+    return (
+      <main className="aviso-pantalla">
+        <p className="aviso-titulo brasa">Avalancha</p>
+        <p className="aviso-texto">buscando el servidor…</p>
+      </main>
+    );
+  }
+
+  if (vistaJuego) return <JuegoTV vista={vistaJuego} codigo={codigo} />;
+
+  return (
+    <Sala
+      codigo={codigo}
+      jugadores={jugadores}
+      bots={bots}
+      cuentaRegresiva={cuentaRegresiva}
+      quitar={(id) => mandar({ t: 'quitar_jugador', jugador: id })}
+    />
+  );
+}

@@ -1,0 +1,368 @@
+/*
+ * Se mira desde el sillón: todo grande, todo en una pantalla, sin scroll.
+ */
+
+:root {
+  --fondo: #1b1035;
+  --tinta: #fff6e0;
+  --suave: rgba(255, 246, 224, 0.65);
+  --oro: #ffcb3d;
+  --brasa: #ff7a3c;
+  --panel: rgba(10, 14, 28, 0.82);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#raiz {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: ui-rounded, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  font-size: 2.8vh;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+.aviso-pantalla {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 2vh;
+}
+
+.aviso-titulo {
+  font-size: 7vh;
+  font-weight: 900;
+  color: var(--brasa);
+}
+
+/* ------------------------------------------------------------------ */
+/* Sala                                                                */
+/* ------------------------------------------------------------------ */
+
+.sala {
+  height: 100%;
+  padding: 4vh 4vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2vh;
+  background: radial-gradient(circle at 30% 20%, #4a2a7a, var(--fondo) 70%);
+}
+
+.sala-cabecera {
+  display: flex;
+  align-items: baseline;
+  gap: 2vw;
+}
+
+.sala-cabecera h1 {
+  font-size: 7vh;
+  font-weight: 900;
+  color: var(--oro);
+  text-shadow: 0 0.6vh 0 #000;
+}
+
+.sala-cabecera a {
+  margin-left: auto;
+  color: var(--suave);
+}
+
+.sala-cuerpo {
+  display: flex;
+  gap: 4vw;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
+}
+
+.sumate {
+  text-align: center;
+}
+
+.sumate img {
+  height: 34vh;
+  border-radius: 2vh;
+  display: block;
+  margin: 0 auto 1vh;
+}
+
+.sumate-codigo {
+  font-size: 10vh;
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  color: var(--brasa);
+  line-height: 1;
+}
+
+.sala-mesa {
+  flex: 1;
+}
+
+.sala-jugadores {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5vh 1.5vw;
+}
+
+.sala-jugadores li {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  padding: 1vh 1.2vw;
+  border-radius: 2vh;
+  background: var(--panel);
+  border-left: 1vh solid var(--color);
+  font-size: 4vh;
+  font-weight: 800;
+  animation: aparecer 0.35s ease-out;
+}
+
+.sala-emoji {
+  font-size: 5.5vh;
+}
+
+.sala-check {
+  margin-left: auto;
+  color: #7fe07a;
+}
+
+.sala-jugadores button {
+  background: none;
+  border: 0;
+  color: var(--suave);
+  font-size: 3vh;
+  cursor: pointer;
+}
+
+.sala-estado {
+  font-size: 4vh;
+  font-weight: 800;
+  margin-top: 2.5vh;
+}
+
+.sala-bots {
+  color: var(--suave);
+}
+
+.reglas {
+  display: flex;
+  gap: 2vw;
+}
+
+.reglas li {
+  flex: 1;
+  background: var(--panel);
+  border-radius: 2vh;
+  padding: 1.6vh 1.4vw;
+  font-size: 3.2vh;
+}
+
+.reglas li span {
+  font-size: 5vh;
+  margin-right: 0.8vw;
+  vertical-align: middle;
+}
+
+.cuenta {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 50vh;
+  font-weight: 900;
+  color: var(--oro);
+  background: rgba(10, 14, 28, 0.6);
+  animation: latido 0.9s ease-out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Partida                                                             */
+/* ------------------------------------------------------------------ */
+
+.juego {
+  height: 100%;
+  padding: 2vh 2vw;
+  display: flex;
+  flex-direction: column;
+  gap: 2vh;
+}
+
+.juego-cabecera {
+  display: flex;
+  justify-content: space-between;
+  font-size: 4vh;
+  color: var(--suave);
+}
+
+.juego-cabecera strong {
+  color: var(--oro);
+  text-transform: uppercase;
+}
+
+.juego-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 3vw;
+  justify-content: center;
+}
+
+.lienzo {
+  height: 100%;
+  aspect-ratio: 1;
+  max-width: 62vw;
+  background: #0e0820;
+  border: 0.6vh solid rgba(255, 246, 224, 0.15);
+  border-radius: 3vh;
+}
+
+.lienzo polyline {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: trazar 0.8s ease-out;
+}
+
+.panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5vh;
+}
+
+.titulo {
+  font-size: 6vh;
+  font-weight: 900;
+}
+
+.palabra {
+  font-size: 8vh;
+  font-weight: 900;
+  color: var(--brasa);
+  text-transform: uppercase;
+}
+
+.segundos {
+  font-size: 9vh;
+  font-weight: 900;
+  color: var(--oro);
+}
+
+.segundos.urgente {
+  color: var(--brasa);
+}
+
+.fila {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8vh;
+}
+
+.fila.doble {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fila.doble li {
+  min-width: 0;
+  gap: 0.5vw;
+  padding: 0.6vh 0.5vw;
+  font-size: 2.5vh;
+}
+
+.fila.doble li > span:nth-child(2) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fila li {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  padding: 0.6vh 1vw;
+  border-radius: 1.5vh;
+  border-left: 1vh solid var(--color);
+  background: var(--panel);
+  font-size: 3.2vh;
+  font-weight: 800;
+}
+
+.fila li.activo {
+  outline: 0.5vh solid var(--oro);
+}
+
+.fila li.ausente {
+  opacity: 0.4;
+}
+
+.fila small {
+  display: block;
+  font-size: 2.2vh;
+  font-weight: 400;
+  color: var(--suave);
+}
+
+.fila-dato {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.podio {
+  width: 50vw;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.opciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5vh 1vw;
+}
+
+.opciones li {
+  padding: 2vh 1vw;
+  border-radius: 2vh;
+  background: var(--panel);
+  text-align: center;
+  font-size: 3.6vh;
+  font-weight: 800;
+}
+
+@keyframes trazar {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes latido {
+  50% {
+    scale: 1.12;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
