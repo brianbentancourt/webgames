@@ -48,6 +48,9 @@ importers:
       '@salvese/core':
         specifier: workspace:*
         version: link:../../juegos/salvese/core
+      '@unamas/core':
+        specifier: workspace:*
+        version: link:../../juegos/unamas/core
       ws:
         specifier: ^8.18.0
         version: 8.21.1
@@ -96,6 +99,74 @@ importers:
   juegos/salvese/tv:
     dependencies:
       '@salvese/core':
+        specifier: workspace:*
+        version: link:../core
+      qrcode:
+        specifier: ^1.5.4
+        version: 1.5.4
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.3.1
+        version: 18.3.1(react@18.3.1)
+    devDependencies:
+      '@types/qrcode':
+        specifier: ^1.5.6
+        version: 1.5.6
+      '@types/react':
+        specifier: ^18.3.17
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ^18.3.5
+        version: 18.3.7(@types/react@18.3.31)
+      '@vitejs/plugin-react':
+        specifier: ^4.3.4
+        version: 4.7.0(vite@6.4.3(@types/node@22.20.1)(tsx@4.23.5))
+      vite:
+        specifier: ^6.0.5
+        version: 6.4.3(@types/node@22.20.1)(tsx@4.23.5)
+
+  juegos/unamas/control:
+    dependencies:
+      '@unamas/core':
+        specifier: workspace:*
+        version: link:../core
+      qrcode:
+        specifier: ^1.5.4
+        version: 1.5.4
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.3.1
+        version: 18.3.1(react@18.3.1)
+    devDependencies:
+      '@types/qrcode':
+        specifier: ^1.5.6
+        version: 1.5.6
+      '@types/react':
+        specifier: ^18.3.17
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ^18.3.5
+        version: 18.3.7(@types/react@18.3.31)
+      '@vitejs/plugin-react':
+        specifier: ^4.3.4
+        version: 4.7.0(vite@6.4.3(@types/node@22.20.1)(tsx@4.23.5))
+      vite:
+        specifier: ^6.0.5
+        version: 6.4.3(@types/node@22.20.1)(tsx@4.23.5)
+
+  juegos/unamas/core:
+    dependencies:
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
+
+  juegos/unamas/tv:
+    dependencies:
+      '@unamas/core':
         specifier: workspace:*
         version: link:../core
       qrcode:

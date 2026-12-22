@@ -12,6 +12,7 @@ su ruta.
 | Juego | Jugadores | Dura | Estado |
 |---|---|---|---|
 | [Sálvese quien pueda!](juegos/salvese/) — correr por el oro y bombardear a tus amigos en un tablero, todos a la vez | 1 a 10 | 4 min | jugable, falta playtest con gente |
+| [¡Una más!](juegos/unamas/) — pedir otra carta o plantarse, sin repetir número | 1 a 10 | 7 min | jugable, falta playtest con gente |
 
 ## Estructura
 
@@ -32,8 +33,9 @@ su ruta.
   /cloudflared   publicar el repo en un dominio propio
 ```
 
-**Agregar un juego** es agregar una carpeta en `/juegos` y una entrada en
-`apps/servidor/src/juegos.ts`. De ahí salen las rutas que se montan y la lista que
+**Agregar un juego** es agregar una carpeta en `/juegos`, una entrada en
+`apps/servidor/src/juegos.ts` y enchufar sus reglas en `apps/servidor/src/motores.ts`.
+De la primera lista salen las rutas que se montan y la lista que
 pinta el menú: no hay una segunda lista que se pueda desincronizar.
 
 ## Cómo se corre

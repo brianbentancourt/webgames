@@ -39,6 +39,15 @@ export const JUEGOS: readonly FichaJuego[] = [
     estado: 'jugable',
     carpeta: 'salvese',
   },
+  {
+    id: 'unamas',
+    nombre: '¡Una más!',
+    resumen: 'Pedí otra carta o plantate. Si repetís número, perdés la ronda.',
+    jugadores: '1 a 10',
+    minutos: 7,
+    estado: 'jugable',
+    carpeta: 'unamas',
+  },
 ];
 
 /**

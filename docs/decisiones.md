@@ -397,3 +397,17 @@ efectos `agendar`/`publicar` (D4).
 **Qué se fue.** El paquete de tableros (`/tableros`), el perro, el baúl secreto y la
 calibración en `apps/servidor/src/travesia.test.ts`; ahora las partidas de bots se prueban en
 `juegos/salvese/core/src/maquina.test.ts`.
+
+---
+
+### D26 — Segundo juego: ¡Una más!, y el servidor aprende a correr varios
+
+Un juego de cartas de tentar la suerte (`juegos/unamas`). Reglas en `juegos/unamas/docs/diseno.md`.
+
+**Por qué, si D25 sacó un "sigo o me vuelvo".** Aquel tenía una sola decisión y nadie podía
+tocar a nadie. Acá hay cartas para congelar o complicar a otro y las rondas son cortas. Convive
+con Sálvese, no lo reemplaza.
+
+**Lo que resultó común (ver D17).** Salas, lobby y reconexión. El servidor enchufa cada juego por
+`apps/servidor/src/motores.ts` y la ruta del socket dice cuál es (`/ws` Sálvese, `/ws/unamas`), así
+el protocolo de Sálvese no cambió. Los clientes se copiaron: con dos casos todavía no se abstrae.

@@ -1,0 +1,791 @@
+/*
+ * Se mira desde el sillón: todo grande, todo en una pantalla, sin scroll.
+ */
+
+:root {
+  --fondo: #1b1035;
+  --tinta: #fff6e0;
+  --suave: rgba(255, 246, 224, 0.65);
+  --oro: #ffcb3d;
+  --brasa: #ff7a3c;
+  --panel: rgba(10, 14, 28, 0.82);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#raiz {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: ui-rounded, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  font-size: 2.8vh;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+.aviso-pantalla {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 2vh;
+}
+
+.aviso-titulo {
+  font-size: 7vh;
+  font-weight: 900;
+  color: var(--brasa);
+}
+
+/* ------------------------------------------------------------------ */
+/* Sala                                                                */
+/* ------------------------------------------------------------------ */
+
+.sala {
+  height: 100%;
+  padding: 4vh 4vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2vh;
+  background: radial-gradient(circle at 30% 20%, #4a2a7a, var(--fondo) 70%);
+}
+
+.sala-cabecera {
+  display: flex;
+  align-items: baseline;
+  gap: 2vw;
+}
+
+.sala-cabecera h1 {
+  font-size: 7vh;
+  font-weight: 900;
+  color: var(--oro);
+  text-shadow: 0 0.6vh 0 #000;
+}
+
+.sala-cabecera a {
+  margin-left: auto;
+  color: var(--suave);
+}
+
+.sala-cuerpo {
+  display: flex;
+  gap: 4vw;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
+}
+
+.sumate {
+  text-align: center;
+}
+
+.sumate img {
+  height: 34vh;
+  border-radius: 2vh;
+  display: block;
+  margin: 0 auto 1vh;
+}
+
+.sumate-codigo {
+  font-size: 10vh;
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  color: var(--brasa);
+  line-height: 1;
+}
+
+.sala-mesa {
+  flex: 1;
+}
+
+.sala-jugadores {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5vh 1.5vw;
+}
+
+.sala-jugadores li {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  padding: 1vh 1.2vw;
+  border-radius: 2vh;
+  background: var(--panel);
+  border-left: 1vh solid var(--color);
+  font-size: 4vh;
+  font-weight: 800;
+  animation: aparecer 0.35s ease-out;
+}
+
+.sala-emoji {
+  font-size: 5.5vh;
+}
+
+.sala-check {
+  margin-left: auto;
+  color: #7fe07a;
+}
+
+.sala-jugadores button {
+  background: none;
+  border: 0;
+  color: var(--suave);
+  font-size: 3vh;
+  cursor: pointer;
+}
+
+.sala-estado {
+  font-size: 4vh;
+  font-weight: 800;
+  margin-top: 2.5vh;
+}
+
+.sala-bots {
+  color: var(--suave);
+}
+
+.reglas {
+  display: flex;
+  gap: 2vw;
+}
+
+.reglas li {
+  flex: 1;
+  background: var(--panel);
+  border-radius: 2vh;
+  padding: 1.6vh 1.4vw;
+  font-size: 3.2vh;
+}
+
+.reglas li span {
+  font-size: 5vh;
+  margin-right: 0.8vw;
+  vertical-align: middle;
+}
+
+.cuenta {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 50vh;
+  font-weight: 900;
+  color: var(--oro);
+  background: rgba(10, 14, 28, 0.6);
+  animation: latido 0.9s ease-out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Partida                                                             */
+/* ------------------------------------------------------------------ */
+
+.juego {
+  height: 100%;
+  padding: 2vh 2vw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5vh;
+  background: radial-gradient(circle at 50% 0%, #46286f, var(--fondo) 75%);
+}
+
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 5vh;
+}
+
+.barra h1 {
+  font-size: 3.4vh;
+  color: var(--oro);
+  font-weight: 900;
+}
+
+.turno small {
+  color: var(--suave);
+}
+
+.cartel {
+  height: 14vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.cartel-titulo {
+  font-size: 5.5vh;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.cartel-texto {
+  color: var(--suave);
+}
+
+.cartel-elegir {
+  flex-direction: row;
+  gap: 2vw;
+}
+
+.reloj {
+  width: 11vh;
+  height: 11vh;
+  border-radius: 50%;
+  border: 0.8vh solid var(--oro);
+  display: grid;
+  place-items: center;
+  font-size: 6vh;
+  font-weight: 900;
+}
+
+.reloj-urgente {
+  border-color: #ff4f3a;
+  color: #ff4f3a;
+  animation: latido 1s infinite;
+}
+
+.noticia {
+  font-size: 3.6vh;
+  font-weight: 900;
+  line-height: 1.15;
+  animation: aparecer 0.3s ease-out both;
+}
+
+/* Un renglón por persona; con mucha gente, dos columnas. */
+.filas {
+  --alto-carta: 9vh;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: minmax(0, 16vh);
+  align-content: center;
+  gap: 1.2vh 1.5vw;
+}
+
+/* Con poca gente sobra alto: las cartas se leen desde el sillón. */
+.filas-grandes {
+  --alto-carta: 11.5vh;
+  grid-auto-rows: minmax(0, 17vh);
+}
+
+.filas-dos {
+  --alto-carta: 7vh;
+  grid-template-columns: 1fr 1fr;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: auto 12vw 1fr 5vw 7vw;
+  align-items: center;
+  gap: 1vw;
+  padding: 0.6vh 1vw;
+  background: var(--panel);
+  border-left: 1vh solid var(--color);
+  border-radius: 1.5vh;
+  min-width: 0;
+}
+
+.filas-dos .fila {
+  grid-template-columns: auto 8.5vw 1fr 3.5vw 4.5vw;
+  gap: 0.6vw;
+}
+
+.fila-ausente {
+  opacity: 0.5;
+}
+
+.fila-emoji {
+  font-size: 5.5vh;
+}
+
+.fila-nombre {
+  font-weight: 800;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fila-nombre small {
+  color: var(--suave);
+  font-weight: 400;
+}
+
+.fila-nombre em {
+  color: #7fe07a;
+  font-style: normal;
+}
+
+.fila-medio {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6vh;
+  min-width: 0;
+}
+
+.fila-suma {
+  color: var(--suave);
+  font-size: 3vh;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.fila-suma strong {
+  color: var(--tinta);
+}
+
+.fila-cartas {
+  display: flex;
+  align-items: center;
+  gap: 0.4vw;
+  min-width: 0;
+}
+
+.carta {
+  flex: 0 1 calc(var(--alto-carta) * 0.72);
+  min-width: 0;
+  height: var(--alto-carta);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1vh;
+  background: var(--color);
+  color: #241433;
+  box-shadow: 0 0.6vh 0 rgba(0, 0, 0, 0.4);
+  position: relative;
+}
+
+.carta strong {
+  font-size: calc(var(--alto-carta) * 0.42);
+  line-height: 1;
+  font-weight: 900;
+}
+
+.carta small {
+  font-size: calc(var(--alto-carta) * 0.22);
+  line-height: 1.2;
+}
+
+.carta-repetida {
+  outline: 0.6vh solid #ff3b2f;
+}
+
+.sello {
+  margin-left: auto;
+  white-space: nowrap;
+  border-radius: 5vh;
+  padding: 0.4vh 0.8vw;
+  font-weight: 900;
+  background: #2fae3b;
+  animation: aparecer 0.35s ease-out both;
+}
+
+.fila-quemado .sello {
+  background: #d93a2b;
+}
+
+.fila-quemado .fila-emoji,
+.fila-quemado .fila-nombre {
+  animation: apagarse 0.4s forwards;
+}
+
+.fila-ronda {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-weight: 800;
+}
+
+.fila-ronda small,
+.fila-total small {
+  color: var(--suave);
+  font-size: 2.8vh;
+  line-height: 1.1;
+  font-weight: 400;
+}
+
+.filas-dos .fila-ronda small,
+.filas-dos .fila-total small {
+  font-size: 2vh;
+}
+
+.fila-ronda strong {
+  font-size: 3.4vh;
+}
+
+.fila-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4vh;
+}
+
+.fila-total strong {
+  color: var(--oro);
+  font-size: 4.5vh;
+  line-height: 1;
+  animation: latido 0.6s ease-out;
+}
+
+.barra-meta {
+  width: 100%;
+  height: 0.8vh;
+  border-radius: 1vh;
+  background: rgba(255, 246, 224, 0.15);
+  overflow: hidden;
+}
+
+.barra-meta span {
+  display: block;
+  height: 100%;
+  background: var(--oro);
+  transition: width 0.6s;
+}
+
+/* ------------------------------------------------------------------ */
+/* Intro y final                                                       */
+/* ------------------------------------------------------------------ */
+
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5vh;
+  background: rgba(20, 10, 40, 0.97);
+}
+
+.intro-titulo {
+  font-size: 6vh;
+  color: var(--oro);
+}
+
+.intro-especiales {
+  font-size: 3vh;
+  color: var(--suave);
+}
+
+.reglas-intro {
+  flex-direction: column;
+  gap: 1.4vh;
+  width: 76vw;
+}
+
+.reglas-intro li {
+  font-size: 4.2vh;
+  animation: aparecer 0.4s ease-out both;
+}
+
+.reglas-intro li:nth-child(2) {
+  animation-delay: 1s;
+}
+
+.reglas-intro li:nth-child(3) {
+  animation-delay: 2s;
+}
+
+.reglas-intro li:nth-child(4) {
+  animation-delay: 3s;
+}
+
+.reglas-intro li:nth-child(5) {
+  animation-delay: 4s;
+}
+
+.final-titulo {
+  font-size: 8vh;
+  color: var(--oro);
+  font-weight: 900;
+}
+
+.podio {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(5, auto);
+  gap: 0.8vh 2vw;
+}
+
+.podio li {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  min-width: 30vw;
+  padding: 0.6vh 1.2vw;
+  background: var(--panel);
+  border-radius: 1.5vh;
+  font-size: 3.6vh;
+  font-weight: 800;
+  animation: aparecer 0.4s ease-out both;
+}
+
+.podio li.primero {
+  background: var(--oro);
+  color: #3a2500;
+}
+
+.podio-nombre {
+  flex: 1;
+}
+
+.premios {
+  display: flex;
+  gap: 1.5vw;
+}
+
+.premios li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--panel);
+  border-radius: 1.5vh;
+  padding: 1.2vh 1.4vw;
+  max-width: 25vw;
+  text-align: center;
+}
+
+.premios small {
+  color: var(--suave);
+}
+
+.final-pie {
+  color: var(--suave);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes latido {
+  50% {
+    scale: 1.12;
+  }
+}
+
+@keyframes apagarse {
+  to {
+    opacity: 0.35;
+    filter: grayscale(1);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Efectos                                                             */
+/* ------------------------------------------------------------------ */
+
+/* De acá salen las cartas. */
+.juego {
+  position: relative;
+}
+
+.mazo,
+.dorso {
+  border-radius: 1vh;
+  background: repeating-linear-gradient(45deg, var(--brasa) 0 0.8vh, #c9481c 0.8vh 1.6vh);
+  border: 0.4vh solid var(--tinta);
+}
+
+.mazo {
+  position: absolute;
+  top: 8.5vh;
+  left: 4vw;
+  width: 7.5vh;
+  height: 10.5vh;
+  display: grid;
+  place-items: center;
+  font-size: 4vh;
+  box-shadow:
+    0.5vh 0.5vh 0 #8a3113,
+    1vh 1vh 0 rgba(0, 0, 0, 0.4);
+}
+
+.dorso {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: destapar 0.42s linear;
+}
+
+@keyframes destapar {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Quemarse: la fila tiembla, se pone roja y las dos gemelas chocan. */
+.fila {
+  position: relative;
+}
+
+.fila-quemado {
+  animation:
+    temblar 0.55s,
+    fogonazo 1.1s;
+}
+
+.carta-repetida {
+  animation: choque 0.7s 0.42s 2;
+}
+
+@keyframes temblar {
+  15%,
+  55% {
+    translate: -1.2vw 0;
+  }
+  35%,
+  75% {
+    translate: 1.2vw 0;
+  }
+}
+
+@keyframes fogonazo {
+  10%,
+  40% {
+    background: #c22a1c;
+    box-shadow: 0 0 5vh #ff3b2f;
+  }
+}
+
+@keyframes choque {
+  40% {
+    scale: 1.35;
+    rotate: -10deg;
+  }
+  70% {
+    rotate: 10deg;
+  }
+}
+
+/* Hielo: la fila queda escarchada. */
+.fila-congelada {
+  background: linear-gradient(100deg, rgba(150, 220, 255, 0.42), rgba(60, 110, 190, 0.28));
+  box-shadow: inset 0 0 3vh rgba(220, 245, 255, 0.75);
+  animation: escarchar 0.9s ease-out;
+}
+
+@keyframes escarchar {
+  from {
+    background: var(--panel);
+    box-shadow: inset 0 0 0 rgba(220, 245, 255, 0);
+  }
+  35% {
+    box-shadow: inset 0 0 8vh #fff;
+  }
+}
+
+/* El copo o el remolino cruzan la fila una vez. */
+.golpe-paso {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  z-index: 4;
+  font-size: 10vh;
+  opacity: 0;
+  pointer-events: none;
+  animation: cruzar 1.2s ease-in-out;
+}
+
+@keyframes cruzar {
+  0% {
+    left: 0;
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    left: 92%;
+    opacity: 0;
+    rotate: 1080deg;
+  }
+}
+
+/* Los puntos de la ronda saltan al total. */
+.fila-total {
+  position: relative;
+}
+
+.vuela {
+  position: absolute;
+  right: 0;
+  bottom: 1vh;
+  font-size: 5vh;
+  font-weight: 900;
+  color: var(--oro);
+  text-shadow: 0 0.4vh 0 #000;
+  pointer-events: none;
+  animation: volar 1.1s ease-in both;
+}
+
+@keyframes volar {
+  from {
+    translate: -7vw 0;
+    scale: 1.5;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 0;
+    scale: 0.7;
+    opacity: 0;
+  }
+}
+
+.barra-meta span {
+  transition: width 0.1s linear;
+}
+
+/* Final. */
+.confeti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confeti span {
+  position: absolute;
+  top: -4vh;
+  width: 1.2vh;
+  height: 2.4vh;
+  animation-name: caer;
+  animation-timing-function: linear;
+  animation-iteration-count: 3;
+  animation-fill-mode: both;
+}
+
+@keyframes caer {
+  to {
+    translate: 6vw 110vh;
+    rotate: 900deg;
+  }
+}

@@ -1,0 +1,201 @@
+/**
+ * Renderer tonto (D4). Recibe estado y pinta. No calcula reglas, no decide cuándo
+ * animar: las animaciones se disparan por cambio de `paso`.
+ *
+ * Acá vive la sala: cómo sumarse, cómo se juega, quién llegó y qué tablero se
+ * vota. La partida la pinta `JuegoTV`.
+ *
+ * La sala es lo primero que ve una mesa que nunca jugó, desde el sillón. Tiene
+ * que contestar tres preguntas sin que nadie lea en voz alta: cómo entro, de qué
+ * se trata y cuándo arranca.
+ */
+
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import type { VistaTV } from '@unamas/core';
+import { LIMITES, personaje } from '@unamas/core';
+import { useConexion } from './conexion.js';
+import { JuegoTV } from './JuegoTV.js';
+import { activarSonido } from './sonido.js';
+
+interface JugadorEnSala {
+  id: string;
+  nombre: string;
+  listo: boolean;
+}
+
+/**
+ * Adónde mandar a los celulares. En producción el control cuelga del mismo
+ * origen; en desarrollo lo sirve otro Vite, en el 5174 del mismo host.
+ */
+function urlControl(codigo: string | null): { completa: string; visible: string } {
+  const base = import.meta.env.DEV
+    ? `${location.protocol}//${location.hostname}:5176/`
+    : `${location.origin}/unamas/control/`;
+  return {
+    completa: codigo ? `${base}?sala=${codigo}` : base,
+    visible: base.replace(/^https?:\/\//, '').replace(/\/$/, ''),
+  };
+}
+
+function Sala({
+  codigo,
+  jugadores,
+  bots,
+  cuentaRegresiva,
+  quitar,
+}: {
+  codigo: string | null;
+  jugadores: JugadorEnSala[];
+  bots: boolean;
+  cuentaRegresiva: number | null;
+  quitar: (id: string) => void;
+}) {
+  const [qr, setQr] = useState<string | null>(null);
+  const url = urlControl(codigo);
+
+  useEffect(() => {
+    if (!codigo) {
+      setQr(null);
+      return;
+    }
+    QRCode.toDataURL(url.completa, { margin: 1, width: 480, color: { dark: '#1a140e', light: '#fff6e0' } })
+      .then(setQr)
+      .catch((err) => console.error('no se pudo generar el QR:', err));
+  }, [codigo, url.completa]);
+
+  const listos = jugadores.filter((j) => j.listo).length;
+  const cuantosBots = bots ? Math.max(0, LIMITES.mesaConBots - jugadores.length) : Math.max(0, 2 - jugadores.length);
+  const estado =
+    jugadores.length === 0
+      ? 'Escaneen el código con el celu'
+      : listos < jugadores.length
+        ? `${listos} de ${jugadores.length} listos`
+        : 'Todos listos';
+
+  return (
+    <main className="sala">
+      <header className="sala-cabecera">
+        <h1>¡Una más!</h1>
+        <p>Pedí otra. Total, ¿qué puede pasar?</p>
+        <a href="/">← juegos</a>
+      </header>
+
+      <div className="sala-cuerpo">
+        <div className="sumate">
+          {qr && <img src={qr} alt="QR para entrar a la sala" />}
+          <p className="sumate-url">
+            o entrá a <strong>{url.visible}</strong>
+          </p>
+          <p className="sumate-codigo">{codigo ?? '····'}</p>
+        </div>
+
+        <div className="sala-mesa">
+          <ul className="sala-jugadores">
+            {jugadores.map((j, i) => (
+              <li key={j.id} style={{ '--color': personaje(i).color } as React.CSSProperties}>
+                <span className="sala-emoji">{personaje(i).emoji}</span>
+                <span>{j.nombre}</span>
+                <span className="sala-check">{j.listo ? '✓' : '…'}</span>
+                <button onClick={() => quitar(j.id)} title={`Sacar a ${j.nombre}`}>
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="sala-estado">{estado}</p>
+          {cuantosBots > 0 && (
+            <p className="sala-bots">
+              + {cuantosBots} bot{cuantosBots === 1 ? '' : 's'} para completar la mesa
+            </p>
+          )}
+        </div>
+      </div>
+
+      <ol className="reglas">
+        <li>
+          <span>🃏</span>
+          <strong>Pedí cartas:</strong> sus números son tus puntos
+        </li>
+        <li>
+          <span>🔥</span>
+          <strong>Número repetido:</strong> esa ronda hacés 0
+        </li>
+        <li>
+          <span>✋</span>
+          <strong>Plantate</strong> para guardarlos. Se gana con 120
+        </li>
+      </ol>
+
+      {cuentaRegresiva !== null && (
+        <div className="cuenta" key={cuentaRegresiva}>
+          {cuentaRegresiva}
+        </div>
+      )}
+    </main>
+  );
+}
+
+export function App() {
+  const { estado, ultimo, mandar, desactualizado } = useConexion();
+  const [codigo, setCodigo] = useState<string | null>(null);
+  const [jugadores, setJugadores] = useState<JugadorEnSala[]>([]);
+  const [cuentaRegresiva, setCuentaRegresiva] = useState<number | null>(null);
+  const [vistaJuego, setVistaJuego] = useState<VistaTV | null>(null);
+  const [bots, setBots] = useState(true);
+
+  // Los navegadores no dejan sonar nada hasta el primer toque o tecla.
+  useEffect(() => {
+    const activar = () => activarSonido();
+    window.addEventListener('pointerdown', activar);
+    window.addEventListener('keydown', activar);
+    return () => {
+      window.removeEventListener('pointerdown', activar);
+      window.removeEventListener('keydown', activar);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (ultimo === null) return;
+    if (ultimo.t === 'sala') {
+      setCodigo(ultimo.codigo);
+      setJugadores(ultimo.jugadores);
+      setCuentaRegresiva(ultimo.cuentaRegresiva ?? null);
+      setBots(ultimo.bots);
+      setVistaJuego(null);
+    }
+    if (ultimo.t === 'tv') setVistaJuego(ultimo.vista);
+  }, [ultimo]);
+
+  // Recargarse solo ya se intentó una vez en `conexion.ts` y no alcanzó: acá el
+  // problema no es el caché, así que se dice y no se reintenta en loop.
+  if (desactualizado) {
+    return (
+      <main className="aviso-pantalla">
+        <p className="aviso-titulo">El servidor se actualizó</p>
+        <p className="aviso-texto">Recargá esta pantalla para seguir jugando.</p>
+      </main>
+    );
+  }
+
+  if (estado !== 'abierta') {
+    return (
+      <main className="aviso-pantalla">
+        <p className="aviso-titulo brasa">¡Una más!</p>
+        <p className="aviso-texto">buscando el servidor…</p>
+      </main>
+    );
+  }
+
+  if (vistaJuego) return <JuegoTV vista={vistaJuego} codigo={codigo} />;
+
+  return (
+    <Sala
+      codigo={codigo}
+      jugadores={jugadores}
+      bots={bots}
+      cuentaRegresiva={cuentaRegresiva}
+      quitar={(id) => mandar({ t: 'quitar_jugador', jugador: id })}
+    />
+  );
+}

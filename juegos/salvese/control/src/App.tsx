@@ -175,7 +175,6 @@ function SalaDeEspera({
 }
 
 export function App() {
-  const { estado, ultimo, mandar, desactualizado } = useConexion();
   const [codigo, setCodigo] = useState('');
   const [nombre, setNombre] = useState('');
   const [dentro, setDentro] = useState(false);
@@ -189,6 +188,47 @@ export function App() {
   const [bots, setBots] = useState(true);
 
   const [volviendoSolo, setVolviendoSolo] = useState(false);
+
+  const { estado, mandar, desactualizado } = useConexion((msg) => {
+    if (msg.t === 'bienvenida' && msg.jugador !== undefined) {
+      setVolviendoSolo(false);
+      setDentro(true);
+      setMiId(msg.jugador);
+      setError(null);
+      setCargando(false);
+    }
+    if (msg.t === 'error') {
+      // La vuelta automática falló (la sala ya no existe): se olvida y se
+      // muestra el formulario limpio, sin un error que nadie pidió.
+      if (volviendoSolo && (msg.codigo === 'sala_inexistente' || msg.codigo === 'sesion_invalida')) {
+        localStorage.removeItem('salvese.sesion');
+        localStorage.removeItem('salvese.sala');
+        setVolviendoSolo(false);
+        setCargando(false);
+        setCodigo('');
+        return;
+      }
+      if (msg.codigo === 'sesion_invalida') {
+        localStorage.removeItem('salvese.sesion');
+        localStorage.removeItem('salvese.sala');
+        mandar({ t: 'unirse', sala: codigo, nombre: nombre.trim() });
+        return;
+      }
+      setError(ERRORES[msg.codigo] ?? msg.mensaje);
+      setCargando(false);
+    }
+    if (msg.t === 'sala') {
+      setCuentaRegresiva(msg.cuentaRegresiva ?? null);
+      setJugadores(msg.jugadores);
+      setBots(msg.bots);
+      setVistaJuego(null);
+    }
+    if (msg.t === 'jugador') {
+      setEnEspera(false);
+      setVistaJuego(msg.vista);
+    }
+    if (msg.t === 'en_espera') setEnEspera(true);
+  });
 
   useEffect(() => {
     const sala = new URLSearchParams(window.location.search).get('sala');
@@ -212,46 +252,15 @@ export function App() {
     mandar({ t: 'unirse', sala, nombre: guardado, sesion });
   }, [estado, mandar]);
 
+  // Si el servidor no contesta, el formulario no puede quedar bloqueado.
   useEffect(() => {
-    if (ultimo === null) return;
-    if (ultimo.t === 'bienvenida' && ultimo.jugador !== undefined) {
-      setVolviendoSolo(false);
-      setDentro(true);
-      setMiId(ultimo.jugador);
-      setError(null);
+    if (!cargando) return;
+    const reloj = setTimeout(() => {
       setCargando(false);
-    }
-    if (ultimo.t === 'error') {
-      // La vuelta automática falló (la sala ya no existe): se olvida y se
-      // muestra el formulario limpio, sin un error que nadie pidió.
-      if (volviendoSolo && (ultimo.codigo === 'sala_inexistente' || ultimo.codigo === 'sesion_invalida')) {
-        localStorage.removeItem('salvese.sesion');
-        localStorage.removeItem('salvese.sala');
-        setVolviendoSolo(false);
-        setCargando(false);
-        return;
-      }
-      if (ultimo.codigo === 'sesion_invalida') {
-        localStorage.removeItem('salvese.sesion');
-        localStorage.removeItem('salvese.sala');
-        mandar({ t: 'unirse', sala: codigo, nombre: nombre.trim() });
-        return;
-      }
-      setError(ERRORES[ultimo.codigo] ?? ultimo.mensaje);
-      setCargando(false);
-    }
-    if (ultimo.t === 'sala') {
-      setCuentaRegresiva(ultimo.cuentaRegresiva ?? null);
-      setJugadores(ultimo.jugadores);
-      setBots(ultimo.bots);
-      setVistaJuego(null);
-    }
-    if (ultimo.t === 'jugador') {
-      setEnEspera(false);
-      setVistaJuego(ultimo.vista);
-    }
-    if (ultimo.t === 'en_espera') setEnEspera(true);
-  }, [ultimo, codigo, nombre, mandar, volviendoSolo]);
+      setError('No llegó respuesta del servidor. Probá de nuevo.');
+    }, 8000);
+    return () => clearTimeout(reloj);
+  }, [cargando]);
 
   const entrar = () => {
     if (cargando) return;

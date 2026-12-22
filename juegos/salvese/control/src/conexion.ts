@@ -19,9 +19,16 @@ export const URL_SERVIDOR: string =
 
 const CLAVE_SESION = 'salvese.sesion';
 
-export function useConexion() {
+/**
+ * `alRecibir` se llama con **cada** mensaje, apenas llega. No se guarda "el
+ * último" en un estado: el servidor contesta la entrada con `bienvenida` y
+ * `sala` seguidos, y si llegaban juntos React pintaba solo el segundo y el
+ * celular quedaba en "entrando…" para siempre.
+ */
+export function useConexion(alRecibir: (msg: MensajeSaliente) => void) {
   const [estado, setEstado] = useState<'conectando' | 'abierta' | 'cerrada'>('conectando');
-  const [ultimo, setUltimo] = useState<MensajeSaliente | null>(null);
+  const recibir = useRef(alRecibir);
+  recibir.current = alRecibir;
   /** El servidor habla otra versión y recargarse no alcanzó. */
   const [desactualizado, setDesactualizado] = useState(false);
   const socket = useRef<WebSocket | null>(null);
@@ -76,7 +83,7 @@ export function useConexion() {
           }
           localStorage.setItem('salvese.sala', msg.sala);
         }
-        setUltimo(msg);
+        recibir.current(msg);
       };
       ws.onclose = () => {
         clearInterval(latido);
@@ -102,7 +109,6 @@ export function useConexion() {
 
   return {
     estado,
-    ultimo,
     mandar,
     desactualizado,
     sesionGuardada: () => localStorage.getItem(CLAVE_SESION),

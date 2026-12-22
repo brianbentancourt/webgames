@@ -8,13 +8,13 @@
 
 import { randomUUID } from 'node:crypto';
 import type { WebSocket } from 'ws';
-import { LIMITES, jugadorId, salaId, type JugadorId, type SalaId, type EstadoPartida } from '@salvese/core';
+import { MOTORES, type Estado, type IdMotor } from './motores.js';
 
 /** Sin vocales: no salen palabras y no se confunden por teléfono. */
 const ALFABETO = 'BCDFGHJKLMNPQRSTVWXYZ';
 
 export interface Asiento {
-  id: JugadorId;
+  id: string;
   nombre: string;
   /** Token de reconexión. El celular lo guarda y vuelve con él. */
   sesion: string;
@@ -23,13 +23,14 @@ export interface Asiento {
 }
 
 export interface Sala {
-  codigo: SalaId;
+  codigo: string;
+  juego: IdMotor;
   tv: WebSocket | null;
-  asientos: Map<JugadorId, Asiento>;
+  asientos: Map<string, Asiento>;
   /** Completar la mesa con bots. */
   bots: boolean;
   creadaEn: number;
-  partida?: EstadoPartida;
+  partida?: Estado;
   /** Cuenta regresiva de "todos listos" antes de que exista `partida`. */
   lobbyTimerId?: NodeJS.Timeout;
   /**
@@ -42,20 +43,22 @@ export interface Sala {
   faseTimerId?: NodeJS.Timeout;
   /** Cuándo vence `faseTimerId`, en reloj del servidor. */
   venceEn?: number;
+  /** Sin tele: cuánto aguanta la sala sin nadie conectado. */
+  vacioTimerId?: NodeJS.Timeout;
 }
 
-const salas = new Map<SalaId, Sala>();
+const salas = new Map<string, Sala>();
 
-export function crearSala(tv: WebSocket): Sala {
-  let codigo: SalaId;
+/** `tv` es `null` cuando se juega solo con celulares. */
+export function crearSala(tv: WebSocket | null, juego: IdMotor): Sala {
+  let codigo: string;
   do {
-    codigo = salaId(
-      Array.from({ length: 4 }, () => ALFABETO[Math.floor(Math.random() * ALFABETO.length)]).join(''),
-    );
+    codigo = Array.from({ length: 4 }, () => ALFABETO[Math.floor(Math.random() * ALFABETO.length)]).join('');
   } while (salas.has(codigo));
 
   const sala: Sala = {
     codigo,
+    juego,
     tv,
     asientos: new Map(),
     bots: true,
@@ -65,15 +68,18 @@ export function crearSala(tv: WebSocket): Sala {
   return sala;
 }
 
-export function obtenerSala(codigo: string): Sala | undefined {
-  return salas.get(salaId(codigo.toUpperCase()));
+/** Un código de otro juego es como si no existiera. */
+export function obtenerSala(codigo: string, juego: IdMotor): Sala | undefined {
+  const sala = salas.get(codigo.toUpperCase());
+  return sala?.juego === juego ? sala : undefined;
 }
 
-export function cerrarSala(codigo: SalaId): void {
+export function cerrarSala(codigo: string): void {
   const sala = salas.get(codigo);
   if (sala) {
     if (sala.lobbyTimerId) clearTimeout(sala.lobbyTimerId);
     if (sala.faseTimerId) clearTimeout(sala.faseTimerId);
+    if (sala.vacioTimerId) clearTimeout(sala.vacioTimerId);
     salas.delete(codigo);
   }
 }
@@ -97,10 +103,10 @@ export function unirse(
     return { ok: true, asiento: previo, volvio: true };
   }
 
-  if (sala.asientos.size >= LIMITES.jugadoresMax) return { ok: false, codigo: 'sala_llena' };
+  if (sala.asientos.size >= MOTORES[sala.juego].limites.jugadoresMax) return { ok: false, codigo: 'sala_llena' };
 
   const asiento: Asiento = {
-    id: jugadorId(randomUUID()),
+    id: randomUUID(),
     nombre,
     sesion: randomUUID(),
     listo: false,
@@ -111,7 +117,7 @@ export function unirse(
 }
 
 /** Un jugador que se desconecta NO se va de la caravana: se marca y sigue. */
-export function desconectar(sala: Sala, id: JugadorId): void {
+export function desconectar(sala: Sala, id: string): void {
   const asiento = sala.asientos.get(id);
   if (asiento !== undefined) asiento.socket = null;
 }

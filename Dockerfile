@@ -11,6 +11,9 @@ COPY apps/servidor/package.json apps/servidor/
 COPY juegos/salvese/core/package.json juegos/salvese/core/
 COPY juegos/salvese/tv/package.json juegos/salvese/tv/
 COPY juegos/salvese/control/package.json juegos/salvese/control/
+COPY juegos/unamas/core/package.json juegos/unamas/core/
+COPY juegos/unamas/tv/package.json juegos/unamas/tv/
+COPY juegos/unamas/control/package.json juegos/unamas/control/
 RUN pnpm install --frozen-lockfile
 
 COPY . .
