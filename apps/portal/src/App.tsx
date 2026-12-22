@@ -1,12 +1,13 @@
 /**
- * El menú. Una lista de juegos y nada más.
+ * El menú. Una portada por juego y los dos botones para entrar.
  *
  * Se abre en la tele, así que vale lo mismo que para el tablero: se mira de reojo
  * desde tres metros. También se abre en un celular, así que las tarjetas son
  * botones grandes. Lo que no hace es explicar los juegos: eso lo hace el juego.
  *
  * La lista sale de `/api/juegos`, que es el mismo registro con el que el servidor
- * monta las rutas. No hay una segunda lista que se pueda desincronizar.
+ * monta las rutas. No hay una segunda lista que se pueda desincronizar. La
+ * portada la trae cada juego (`tv/public/portada.svg`).
  */
 
 import { useEffect, useState } from 'react';
@@ -25,31 +26,29 @@ function Tarjeta({ juego }: { juego: FichaJuego }) {
   const jugable = juego.estado === 'jugable';
   return (
     <li className="tarjeta" data-estado={juego.estado}>
-      {conImagen && (
-        <img
-          className="tarjeta-imagen"
-          src={`/${juego.id}/icon.jpg`}
-          alt=""
-          onError={() => setConImagen(false)}
-        />
-      )}
+      {/* Sin portada queda el hueco de color, para que la grilla no se desarme. */}
+      <div className="tarjeta-portada">
+        {conImagen && (
+          <img src={`/${juego.id}/portada.svg`} alt="" onError={() => setConImagen(false)} />
+        )}
+      </div>
       <div className="tarjeta-cuerpo">
         <h2 className="tarjeta-nombre">{juego.nombre}</h2>
-        <p className="tarjeta-resumen">{juego.resumen}</p>
         <p className="tarjeta-datos">
           <span>👥 {juego.jugadores}</span>
           <span>⏱ {juego.minutos} min</span>
           {!jugable && <span>en obra</span>}
         </p>
+        <p className="tarjeta-resumen">{juego.resumen}</p>
         {jugable && (
           <div className="acciones">
             <a className="boton boton-tele" href={`/${juego.id}/`}>
-              <span className="boton-icono" aria-hidden>📺</span>
-              Abrir en la tele
+              <span aria-hidden>📺</span>
+              En la tele
             </a>
             <a className="boton boton-celu" href={`/${juego.id}/control/`}>
-              <span className="boton-icono" aria-hidden>📱</span>
-              Unirme desde el celu
+              <span aria-hidden>📱</span>
+              Unirme
             </a>
           </div>
         )}
@@ -57,6 +56,12 @@ function Tarjeta({ juego }: { juego: FichaJuego }) {
     </li>
   );
 }
+
+const PASOS = [
+  'Abrí un juego en la tele',
+  'Escaneen el código con el celu',
+  'La tele es el tablero, el celu son tus cartas',
+];
 
 export function App() {
   const [juegos, setJuegos] = useState<FichaJuego[] | null>(null);
@@ -72,8 +77,18 @@ export function App() {
   return (
     <main className="pantalla">
       <header className="cabecera">
-        <h1 className="marca">Juegos</h1>
-        <p className="bajada">para jugar en el living · la tele es el tablero, los celulares son las cartas</p>
+        <div>
+          <h1 className="marca">Juegos</h1>
+          <p className="bajada">para jugar en el living, todos en el mismo sillón</p>
+        </div>
+        <ol className="pasos">
+          {PASOS.map((paso, i) => (
+            <li key={paso}>
+              <b>{i + 1}</b>
+              {paso}
+            </li>
+          ))}
+        </ol>
       </header>
 
       {error && <p className="aviso">No se pudo hablar con el servidor. Recargá en un rato.</p>}
@@ -85,10 +100,6 @@ export function App() {
           <Tarjeta key={juego.id} juego={juego} />
         ))}
       </ul>
-
-      <footer className="pie">
-        <span>¿Primera vez?</span> Abrí el juego en la tele y escaneen el código con el celu.
-      </footer>
     </main>
   );
 }

@@ -56,12 +56,12 @@ export function crearEstaticos(montajes: Montaje[]) {
     const archivo = (await esArchivo(destino)) ? destino : join(montaje.raiz, 'index.html');
     if (!(await esArchivo(archivo))) return false;
 
-    const esIndice = archivo.endsWith('index.html');
+    const conHash = relativa.startsWith('assets/') && !archivo.endsWith('index.html');
     res.writeHead(200, {
       'content-type': TIPOS[extname(archivo)] ?? 'application/octet-stream',
-      // Los assets de Vite llevan hash en el nombre; el índice nunca se cachea
-      // porque es lo que decide qué versión del cliente corre.
-      'cache-control': esIndice ? 'no-cache' : 'public, max-age=31536000, immutable',
+      // Solo los assets de Vite llevan hash en el nombre. El índice y lo que sale
+      // de `public/` (portadas, fondos) cambian sin cambiar de nombre.
+      'cache-control': conHash ? 'public, max-age=31536000, immutable' : 'no-cache',
     });
 
     if (req.method === 'HEAD') {

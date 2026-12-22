@@ -15,7 +15,7 @@
   --papel: #efe3c8;
   --papel-tinta: #2a1f14;
   --papel-acento: #8a5512;
-  --overscan: 5vh;
+  --overscan: 3.5vh;
   --serif: ui-serif, Georgia, 'Times New Roman', serif;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -53,17 +53,25 @@ body::before {
 
 .pantalla {
   min-height: 100dvh;
-  max-width: 1400px;
+  max-width: 1800px;
   margin: 0 auto;
-  padding: max(var(--overscan), 24px) max(calc(var(--overscan) * 1.4), 20px);
+  padding: max(var(--overscan), 24px) max(calc(var(--overscan) * 1.2), 20px);
   display: flex;
   flex-direction: column;
-  gap: max(4vh, 24px);
+  gap: max(2.6vh, 22px);
   justify-content: center;
 }
 
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+
 .marca {
-  font-size: max(9vh, 48px);
+  font-size: max(8vh, 48px);
   line-height: 1;
   font-weight: normal;
   color: var(--brasa);
@@ -71,9 +79,35 @@ body::before {
 }
 
 .bajada {
-  margin-top: 1vh;
-  font-size: max(2.6vh, 16px);
+  margin-top: 0.6vh;
+  font-size: max(2.4vh, 16px);
   color: var(--tinta-suave);
+}
+
+.pasos {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 3vh;
+  font-family: var(--sans);
+  font-size: max(1.9vh, 14px);
+}
+
+.pasos li {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.pasos b {
+  display: grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  flex: none;
+  border-radius: 50%;
+  background: var(--brasa);
+  color: #1a0c04;
 }
 
 .aviso {
@@ -81,97 +115,117 @@ body::before {
   color: var(--tinta-suave);
 }
 
+/* Flex y no grid: la última fila, si queda incompleta, se centra. */
 .lista {
+  --columnas: 3;
+  --hueco: max(2.2vh, 18px);
   list-style: none;
-  display: grid;
-  gap: max(3vh, 18px);
-  grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--hueco);
 }
 
 /* La tarjeta es un papel pegado sobre la noche. */
 .tarjeta {
+  flex: 0 0 calc((100% - (var(--columnas) - 1) * var(--hueco)) / var(--columnas));
   display: flex;
-  gap: max(2.4vh, 16px);
-  padding: max(3vh, 18px);
+  flex-direction: column;
   background: var(--papel);
   color: var(--papel-tinta);
-  clip-path: polygon(0.6% 1%, 99.5% 0%, 100% 98.5%, 0% 100%);
-  filter: drop-shadow(0.6vh 0.9vh 0 rgba(0, 0, 0, 0.5));
-  transform: rotate(-0.6deg);
+  clip-path: polygon(0.6% 0.8%, 99.5% 0%, 100% 99%, 0% 100%);
+  filter: drop-shadow(0.5vh 0.8vh 0 rgba(0, 0, 0, 0.5));
+  transform: rotate(-0.5deg);
+  transition: transform 0.15s;
+}
+
+.tarjeta:nth-child(even) {
+  transform: rotate(0.5deg);
+}
+
+.tarjeta:hover,
+.tarjeta:focus-within {
+  transform: translateY(-0.8vh);
 }
 
 .tarjeta[data-estado='en_obra'] {
   opacity: 0.5;
 }
 
-.tarjeta-imagen {
-  width: max(18vh, 96px);
-  height: max(18vh, 96px);
-  flex: none;
-  object-fit: cover;
-  clip-path: polygon(3% 2%, 98% 0%, 100% 97%, 0% 100%);
+/* La portada se achica con la pantalla para que dos filas entren en la tele. */
+.tarjeta-portada {
+  height: clamp(110px, 17vh, 280px);
+  margin: 10px 10px 0;
+  background: var(--papel-tinta);
+}
+
+.tarjeta-portada img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .tarjeta-cuerpo {
   display: flex;
   flex-direction: column;
-  gap: max(1.2vh, 8px);
-  min-width: 0;
+  gap: max(0.8vh, 6px);
+  padding: max(1.2vh, 12px) max(1.8vh, 14px) max(1.4vh, 14px);
   flex: 1;
 }
 
 .tarjeta-nombre {
-  font-size: max(4.4vh, 26px);
+  font-size: max(3.2vh, 24px);
   line-height: 1.05;
   font-weight: normal;
   color: var(--papel-acento);
 }
 
 .tarjeta-resumen {
-  font-size: max(2.6vh, 17px);
-  line-height: 1.4;
+  font-size: max(1.9vh, 15px);
+  line-height: 1.35;
 }
 
 .tarjeta-datos {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6em 1.4em;
+  gap: 0.4em 1.4em;
   font-family: var(--sans);
-  font-size: max(2.2vh, 15px);
+  font-size: max(1.7vh, 14px);
   font-weight: 600;
   opacity: 0.75;
 }
 
 .acciones {
   display: flex;
-  gap: max(1.4vh, 10px);
-  margin-top: max(1vh, 6px);
-  flex-wrap: wrap;
+  gap: max(1vh, 8px);
+  margin-top: auto;
+  padding-top: max(0.6vh, 4px);
 }
 
 .boton {
-  flex: 1 1 200px;
+  flex: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5em;
-  min-height: max(7vh, 52px);
-  padding: 0 18px;
+  min-height: max(5.6vh, 48px);
+  padding: 0 10px;
   font-family: var(--sans);
   font-weight: 700;
-  font-size: max(2.4vh, 17px);
+  font-size: max(2vh, 16px);
+  white-space: nowrap;
   text-decoration: none;
   clip-path: polygon(1% 4%, 99% 0%, 100% 96%, 0% 100%);
-  transition: transform 0.12s steps(2, end);
 }
 
 .boton:active {
   transform: translate(2px, 3px);
 }
 
+/* Hacia adentro: el clip-path recortaría un contorno exterior. */
 .boton:focus-visible {
-  outline: 4px solid var(--papel-tinta);
-  outline-offset: 4px;
+  outline: 4px solid var(--tinta);
+  outline-offset: -7px;
 }
 
 .boton-tele {
@@ -184,8 +238,10 @@ body::before {
   color: var(--papel);
 }
 
-.boton-icono {
-  font-size: 1.2em;
+@media (max-width: 1000px) {
+  .lista {
+    --columnas: 2;
+  }
 }
 
 /* En un celular, lo que se quiere casi siempre es sumarse: ese botón va primero
@@ -201,36 +257,30 @@ body::before {
     background: var(--papel-tinta);
     color: var(--papel);
   }
-
 }
 
-/* Pantalla angosta: sin overscan de tele, la imagen es decoración que sobra. */
-@media (max-width: 700px) {
+/* Pantalla angosta: una columna y sin overscan de tele. */
+@media (max-width: 640px) {
   .pantalla {
     padding-inline: 16px;
     justify-content: flex-start;
   }
 
-  .tarjeta-imagen {
-    display: none;
+  .lista {
+    --columnas: 1;
   }
 
-  .boton {
-    flex-basis: 100%;
+  .tarjeta-portada {
+    height: 150px;
   }
-}
 
-.pie {
-  font-size: max(2.2vh, 15px);
-  color: var(--tinta-suave);
-}
-
-.pie span {
-  color: var(--brasa);
+  .pasos {
+    flex-direction: column;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boton {
+  .tarjeta {
     transition: none;
   }
 }
