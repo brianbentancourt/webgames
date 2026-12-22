@@ -9,7 +9,6 @@ COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY apps/portal/package.json apps/portal/
 COPY apps/servidor/package.json apps/servidor/
 COPY juegos/salvese/core/package.json juegos/salvese/core/
-COPY juegos/salvese/tableros/package.json juegos/salvese/tableros/
 COPY juegos/salvese/tv/package.json juegos/salvese/tv/
 COPY juegos/salvese/control/package.json juegos/salvese/control/
 RUN pnpm install --frozen-lockfile

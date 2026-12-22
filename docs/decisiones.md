@@ -380,3 +380,20 @@ entra en 6–20 minutos. Hoy: ~7 tramos, ~35% atrapados, ~12 minutos.
 
 El diseño anterior vive en el historial (`fea6b8c`) y sus docs
 (`specs/`, `plan-diversion.md`, `plan-pendientes.md`) se borraron con él.
+
+---
+
+### D25 — Sálvese pasa a ser un juego de tablero
+
+Se reemplazó "sigo o me vuelvo" (D24) por un tablero: todos eligen a la vez adónde correr o
+dónde tirar una bomba, y el que junta más oro gana. Reglas en `juegos/salvese/docs/diseno.md`.
+
+**Por qué.** D24 tenía una sola decisión binaria, el que se volvía quedaba mirando el resto de
+la noche y nadie podía hacerle nada a otro. La tele mostraba cartas, no un tablero.
+
+**Qué se queda.** La TV como tablero, las salas, la reconexión, el QR y el motor puro con
+efectos `agendar`/`publicar` (D4).
+
+**Qué se fue.** El paquete de tableros (`/tableros`), el perro, el baúl secreto y la
+calibración en `apps/servidor/src/travesia.test.ts`; ahora las partidas de bots se prueban en
+`juegos/salvese/core/src/maquina.test.ts`.

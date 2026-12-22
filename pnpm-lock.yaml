@@ -48,9 +48,6 @@ importers:
       '@salvese/core':
         specifier: workspace:*
         version: link:../../juegos/salvese/core
-      '@salvese/tableros':
-        specifier: workspace:*
-        version: link:../../juegos/salvese/tableros
       ws:
         specifier: ^8.18.0
         version: 8.21.1
@@ -96,20 +93,11 @@ importers:
         specifier: ^3.24.1
         version: 3.25.76
 
-  juegos/salvese/tableros:
-    dependencies:
-      zod:
-        specifier: ^3.24.1
-        version: 3.25.76
-
   juegos/salvese/tv:
     dependencies:
       '@salvese/core':
         specifier: workspace:*
         version: link:../core
-      '@salvese/tableros':
-        specifier: workspace:*
-        version: link:../tableros
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4

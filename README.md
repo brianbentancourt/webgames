@@ -11,7 +11,7 @@ su ruta.
 
 | Juego | Jugadores | Dura | Estado |
 |---|---|---|---|
-| [Sálvese quien pueda!](juegos/salvese/) — cinco noches en la sierra: ¿seguís o te volvés con lo que cargás? | 3 a 10 | 15 min | jugable, falta playtest con gente |
+| [Sálvese quien pueda!](juegos/salvese/) — correr por el oro y bombardear a tus amigos en un tablero, todos a la vez | 1 a 10 | 4 min | jugable, falta playtest con gente |
 
 ## Estructura
 
@@ -22,7 +22,6 @@ su ruta.
 /juegos
   /salvese    un juego es una carpeta con todo lo suyo adentro
     /core        tipos y reglas, sin dependencias de framework
-    /tableros    escenarios como datos
     /tv          cliente de TV
     /control     cliente de celular
     /docs        diseño y specs de este juego

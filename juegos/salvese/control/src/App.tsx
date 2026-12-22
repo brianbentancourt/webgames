@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from 'react';
 import type { CodigoError, MensajeEntrante, VistaJugador } from '@salvese/core';
-import { colorDeAsiento } from '@salvese/core';
+import { LIMITES, personaje } from '@salvese/core';
 import { useConexion } from './conexion.js';
 import { JuegoControl } from './JuegoControl.js';
 import { Ficha, Marco } from './Marco.js';
@@ -60,7 +60,7 @@ function Entrada({
     >
       <div className="portada">
         <p className="portada-marca">Sálvese quien pueda</p>
-        <p className="portada-bajada">¿Seguís o te volvés con lo que cargás?</p>
+        <p className="portada-bajada">Corran por el oro. Bombardeen a sus amigos.</p>
       </div>
       <form
         className="formulario"
@@ -112,16 +112,14 @@ function Entrada({
 function SalaDeEspera({
   miId,
   jugadores,
-  tableros,
-  votos,
+  bots,
   cuentaRegresiva,
   codigo,
   mandar,
 }: {
   miId: string | null;
   jugadores: EnSala[];
-  tableros: { id: string; nombre: string }[];
-  votos: Record<string, string>;
+  bots: boolean;
   cuentaRegresiva: number | null;
   codigo: string;
   mandar: (m: MensajeEntrante) => void;
@@ -129,74 +127,47 @@ function SalaDeEspera({
   const asiento = Math.max(0, jugadores.findIndex((j) => j.id === miId));
   const yo = jugadores[asiento];
   const listo = yo?.listo ?? false;
-  const miVoto = miId !== null ? votos[miId] : undefined;
-  const listos = jugadores.filter((j) => j.listo).length;
 
   return (
-    <Marco ficha={yo ? { color: colorDeAsiento(asiento), nombre: yo.nombre } : undefined} derecha={<span className="sala-codigo">{codigo}</span>}>
+    <Marco
+      ficha={yo ? { ...personaje(asiento), nombre: yo.nombre } : undefined}
+      derecha={<span className="sala-codigo">{codigo}</span>}
+    >
       {cuentaRegresiva !== null ? (
-        <div className="cuenta-celu">
-          <span className="estado-etiqueta">arranca en</span>
-          <span className="cuenta-celu-numero" key={cuentaRegresiva}>
+        <div className="estado">
+          <span className="cuenta" key={cuentaRegresiva}>
             {cuentaRegresiva}
           </span>
-          <span className="estado-texto">Mirá la tele.</span>
+          <p>Mirá la tele.</p>
         </div>
       ) : (
         <>
-          <div className="bienvenida">
+          <div className="estado">
+            <span className="estado-icono">{personaje(asiento).emoji}</span>
             <p className="estado-titulo">{listo ? '¡Listo!' : 'Ya estás adentro'}</p>
-            <p className="estado-texto">
-              {listo ? 'Cuando estén todos, arranca. Mirá la tele.' : 'Elegí tablero y avisá cuando estés listo.'}
+            <p>
+              {listo ? 'Arranca cuando estén todos.' : 'Cuando estén todos los que van a jugar, tocá listo.'}
             </p>
           </div>
-          <section className="bloque">
-            <p className="estado-etiqueta">en la caravana · {jugadores.length}</p>
-            <ul className="lista-fichas">
-              {jugadores.map((j, i) => (
-                <li key={j.id} className={j.listo ? 'ficha-lista' : ''}>
-                  <Ficha color={colorDeAsiento(i)} nombre={j.id === miId ? `${j.nombre} (vos)` : j.nombre} />
-                  <span className="ficha-check">{j.listo ? '✓' : ''}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {tableros.length > 1 && (
-            <section className="bloque">
-              <p className="estado-etiqueta">¿qué tablero?</p>
-              <div className="opciones">
-                {tableros.map((t) => {
-                  const n = Object.values(votos).filter((v) => v === t.id).length;
-                  return (
-                    <button
-                      key={t.id}
-                      className={`boton-opcion ${miVoto === t.id ? 'seleccionado' : ''}`}
-                      aria-pressed={miVoto === t.id}
-                      onClick={() => mandar({ t: 'votar_tablero', tablero: t.id })}
-                    >
-                      <span className="opcion-nombre">{t.nombre}</span>
-                      <span className="opcion-votos">{n > 0 ? `${n} voto${n === 1 ? '' : 's'}` : ''}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          <div className="pie-accion">
-            {listo && (
-              <p className="estado-texto">
-                Esperando a los demás · {listos} de {jugadores.length} listos
-              </p>
-            )}
-            <button
-              className={listo ? 'secundario' : ''}
-              onClick={() => mandar({ t: 'listo', listo: !listo })}
-            >
-              {listo ? 'esperá, todavía no' : 'estoy listo'}
-            </button>
-          </div>
+          <ul className="lista-jugadores">
+            {jugadores.map((j, i) => (
+              <li key={j.id}>
+                {personaje(i).emoji} {j.id === miId ? `${j.nombre} (vos)` : j.nombre}
+                <span>{j.listo ? '✓' : ''}</span>
+              </li>
+            ))}
+          </ul>
+          <label className="opcion-bots">
+            <input type="checkbox" checked={bots} onChange={(e) => mandar({ t: 'bots', activos: e.target.checked })} />
+            completar con bots hasta {LIMITES.mesaConBots}
+          </label>
+          <button
+            type="button"
+            className={`grande ${listo ? 'secundario' : ''}`}
+            onClick={() => mandar({ t: 'listo', listo: !listo })}
+          >
+            {listo ? 'esperá, todavía no' : 'estoy listo'}
+          </button>
         </>
       )}
     </Marco>
@@ -215,8 +186,7 @@ export function App() {
   const [enEspera, setEnEspera] = useState(false);
   const [jugadores, setJugadores] = useState<EnSala[]>([]);
   const [miId, setMiId] = useState<string | null>(null);
-  const [tableros, setTableros] = useState<{ id: string; nombre: string }[]>([]);
-  const [votos, setVotos] = useState<Record<string, string>>({});
+  const [bots, setBots] = useState(true);
 
   const [volviendoSolo, setVolviendoSolo] = useState(false);
 
@@ -273,8 +243,8 @@ export function App() {
     if (ultimo.t === 'sala') {
       setCuentaRegresiva(ultimo.cuentaRegresiva ?? null);
       setJugadores(ultimo.jugadores);
-      setTableros(ultimo.tableros);
-      setVotos(ultimo.votos);
+      setBots(ultimo.bots);
+      setVistaJuego(null);
     }
     if (ultimo.t === 'jugador') {
       setEnEspera(false);
@@ -326,7 +296,7 @@ export function App() {
 
   if (enEspera) {
     return (
-      <Marco ficha={{ color: '#6b6b6b', nombre: nombre || 'vos' }}>
+      <Marco ficha={{ color: '#6b6b6b', emoji: '⏳', nombre: nombre || 'vos' }}>
         <div className="estado">
           <span className="estado-icono" aria-hidden>
             ⏳
@@ -371,8 +341,7 @@ export function App() {
     <SalaDeEspera
       miId={miId}
       jugadores={jugadores}
-      tableros={tableros}
-      votos={votos}
+      bots={bots}
       cuentaRegresiva={cuentaRegresiva}
       codigo={codigo}
       mandar={mandar}

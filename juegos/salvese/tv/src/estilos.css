@@ -1,20 +1,14 @@
 /*
- * Se mira de reojo desde 3 metros, no se lee (diseno.md § Presentación en TV).
- *  - tipografía mínima ~3% del alto de pantalla
- *  - 5% de margen por overscan
- *  - cero hover, cero scroll, todo en una pantalla
+ * Se mira desde el sillón: todo grande, todo en una pantalla, sin scroll.
  */
 
 :root {
-  --cielo: #0b1020;
-  --cerro-lejano: #2a3450;
-  --cerro-medio: #161d31;
-  --cerro-cercano: #080b14;
+  --fondo: #121a2e;
+  --tinta: #fff6e0;
+  --suave: rgba(255, 246, 224, 0.65);
+  --oro: #ffcb3d;
   --brasa: #ff7a3c;
-  --tinta: #e8e2d6;
-
-  --overscan: 5vh;
-  --texto-min: 3vh;
+  --panel: rgba(10, 14, 28, 0.82);
 }
 
 * {
@@ -31,1883 +25,662 @@ body,
 }
 
 body {
-  background: var(--cielo);
+  background: var(--fondo);
   color: var(--tinta);
-  font-family: ui-serif, Georgia, 'Times New Roman', serif;
-  font-size: var(--texto-min);
-  -webkit-font-smoothing: antialiased;
-  position: relative;
-}
-
-body::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.06'/%3E%3C/svg%3E");
-  pointer-events: none;
-  z-index: 9999;
-}
-
-.pantalla {
-  height: 100%;
-  padding: var(--overscan) calc(var(--overscan) * 1.2);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.pantalla-sala {
-  background-image: linear-gradient(rgba(11, 16, 32, 0.4), rgba(11, 16, 32, 0.8)), url("/fondos/amanecer-sierra.jpg");
-  background-size: cover;
-  background-position: center bottom;
-}
-
-.codigo {
-  font-size: 12vh;
-  letter-spacing: 0.12em;
-  color: var(--brasa);
-  line-height: 1;
-}
-
-.pitch {
-  font-size: 2.8vh;
-  line-height: 1.4;
-  max-width: 60vw;
-  margin-top: 3vh;
-  opacity: 0.85;
-}
-
-.pitch strong {
-  color: var(--brasa);
-  font-weight: normal;
-}
-
-.al-pie {
-  opacity: 0.55;
-  font-size: 2.4vh;
-}
-
-.viajeros {
-  display: flex;
-  gap: 3vw;
-  list-style: none;
-}
-
-.viajero {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6vh;
-}
-
-.viajero[data-listo='true'] {
-  color: var(--brasa);
-}
-
-/* La brasa respira. Ambiente permanente y bajo: nada compite con la resolución. */
-@keyframes respira {
-  0%,
-  100% {
-    opacity: 0.75;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.brasa {
-  animation: respira 4s steps(5, end) infinite;
-}
-
-@keyframes flama-titila {
-  0% { transform: scale(1) rotate(0deg); }
-  25% { transform: scale(1.05) rotate(2deg); }
-  50% { transform: scale(0.95) rotate(-1deg); }
-  75% { transform: scale(1.02) rotate(1deg); }
-  100% { transform: scale(1) rotate(0deg); }
-}
-
-.brasa-anim {
-  animation: flama-titila 0.4s steps(3, end) infinite alternate;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .brasa {
-    animation: none;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* Juego en curso                                                      */
-/* ------------------------------------------------------------------ */
-
-.juego-tv {
-  position: relative;
-  height: 100%;
-  overflow: hidden;
-  background: var(--cielo);
-}
-
-.fondo-capa {
-  position: absolute;
-  inset: 0;
-}
-
-/* Wrapper para el drop-shadow, ya que el clip-path corta la sombra */
-.capa-sombra {
-  position: absolute;
-  inset: 0;
-  /* Sombra profunda más una iluminación fina de "borde de papel" */
-  filter: drop-shadow(0 -8px 16px rgba(0, 0, 0, 0.7)) drop-shadow(0 -1px 1px rgba(255, 255, 255, 0.15));
-}
-
-.capa-cielo {
-  background: var(--cielo);
-}
-
-.capa-lejano {
-  background: linear-gradient(180deg, var(--cerro-lejano) 0%, rgba(0,0,0,0.5) 100%);
-  clip-path: polygon(0 70%, 20% 55%, 45% 65%, 70% 50%, 100% 62%, 100% 100%, 0 100%);
-}
-
-.capa-medio {
-  background: linear-gradient(180deg, var(--cerro-medio) 0%, rgba(0,0,0,0.7) 100%);
-  clip-path: polygon(0 82%, 25% 70%, 55% 80%, 80% 68%, 100% 78%, 100% 100%, 0 100%);
-}
-
-.capa-cercano {
-  background: linear-gradient(180deg, var(--cerro-cercano) 0%, black 100%);
-  clip-path: polygon(0 94%, 30% 88%, 60% 95%, 100% 90%, 100% 100%, 0 100%);
-}
-
-/*
- * Fondo ilustrado (librería estática, ver PROMPTS.md). Si el archivo no
- * cargó todavía, `background-image` no pinta nada acá y quedan visibles las
- * capas de degradé de arriba — es el respaldo, no hace falta más lógica.
- * El degradé oscuro que viaja junto a la imagen (armado en JuegoTV.tsx) es
- * el scrim: garantiza que el texto de los paneles se siga leyendo encima de
- * cualquier fondo, sea claro u oscuro.
- */
-.fondo-ilustrado {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-}
-
-.vignette-fuego {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  animation: titileo-vignette 0.5s infinite alternate;
-  z-index: 1;
-}
-
-@keyframes titileo-vignette {
-  0% { transform: scale(1); opacity: 0.95; }
-  50% { transform: scale(1.02); opacity: 1; }
-  100% { transform: scale(0.98); opacity: 0.9; }
-}
-
-.ui-superior {
-  position: relative;
-  padding: var(--overscan) calc(var(--overscan) * 1.2) 0;
-}
-
-.noche-indicador {
-  font-size: 2.4vh;
-  opacity: 0.7;
-  font-weight: normal;
-}
-
-.tablero-nombre {
-  font-size: 4vh;
-}
-
-.escenario {
-  position: relative;
-  height: 60%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.caravana-container {
-  position: absolute;
-  bottom: 8vh;
-  display: flex;
-  gap: 2.5vw;
-  align-items: flex-end;
-}
-
-.silueta-viajero,
-.silueta-perro {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6vh;
-  opacity: 0.85;
-  transition: opacity 0.6s steps(4, end);
-}
-
-.silueta-avatar-sombra {
-  /* Sombra difusa, no el recorte de cartulina duro de antes: así es como
-     cae la luz sobre una figura de papel real, no sobre un vector plano. */
-  filter: drop-shadow(0 1.1vh 1.3vh rgba(0, 0, 0, 0.5));
-  transition: transform 0.6s steps(4, end);
-}
-
-/* Character status updates for silueta-avatar-sombra */
-.estado-cansado .silueta-avatar-sombra {
-  transform: rotate(5deg) translateY(1vh);
-}
-
-.estado-al_limite .silueta-avatar-sombra {
-  transform: rotate(-10deg) translateY(2vh);
-}
-
-.estado-quebrado .silueta-avatar-sombra {
-  animation: caida-quebrado 0.5s steps(4, end) forwards;
-}
-
-@keyframes caida-quebrado {
-  0% { transform: rotate(0) translateY(0); opacity: 1; }
-  50% { transform: rotate(45deg) translateY(1vh); opacity: 0.8; }
-  100% { transform: rotate(90deg) translateY(2vh) translateX(1vh); opacity: 0.5; }
-}
-
-/* Cada viajero es una cabeza + un cuerpo, no un solo trapecio: así se lee
-   "una persona parada" de reojo, que es el punto de un teatro de sombras. */
-.silueta-cabeza {
-  width: 2.5vh;
-  height: 2.5vh;
-  margin-bottom: -0.5vh;
-  border-radius: 50%;
-  background-image:
-    radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.5), transparent 55%),
-    linear-gradient(150deg, color-mix(in srgb, var(--color-viajero, #c2b59e) 100%, white 20%) 0%, var(--color-viajero, #c2b59e) 50%, color-mix(in srgb, var(--color-viajero, #c2b59e) 100%, black 30%) 100%);
-  position: relative;
-  z-index: 1;
-}
-
-.silueta-avatar {
-  width: 5.4vh;
-  height: 6.6vh;
-  /* Faceta de papel: un brillo suave arriba a la izquierda donde pegaría la
-     luz, oscureciendo hacia abajo a la derecha — no un color plano. Cuerpo con
-     hombros angostos y ruedo de capa ancho: se lee como una figura con capa,
-     no como un cuadrilátero cualquiera. */
-  background-image:
-    radial-gradient(circle at 30% 15%, rgba(255, 255, 255, 0.35), transparent 50%),
-    linear-gradient(150deg, color-mix(in srgb, var(--color-viajero, #c2b59e) 100%, white 15%) 0%, var(--color-viajero, #c2b59e) 45%, color-mix(in srgb, var(--color-viajero, #c2b59e) 100%, black 25%) 100%);
-  clip-path: polygon(38% 0%, 62% 0%, 78% 14%, 90% 58%, 100% 100%, 0% 100%, 10% 58%, 22% 14%);
-}
-
-/* Un color por viajero, cíclico cada 6 (jugadoresMax es 10). Antes esto
-   duplicaba el degradé y el recorte entero por cada índice; ahora solo fija
-   un color y la forma se comparte. */
-.silueta-viajero:nth-child(6n + 1) {
-  --color-viajero: #5a7b8c;
-}
-.silueta-viajero:nth-child(6n + 2) {
-  --color-viajero: #8c5a5a;
-}
-.silueta-viajero:nth-child(6n + 3) {
-  --color-viajero: #5a8c6b;
-}
-.silueta-viajero:nth-child(6n + 4) {
-  --color-viajero: #826a8c;
-}
-.silueta-viajero:nth-child(6n + 5) {
-  --color-viajero: #8c7c5a;
-}
-.silueta-viajero:nth-child(6n) {
-  --color-viajero: #5a5a8c;
-}
-
-/* El perro: cuerpo bajo y ovalado + cabeza adelantada con una oreja, de
-   costado — antes era un solo cuadrilátero achatado, ilegible como animal. */
-.silueta-avatar-sombra-perro {
-  flex-direction: row;
-  align-items: flex-end;
-}
-
-.silueta-perro-figura {
-  display: flex;
-  align-items: flex-end;
-  transform-origin: bottom center;
-  transition: transform 0.6s steps(4, end);
-}
-
-.silueta-perro-cuerpo {
-  width: 4.2vh;
-  height: 2.4vh;
-  border-radius: 55% 45% 40% 35% / 75% 75% 45% 45%;
-  background-image:
-    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.35), transparent 55%),
-    linear-gradient(150deg, color-mix(in srgb, var(--color-perro, #a38965) 100%, white 20%) 0%, var(--color-perro, #a38965) 45%, color-mix(in srgb, var(--color-perro, #a38965) 100%, black 30%) 100%);
-  position: relative;
-}
-
-/* Cola del perro */
-.silueta-perro-cuerpo::before {
-  content: '';
-  position: absolute;
-  top: 0.2vh;
-  left: -0.6vh;
-  width: 1.4vh;
-  height: 0.6vh;
-  background: color-mix(in srgb, var(--color-perro, #a38965) 100%, black 30%);
-  border-radius: 50% 10% 10% 50%;
-  transform-origin: right center;
-  transform: rotate(45deg);
-  animation: mover-cola 0.4s steps(3, end) infinite alternate;
-}
-
-@keyframes mover-cola {
-  0% { transform: rotate(20deg); }
-  100% { transform: rotate(70deg); }
-}
-
-/* Patas del perro */
-.silueta-perro-cuerpo::after {
-  content: '';
-  position: absolute;
-  bottom: -0.6vh;
-  left: 0.6vh;
-  width: 0.6vh;
-  height: 1.2vh;
-  background: color-mix(in srgb, var(--color-perro, #a38965) 100%, black 40%);
-  border-radius: 0 0 0.3vh 0.3vh;
-  box-shadow: 2vh 0 0 color-mix(in srgb, var(--color-perro, #a38965) 100%, black 20%);
-}
-
-.silueta-perro-cabeza {
-  width: 1.9vh;
-  height: 1.9vh;
-  margin-left: -0.5vh;
-  margin-bottom: 0.3vh;
-  border-radius: 50%;
-  position: relative;
-  background-image:
-    radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.35), transparent 55%),
-    linear-gradient(150deg, color-mix(in srgb, var(--color-perro, #a38965) 100%, white 20%) 0%, var(--color-perro, #a38965) 45%, color-mix(in srgb, var(--color-perro, #a38965) 100%, black 30%) 100%);
-}
-
-.silueta-perro-cabeza::after {
-  content: '';
-  position: absolute;
-  top: -0.6vh;
-  right: 0.1vh;
-  width: 0.7vh;
-  height: 1vh;
-  clip-path: polygon(50% 0%, 100% 100%, 10% 100%);
-  background: color-mix(in srgb, var(--color-perro, #a38965) 100%, black 30%);
-  transform-origin: bottom center;
-  transform: rotate(45deg) scaleY(0.85);
-  transition: transform 0.6s steps(4, end);
-}
-
-/*
- * Las cuatro alertas del perro (D10, único dato público del juego): postura y
- * tinte, cero texto — se mira de reojo, no se lee (08-cliente-tv.md § El
- * perro). Nivel "ambiente": permanente y bajo, no compite con la cutscene de
- * resolución.
- *
- *   ninguna    → echado junto al fuego, una oreja caída, color natural
- *   inquieto   → de pie, las dos orejas arriba, sigue mirando al grupo
- *   grune      → de pie, girado hacia afuera (figura espejada), tinte brasa suave
- *   no_avanza  → plantado, patas más firmes, cola quieta y en alto, tinte brasa fuerte
- *
- * Cada nivel suma señales sobre el anterior en vez de reemplazarlas — es lo
- * que hace que la escalera se lea sola, sin que nadie explique qué significa
- * cada alerta.
- */
-
-/* Segunda oreja: sólo se levanta de pie. Con las dos orejas arriba la cabeza
-   se lee "atenta"; con una sola caída se lee "perro tranquilo". */
-.silueta-perro-cabeza::before {
-  content: '';
-  position: absolute;
-  top: -0.55vh;
-  left: 0.3vh;
-  width: 0.6vh;
-  height: 0.9vh;
-  clip-path: polygon(50% 0%, 95% 100%, 15% 100%);
-  background: color-mix(in srgb, var(--color-perro, #a38965) 100%, black 20%);
-  transform-origin: bottom center;
-  transform: scaleY(0);
-  transition: transform 0.6s steps(4, end);
-}
-
-.silueta-perro.alerta-inquieto .silueta-perro-cabeza::after,
-.silueta-perro.alerta-grune .silueta-perro-cabeza::after,
-.silueta-perro.alerta-no_avanza .silueta-perro-cabeza::after {
-  transform: rotate(-8deg) scaleY(1);
-}
-
-.silueta-perro.alerta-inquieto .silueta-perro-cabeza::before,
-.silueta-perro.alerta-grune .silueta-perro-cabeza::before,
-.silueta-perro.alerta-no_avanza .silueta-perro-cabeza::before {
-  transform: scaleY(1);
-}
-
-/* Postura: echado y bajo en reposo; de pie en las otras tres. */
-.silueta-perro.alerta-ninguna .silueta-perro-figura {
-  transform: scaleY(0.72) translateY(0.65vh);
-}
-
-.silueta-perro.alerta-inquieto .silueta-perro-figura {
-  transform: scaleY(1) translateY(-0.3vh);
-}
-
-/* Girado hacia afuera: se espeja la figura entera (cabeza, cola y patas se
-   van al otro lado) — la lectura más barata de "el perro se dio vuelta",
-   sin marcado nuevo. */
-.silueta-perro.alerta-grune .silueta-perro-figura {
-  transform: scaleY(1) translateY(-0.3vh) scaleX(-1);
-}
-
-.silueta-perro.alerta-no_avanza .silueta-perro-figura {
-  transform: scaleY(1.06) translateY(-0.45vh) scaleX(-1);
-}
-
-/* Tinte de brasa: sólo grune y no_avanza lo llevan, y creciente. Se raciona
-   porque la brasa es el único color cálido de toda la pantalla — si todo
-   brilla, nada brilla. */
-.silueta-perro.alerta-grune {
-  --color-perro: color-mix(in srgb, #a38965 75%, var(--brasa) 25%);
-}
-
-.silueta-perro.alerta-no_avanza {
-  --color-perro: color-mix(in srgb, #a38965 40%, var(--brasa) 60%);
-}
-
-/* Plantado: patas más gruesas y más separadas, cuerpo un poco más lleno —
-   la silueta pesa más porque es la alerta más alarmante. */
-.silueta-perro.alerta-no_avanza .silueta-perro-cuerpo {
-  height: 2.8vh;
-}
-
-.silueta-perro.alerta-no_avanza .silueta-perro-cuerpo::after {
-  width: 0.75vh;
-  height: 1.35vh;
-  box-shadow: 2.5vh 0 0 color-mix(in srgb, var(--color-perro, #a38965) 100%, black 20%);
-}
-
-/* Cola quieta y en alto en vez de mover-cola: un perro que no avanza no
-   menea la cola. Es la única alerta que corta la animación de ambiente, y el
-   corte en sí es parte de la lectura (algo tan atento que ni la cola se
-   mueve), no una excepción a la regla de "ambiente permanente". */
-.silueta-perro.alerta-no_avanza .silueta-perro-cuerpo::before {
-  animation: none;
-  transform: rotate(80deg);
-}
-
-.estado-quebrado {
-  opacity: 0.5;
-}
-
-.silueta-viajero.bloqueado .silueta-nombre {
-  color: var(--brasa);
-}
-
-.indicador-listo {
-  width: 0.8vh;
-  height: 0.8vh;
-  clip-path: polygon(10% 5%, 90% 12%, 95% 85%, 8% 95%);
-  background: var(--brasa);
-}
-
-.silueta-carga {
-  font-size: 1.6vh;
-}
-
-.silueta-nombre {
-  font-size: 1.8vh;
-}
-
-.alerta-alerta {
-  animation: pulso-alerta 1.5s steps(4, end) infinite;
-}
-
-.animar-alerta {
-  animation: pulso-alerta 1.5s steps(4, end) 2;
-}
-
-@keyframes pulso-alerta {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.15);
-  }
-}
-
-.fogata-container {
-  position: relative;
-  width: 20vh;
-  height: 20vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.luz-fogata {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 20vh;
-  height: 20vh;
-  clip-path: polygon(10% 5%, 90% 12%, 95% 85%, 8% 95%);
-  background: radial-gradient(circle, rgba(255,122,60,0.4) 0%, transparent 60%);
-  transition: transform 0.8s steps(4, end), opacity 0.8s steps(4, end);
-}
-
-.flama-base, .flama-medio, .flama-centro {
-  position: absolute;
-  bottom: 50%;
-  left: 50%;
-  transform-origin: bottom center;
-}
-
-.flama-base {
-  width: 6vh;
-  height: 8vh;
-  margin-left: -3vh;
-  /* Cada lengua de fuego ya es una capa de color distinta (base→medio→centro
-     va de rojo a amarillo); acá además cada una tiene su propia faceta, en
-     vez de ser un color plano recortado. */
-  background: radial-gradient(circle at 50% 25%, #ff8a52, #c93a22 60%, #8a2412 100%);
-  filter: drop-shadow(0 0.8vh 1vh rgba(201, 58, 34, 0.5));
-  clip-path: polygon(50% 0%, 100% 40%, 80% 100%, 20% 100%, 0% 50%);
-  animation-delay: 0s;
-}
-
-.flama-medio {
-  width: 4vh;
-  height: 6vh;
-  margin-left: -2vh;
-  background: radial-gradient(circle at 50% 25%, #ffb066, #f06a26 60%, #c94a12 100%);
-  clip-path: polygon(40% 10%, 90% 50%, 70% 100%, 30% 100%, 10% 60%);
-  animation-delay: 0.1s;
-}
-
-.flama-centro {
-  width: 2.5vh;
-  height: 4vh;
-  margin-left: -1.25vh;
-  background: radial-gradient(circle at 50% 25%, #fff2c2, #ffcc44 65%, #f0a020 100%);
-  clip-path: polygon(50% 15%, 85% 60%, 65% 100%, 35% 100%, 15% 55%);
-  animation-delay: 0.2s;
-}
-
-.fogata-digitos {
-  position: absolute;
-  font-size: 4vh;
-  font-weight: bold;
-  color: var(--tinta);
-  text-shadow: 0 0 1vh rgba(0, 0, 0, 0.8);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .luz-fogata {
-    transition: none;
-  }
-
-  /* Las cuatro alertas del perro se distinguen por postura y tinte, no por
-     movimiento (ver comentario junto a .silueta-perro-figura): apagar la
-     transición sólo saca el paso suavizado entre estados, la pose final de
-     cada alerta sigue siendo la misma. */
-  .silueta-perro-figura,
-  .silueta-perro-cabeza::after,
-  .silueta-perro-cabeza::before {
-    transition: none;
-  }
-
-  .alerta-alerta,
-  .animar-alerta,
-  .silueta-perro-cuerpo::before,
-  .estado-sano .silueta-avatar,
-  .estado-sano .silueta-cabeza,
-  .estado-al_limite .silueta-avatar,
-  .estado-al_limite .silueta-cabeza,
-  .estado-cansado .silueta-avatar,
-  .estado-cansado .silueta-cabeza,
-  .silueta-perro-cuerpo,
-  .chispas-fogata,
-  .chispas-fogata::after,
-  .capa-estrellas {
-    animation: none;
-  }
-
-  .animar-resolucion {
-    animation-duration: 300ms;
-  }
-}
-
-.qr-container {
-  background: white;
-  padding: 10px;
-  box-shadow: 4px 5px 0px rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  clip-path: polygon(2% 2%, 98% 0%, 96% 98%, 1% 96%);
-  transform: rotate(2deg);
-}
-
-.qr-code {
-  width: 25vh;
-  height: 25vh;
-  display: block;
-}
-
-.boton-quitar {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  width: 24px;
-  height: 24px;
-  background: #ff4a4a;
-  color: white;
-  border: none;
-  border-radius: 50%;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.viajero:hover .boton-quitar {
-  opacity: 1;
-}
-
-.boton-quitar:hover {
-  transform: scale(1.15);
-  background: #ff1a1a;
-}
-
-/* Efecto grano de papel para toda la pantalla */
-.textura-papel {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 10;
-  opacity: 0.15;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-}
-
-/* Cielo estrellado */
-.capa-estrellas {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 50%;
-  pointer-events: none;
-  z-index: 0;
-  background-image: 
-    radial-gradient(1px 1px at 10% 20%, white, transparent),
-    radial-gradient(1px 1px at 25% 10%, rgba(255,255,255,0.8), transparent),
-    radial-gradient(1.5px 1.5px at 40% 30%, white, transparent),
-    radial-gradient(2px 2px at 60% 15%, rgba(255,255,255,0.9), transparent),
-    radial-gradient(1px 1px at 75% 25%, white, transparent),
-    radial-gradient(1.5px 1.5px at 90% 10%, rgba(255,255,255,0.7), transparent);
-  animation: titileo-estrellas 4s steps(4, end) infinite alternate;
-}
-
-@keyframes titileo-estrellas {
-  0% { opacity: 0.5; }
-  100% { opacity: 1; }
-}
-
-/* Chispas volando de la fogata */
-.chispas-fogata {
-  position: absolute;
-  bottom: 4vh;
-  left: 50%;
-  width: 1vh;
-  height: 1vh;
-  background: var(--brasa);
-  border-radius: 50%;
-  animation: chispas-vuelan 2s steps(8, end) infinite;
-}
-.chispas-fogata::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 2vh;
-  width: 0.8vh;
-  height: 0.8vh;
-  background: #ffb066;
-  border-radius: 50%;
-  animation: chispas-vuelan 1.5s steps(6, end) infinite 0.5s;
-}
-
-@keyframes chispas-vuelan {
-  0% { transform: translateY(0) translateX(0) scale(1); opacity: 1; }
-  50% { transform: translateY(-4vh) translateX(1.5vh) scale(0.8); opacity: 0.8; }
-  100% { transform: translateY(-8vh) translateX(-1.5vh) scale(0); opacity: 0; }
-}
-
-/* Respiración de personajes */
-.estado-sano .silueta-avatar,
-.estado-sano .silueta-cabeza,
-.estado-al_limite .silueta-avatar,
-.estado-al_limite .silueta-cabeza,
-.estado-cansado .silueta-avatar,
-.estado-cansado .silueta-cabeza {
-  animation: respiracion 2.5s steps(4, end) infinite alternate;
-}
-.silueta-perro-cuerpo {
-  animation: respiracion 2s steps(4, end) infinite alternate;
-}
-
-@keyframes respiracion {
-  0% { transform: scaleY(1); }
-  100% { transform: scaleY(1.04) translateY(-0.1vh); }
-}
-
-/* Sombras proyectadas en el suelo */
-.sombra-suelo {
-  position: absolute;
-  bottom: -0.8vh;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 5vh;
-  height: 1.5vh;
-  background: rgba(0, 0, 0, 0.45);
-  border-radius: 50%;
-  filter: blur(1.5px);
-  z-index: 0;
-}
-.sombra-suelo-perro {
-  width: 4vh;
-  height: 1vh;
-  bottom: -0.4vh;
-}
-
-/* ------------------------------------------------------------------ */
-/* Sigo o me vuelvo                                                    */
-/* ------------------------------------------------------------------ */
-
-.juego-tv > .barra,
-.juego-tv > section,
-.juego-tv > .panel-final {
-  z-index: 5;
-}
-
-.barra {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: var(--overscan) calc(var(--overscan) * 1.2) 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 3vw;
-}
-
-.barra-noche {
-  font-size: 2.4vh;
-  opacity: 0.75;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.barra-tablero {
-  font-size: 4vh;
-  font-weight: normal;
-}
-
-.barra-sala {
-  font-size: 2.4vh;
-  opacity: 0.6;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.barra-sala strong {
-  color: var(--brasa);
-}
-
-/* Los peligros que ya salieron: es lo único que hay que tener en la cabeza
-   para decidir, así que vive arriba, siempre visible, con el ícono grande. */
-.a-la-vista {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6vh;
-  padding: 1vh 2.4vh;
-  background: rgba(20, 8, 6, 0.65);
-  border: 2px solid color-mix(in srgb, #d8452b 70%, transparent);
-  clip-path: polygon(1% 4%, 99% 0%, 98% 96%, 0% 100%);
-  transform: rotate(-0.6deg);
-}
-
-/* En la emboscada y en el balance ya no avisa nada: ya pasó. Y el cartel
-   necesita el lugar. */
-.fase-emboscada .a-la-vista,
-.fase-fin_noche .a-la-vista {
-  visibility: hidden;
-}
-
-.a-la-vista-titulo {
-  font-size: 1.8vh;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #ff9a80;
-}
-
-.a-la-vista-iconos {
-  display: flex;
-  gap: 1.4vh;
-  font-size: 4.4vh;
-  line-height: 1;
-}
-
-/* --- el cartel: lo que acaba de pasar, en una frase --- */
-
-.zona-cartel {
-  position: absolute;
-  top: 15vh;
-  left: 10vw;
-  right: 10vw;
-  height: 27vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-
-.cartel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.4vh;
-  padding: 2.4vh 4vh;
-  background: rgba(10, 8, 6, 0.55);
-  clip-path: polygon(0.5% 3%, 99% 0%, 100% 95%, 1% 100%);
-  filter: drop-shadow(5px 7px 0 rgba(0, 0, 0, 0.45));
-  animation: entra-cartel 0.5s steps(4, end) both;
-  max-width: 80vw;
-}
-
-@keyframes entra-cartel {
-  0% { opacity: 0; transform: translateY(-2vh) rotate(-1deg); }
-  100% { opacity: 1; transform: translateY(0) rotate(0); }
-}
-
-.cartel-titulo {
-  font-size: 5.4vh;
-  line-height: 1.1;
-}
-
-.cartel-grande .cartel-titulo {
-  font-size: 9vh;
-  color: var(--brasa);
-}
-
-.cartel-texto {
-  font-size: 3.2vh;
-  line-height: 1.35;
-  max-width: 70vw;
-}
-
-.cartel-texto strong {
-  color: var(--brasa);
-  font-weight: normal;
-}
-
-.numero {
-  font-size: 5vh;
-}
-
-.cartel-aviso {
-  font-size: 2.4vh;
-  opacity: 0.75;
-}
-
-.cartel-susto {
-  background: rgba(40, 14, 8, 0.7);
-}
-
-.cartel-susto .cartel-titulo {
-  color: #ff9a80;
-}
-
-.cartel-decidir .cartel-titulo {
-  font-size: 6vh;
-}
-
-.cuenta {
-  font-size: 9vh;
-  line-height: 1;
-  color: var(--brasa);
-}
-
-.cuenta-urgente {
-  color: #ff5a3c;
-  animation: pulso-alerta 1s steps(2, end) infinite;
-}
-
-.cartel-retirada .cartel-titulo {
-  color: var(--brasa);
-}
-
-.cartel-emboscada {
-  background: rgba(80, 12, 6, 0.85);
-  padding: 3vh 6vh;
-  animation: entra-emboscada 0.6s steps(5, end) both;
-}
-
-@keyframes entra-emboscada {
-  0% { opacity: 0; transform: scale(1.6) rotate(-4deg); }
-  60% { opacity: 1; transform: scale(0.95) rotate(1deg); }
-  100% { opacity: 1; transform: scale(1) rotate(0); }
-}
-
-.cartel-icono-grande {
-  font-size: 8vh;
-  line-height: 1;
-}
-
-.cartel-emboscada .cartel-titulo {
-  font-size: 6.4vh;
-  color: #ffd2c4;
-}
-
-.lista-perdidas {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1vh 3vh;
-  font-size: 3.4vh;
-}
-
-.lista-perdidas strong {
-  color: #ff7a6a;
-}
-
-.cartel-balance {
-  min-width: 46vw;
-}
-
-.balance {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(18vw, 1fr));
-  gap: 0.6vh 4vw;
-  font-size: 2.8vh;
-  width: 100%;
-}
-
-.balance li {
-  display: flex;
-  justify-content: space-between;
-  gap: 2vw;
-  border-bottom: 1px solid rgba(232, 226, 214, 0.15);
-  padding-bottom: 0.4vh;
-}
-
-.balance-gano strong {
-  color: var(--brasa);
-}
-
-.balance-perdio strong {
-  color: #ff7a6a;
-}
-
-/* La pantalla entera se tiñe una vez. Es el único golpe visual del juego. */
-.destello {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 45%, rgba(220, 40, 20, 0.45), rgba(80, 0, 0, 0.75));
-  animation: destello 1.2s steps(6, end) both;
-}
-
-@keyframes destello {
-  0% { opacity: 0; }
-  15% { opacity: 1; }
-  100% { opacity: 0.55; }
-}
-
-.fase-emboscada .zona-cartel,
-.fase-emboscada .camino {
-  animation: sacudon 0.5s steps(5, end) 1;
-}
-
-@keyframes sacudon {
-  0%, 100% { transform: translate(0, 0); }
-  20% { transform: translate(-1.2vh, 0.6vh); }
-  40% { transform: translate(1.2vh, -0.6vh); }
-  60% { transform: translate(-0.8vh, 0.4vh); }
-  80% { transform: translate(0.6vh, 0); }
-}
-
-/* --- el camino: los tramos que ya se dieron vuelta --- */
-
-.camino {
-  position: absolute;
-  top: 44vh;
-  left: 4vw;
-  right: 4vw;
-  height: 17vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 1vw;
-}
-
-.carta {
-  /* Se achican cuando hay muchas: el camino entero tiene que entrar en una fila. */
-  --ancho: min(11vh, calc(88vw / var(--cartas) - 1vw));
-  width: var(--ancho);
-  height: calc(var(--ancho) * 1.4);
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4vh;
-  padding: 0.6vh;
-  text-align: center;
-  background: #e9dcc2;
-  color: #2a1f14;
-  clip-path: polygon(3% 1%, 97% 3%, 99% 97%, 1% 99%);
-  filter: drop-shadow(4px 6px 0 rgba(0, 0, 0, 0.5));
-  position: relative;
-}
-
-.carta:nth-child(odd) {
-  transform: rotate(-1.5deg);
-}
-
-.carta:nth-child(even) {
-  transform: rotate(1.2deg);
-}
-
-.carta-valor {
-  font-size: calc(var(--ancho) * 0.45);
-  line-height: 1;
-  color: #7a4d10;
-}
-
-.carta-nombre {
-  font-size: max(1.3vh, calc(var(--ancho) * 0.13));
-  line-height: 1.1;
-}
-
-.carta-resto {
-  position: absolute;
-  bottom: 0.6vh;
-  font-size: max(1.2vh, calc(var(--ancho) * 0.12));
-  background: #7a4d10;
-  color: #f4e7cc;
-  padding: 0.1vh 0.6vh;
-}
-
-.carta-peligro {
-  background: #3a2a24;
-  color: #f0d8c8;
-}
-
-.carta-icono {
-  font-size: calc(var(--ancho) * 0.5);
-  line-height: 1;
-}
-
-.carta-letal {
-  background: #a3261a;
-  color: #fff0e8;
-}
-
-/* Darse vuelta, cuadro por cuadro. */
-.carta-nueva {
-  animation: da-vuelta 0.7s steps(5, end) both;
-}
-
-@keyframes da-vuelta {
-  0% { transform: scaleX(0) translateY(-3vh); }
-  50% { transform: scaleX(0.4) translateY(-1.5vh) rotate(3deg); }
-  100% { transform: scaleX(1) translateY(0) rotate(-1deg); }
-}
-
-/* --- la escena: campamento a la izquierda, camino a la derecha --- */
-
-.escena {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 37vh;
-  display: flex;
-  align-items: flex-end;
-  padding: 0 4vw var(--overscan);
-}
-
-.campamento,
-.sendero {
-  position: relative;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.campamento {
-  flex: 0 0 34%;
-  gap: 1vw;
-}
-
-.sendero {
-  flex: 1;
-  border-left: 2px dashed rgba(232, 226, 214, 0.18);
-}
-
-.campamento .fogata-container {
-  margin-bottom: 2vh;
-  flex: none;
-}
-
-.rotulo {
-  position: absolute;
-  top: 1vh;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 1.8vh;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.45;
-}
-
-.grupo {
-  display: flex;
-  align-items: flex-end;
-  gap: 1.8vw;
-  padding-bottom: 2vh;
-  flex-wrap: wrap-reverse;
-  justify-content: center;
-}
-
-.grupo-campamento {
-  max-width: 60%;
-  gap: 1vw;
-}
-
-.silueta-viajero {
-  position: relative;
-  opacity: 1;
-}
-
-.silueta-viajero.desconectado {
-  opacity: 0.45;
-}
-
-.lugar-campamento .silueta-avatar-sombra {
-  transform: scale(0.85);
-}
-
-/* El atrapado se cae y queda en el camino, apagado: ahí se ve quién perdió.
-   La pose final está fija y la animación solo la recorre: con movimiento
-   reducido tiene que verse caído igual. */
-.lugar-atrapado .silueta-avatar-sombra {
-  transform: rotate(90deg) translateY(2vh) translateX(1vh);
-  animation: caida-quebrado 0.5s steps(4, end) forwards;
-}
-
-.lugar-atrapado {
-  opacity: 0.55;
-}
-
-/* Lo que carga cada uno, encima de la cabeza: es público y es lo que se grita. */
-.mochila {
-  font-size: 3vh;
-  min-width: 4.4vh;
-  text-align: center;
-  padding: 0.2vh 0.8vh;
-  background: #e9dcc2;
-  color: #5a3a0c;
-  clip-path: polygon(4% 6%, 96% 0%, 100% 94%, 0% 100%);
-  margin-bottom: 0.4vh;
-}
-
-.globo {
-  position: absolute;
-  bottom: calc(100% + 0.4vh);
-  left: 50%;
-  transform: translateX(-50%) rotate(-2deg);
-  white-space: nowrap;
-  font-size: 2.2vh;
-  padding: 0.4vh 1vh;
-  clip-path: polygon(3% 4%, 97% 0%, 100% 96%, 0% 100%);
-  animation: entra-globo 0.4s steps(3, end) both;
-}
-
-@keyframes entra-globo {
-  0% { opacity: 0; transform: translateX(-50%) translateY(1vh) scale(0.6); }
-  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1) rotate(-2deg); }
-}
-
-.globo-duda {
-  background: rgba(232, 226, 214, 0.2);
+  font-family: ui-rounded, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   font-size: 2.8vh;
 }
 
-.globo-listo {
-  background: rgba(232, 226, 214, 0.85);
-  color: #1a140e;
-  font-size: 2.8vh;
-}
-
-.globo-sigo {
-  background: #e9dcc2;
-  color: #1a140e;
-}
-
-.globo-vuelvo {
-  background: var(--brasa);
-  color: #1a0c04;
-}
-
-.silueta-viajero .silueta-cabeza {
-  width: 3.4vh;
-  height: 3.4vh;
-}
-
-.silueta-viajero .silueta-avatar {
-  width: 7vh;
-  height: 8.6vh;
-}
-
-.silueta-viajero .silueta-nombre {
-  font-size: 2.4vh;
-}
-
-.silueta-perro {
-  margin-left: 1vw;
-}
-
-.silueta-perro .silueta-nombre {
-  font-size: 1.8vh;
-  opacity: 0.7;
-}
-
-.silueta-perro.alerta-no_avanza .silueta-nombre {
-  color: var(--brasa);
-  opacity: 1;
-}
-
-/* --- el final --- */
-
-.panel-final {
-  position: absolute;
-  inset: 12vh 10vw var(--overscan);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2vh;
-  text-align: center;
-}
-
-.final-sobre {
-  font-size: 2.4vh;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  opacity: 0.7;
-}
-
-.final-titulo {
-  font-size: 7vh;
-  color: var(--brasa);
-  font-weight: normal;
-}
-
-.podio {
+ol,
+ul {
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.8vh;
-  width: min(70vw, 90vh);
-}
-
-.podio-fila {
-  display: grid;
-  grid-template-columns: 6vh 1fr auto;
-  align-items: baseline;
-  gap: 2vw;
-  padding: 0.6vh 2vh;
-  font-size: 3vh;
-  background: rgba(10, 8, 6, 0.5);
-  clip-path: polygon(0.5% 6%, 99.5% 0%, 100% 94%, 0% 100%);
-  animation: entra-podio 0.5s steps(4, end) both;
-}
-
-@keyframes entra-podio {
-  0% { opacity: 0; transform: translateX(-4vw); }
-  100% { opacity: 1; transform: translateX(0); }
-}
-
-.podio-primero {
-  font-size: 4vh;
-  background: color-mix(in srgb, var(--brasa) 30%, rgba(10, 8, 6, 0.6));
-}
-
-.podio-puesto {
-  opacity: 0.6;
-}
-
-.podio-nombre {
-  text-align: left;
-}
-
-.podio-baul small {
-  font-size: 0.6em;
-  opacity: 0.7;
-}
-
-.premios {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1.4vh 2vw;
-  max-width: 80vw;
-}
-
-.premio {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3vh;
-  padding: 1vh 1.8vh;
-  background: #e9dcc2;
-  color: #2a1f14;
-  clip-path: polygon(2% 4%, 98% 0%, 100% 96%, 0% 100%);
-  transform: rotate(-1deg);
-  min-width: 20vw;
-}
-
-.premio:nth-child(even) {
-  transform: rotate(1.2deg);
-}
-
-.premio-titulo {
-  font-size: 1.8vh;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: #7a4d10;
-}
-
-.premio-jugador {
-  font-size: 3.4vh;
-}
-
-.premio-detalle {
-  font-size: 2vh;
-}
-
-.final-pie {
-  margin-top: auto;
-  font-size: 2.6vh;
-  opacity: 0.75;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cartel,
-  .cartel-emboscada,
-  .carta-nueva,
-  .globo,
-  .podio-fila,
-  .cuenta-urgente,
-  .fase-emboscada .zona-cartel,
-  .fase-emboscada .camino,
-  .lugar-atrapado .silueta-avatar-sombra {
-    animation: none;
-  }
-
-  .destello {
-    animation: none;
-    opacity: 0.5;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* Sala: lo primero que ve una mesa que nunca jugó                     */
-/* ------------------------------------------------------------------ */
-
-:root {
-  --papel: #efe3c8;
-  --papel-sombra: #d9c9a6;
-  --papel-tinta: #2a1f14;
-  --papel-acento: #8a5512;
-  --peligro: #c8321f;
 }
 
 .aviso-pantalla {
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2vh;
+  display: grid;
+  place-content: center;
   text-align: center;
-  background: radial-gradient(circle at 50% 60%, #1a2238, var(--cielo));
+  gap: 2vh;
 }
 
 .aviso-titulo {
-  font-size: 6vh;
+  font-size: 7vh;
+  font-weight: 900;
+  color: var(--brasa);
 }
 
-.aviso-texto {
-  font-size: 3vh;
-  opacity: 0.7;
-}
+/* ------------------------------------------------------------------ */
+/* Sala                                                                */
+/* ------------------------------------------------------------------ */
 
 .sala {
-  position: relative;
   height: 100%;
-  padding: var(--overscan) calc(var(--overscan) * 1.4);
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 3vh;
-  background-image:
-    linear-gradient(180deg, rgba(11, 16, 32, 0.55) 0%, rgba(11, 16, 32, 0.25) 45%, rgba(11, 16, 32, 0.85) 100%),
-    url("/fondos/amanecer-sierra.jpg");
-  background-size: cover;
-  background-position: center bottom;
+  padding: 4vh 4vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2vh;
+  background: linear-gradient(rgba(10, 14, 28, 0.55), rgba(10, 14, 28, 0.88)), url('/fondos/amanecer-sierra.jpg')
+    center / cover;
 }
 
 .sala-cabecera {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  align-items: baseline;
+  gap: 2vw;
 }
 
-.sala-marca {
-  font-size: 8vh;
-  line-height: 1;
-  font-weight: normal;
-  color: var(--brasa);
-  text-shadow: 0.3vh 0.5vh 0 rgba(0, 0, 0, 0.45);
+.sala-cabecera h1 {
+  font-size: 7vh;
+  font-weight: 900;
+  color: var(--oro);
+  text-shadow: 0 0.6vh 0 #000;
 }
 
-.sala-bajada {
-  font-size: 3vh;
-  margin-top: 1vh;
-  opacity: 0.9;
-}
-
-.sala-volver {
-  font-size: 2vh;
-  color: var(--tinta);
-  opacity: 0.55;
-  text-decoration: none;
-  padding: 0.6vh 1.4vh;
-  border: 1px solid rgba(232, 226, 214, 0.35);
+.sala-cabecera a {
+  margin-left: auto;
+  color: var(--suave);
 }
 
 .sala-cuerpo {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 5vw;
+  display: flex;
+  gap: 4vw;
   align-items: center;
+  flex: 1;
   min-height: 0;
 }
 
-/* --- cómo se juega: tres papelitos pegados --- */
-
-.como-se-juega {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2vw;
-  align-self: center;
-}
-
-.paso-regla {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 1vh;
-  padding: 3vh 2.4vh 2.6vh;
-  background: var(--papel);
-  color: var(--papel-tinta);
-  clip-path: polygon(2% 1%, 98% 3%, 100% 97%, 0% 99%);
-  filter: drop-shadow(0.5vh 0.8vh 0 rgba(0, 0, 0, 0.45));
-}
-
-.paso-regla:nth-child(1) { transform: rotate(-1.4deg); }
-.paso-regla:nth-child(2) { transform: rotate(0.8deg) translateY(1vh); }
-.paso-regla:nth-child(3) { transform: rotate(-0.6deg); }
-
-.paso-numero {
-  position: absolute;
-  top: 1.4vh;
-  right: 1.8vh;
-  font-size: 3vh;
-  color: var(--papel-acento);
-  opacity: 0.6;
-}
-
-.paso-icono {
-  font-size: 6vh;
-  line-height: 1;
-}
-
-.paso-titulo {
-  font-size: 3.2vh;
-  line-height: 1.15;
-}
-
-.paso-texto {
-  font-size: 2.4vh;
-  line-height: 1.35;
-  opacity: 0.85;
-}
-
-/* El cierre de las reglas va abajo, a lo ancho, como una cinta. */
-.paso-gana {
-  grid-column: 1 / -1;
-  padding: 1.4vh 2.4vh;
-  background: var(--brasa);
-  color: #1a0c04;
-  text-align: center;
-  transform: rotate(0.4deg);
-}
-
-.paso-gana .paso-titulo {
-  font-size: 3vh;
-}
-
-/* --- sumate: QR y código, lo único que hay que leer de lejos --- */
-
 .sumate {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.8vh;
-  padding: 2.6vh 3vh;
-  background: var(--papel);
-  color: var(--papel-tinta);
-  clip-path: polygon(3% 0%, 100% 2%, 97% 100%, 0% 98%);
-  filter: drop-shadow(0.6vh 0.9vh 0 rgba(0, 0, 0, 0.5));
-  transform: rotate(1.2deg);
+  text-align: center;
 }
 
-.sumate-titulo {
-  font-size: 2.8vh;
-}
-
-.sumate-qr img,
-.sumate-qr span {
+.sumate img {
+  height: 34vh;
+  border-radius: 2vh;
   display: block;
-  width: 28vh;
-  height: 28vh;
-}
-
-.sumate-url {
-  font-size: 2vh;
-  opacity: 0.8;
-}
-
-.sumate-codigo-label {
-  margin-top: 0.6vh;
-  font-size: 1.8vh;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  opacity: 0.6;
+  margin: 0 auto 1vh;
 }
 
 .sumate-codigo {
   font-size: 10vh;
-  line-height: 0.9;
-  letter-spacing: 0.14em;
-  color: var(--papel-acento);
-}
-
-/* --- la caravana que se va armando --- */
-
-.sala-pie {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 4vw;
-}
-
-.caravana-sala {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 1.6vw;
-  min-height: 16vh;
-}
-
-.ficha-viajero {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4vh;
-  animation: entra-ficha 0.5s steps(4, end) both;
-}
-
-@keyframes entra-ficha {
-  0% { opacity: 0; transform: translateY(3vh); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-
-.ficha-viajero .silueta-cabeza {
-  width: 3vh;
-  height: 3vh;
-}
-
-.ficha-viajero .silueta-avatar {
-  width: 6vh;
-  height: 7.4vh;
-}
-
-.ficha-nombre {
-  font-size: 2.4vh;
-}
-
-.ficha-estado {
-  font-size: 1.8vh;
-  opacity: 0.6;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.ficha-lista .ficha-estado {
-  opacity: 1;
+  font-weight: 900;
+  letter-spacing: 0.15em;
   color: var(--brasa);
+  line-height: 1;
 }
 
-.ficha-lista .silueta-avatar-sombra {
-  filter: drop-shadow(0 0 1.4vh color-mix(in srgb, var(--brasa) 70%, transparent));
+.sala-mesa {
+  flex: 1;
 }
 
-/* Lugares vacíos: se ve cuánta gente falta para que tenga gracia. */
-.ficha-vacia {
-  opacity: 0.6;
-  animation: none;
+.sala-jugadores {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5vh 1.5vw;
 }
 
-.ficha-vacia .silueta-cabeza,
-.ficha-vacia .silueta-avatar {
-  background: rgba(232, 226, 214, 0.22);
-}
-
-.ficha-vacia .silueta-avatar-sombra {
-  filter: none;
-}
-
-.ficha-viajero:hover .boton-quitar,
-.ficha-viajero:focus-within .boton-quitar {
-  opacity: 1;
-}
-
-.sala-lateral {
+.sala-jugadores li {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1.6vh;
-  text-align: right;
-}
-
-.votacion-titulo {
-  font-size: 1.8vh;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  opacity: 0.6;
-  margin-bottom: 0.8vh;
-}
-
-.votacion-opciones {
-  display: flex;
+  align-items: center;
   gap: 1vw;
-  justify-content: flex-end;
+  padding: 1vh 1.2vw;
+  border-radius: 2vh;
+  background: var(--panel);
+  border-left: 1vh solid var(--color);
+  font-size: 4vh;
+  font-weight: 800;
+  animation: aparecer 0.35s ease-out;
 }
 
-.ficha-tablero {
-  display: flex;
-  align-items: baseline;
-  gap: 1vh;
-  padding: 0.8vh 1.6vh;
-  font-size: 2.4vh;
-  border: 2px solid rgba(232, 226, 214, 0.35);
-  clip-path: polygon(2% 4%, 98% 0%, 100% 96%, 0% 100%);
+.sala-emoji {
+  font-size: 5.5vh;
 }
 
-.ficha-tablero strong {
-  font-weight: normal;
-  opacity: 0.7;
+.sala-check {
+  margin-left: auto;
+  color: #7fe07a;
 }
 
-.ficha-tablero-gana {
-  background: var(--papel);
-  color: var(--papel-tinta);
-  border-color: var(--papel);
+.sala-jugadores button {
+  background: none;
+  border: 0;
+  color: var(--suave);
+  font-size: 3vh;
+  cursor: pointer;
 }
 
 .sala-estado {
-  font-size: 3vh;
-  max-width: 40vw;
+  font-size: 4vh;
+  font-weight: 800;
+  margin-top: 2.5vh;
 }
 
-/* --- la cuenta regresiva tapa todo: ya no hay nada más que mirar --- */
+.sala-bots {
+  color: var(--suave);
+}
 
-.cuenta-sala {
-  position: absolute;
+.reglas {
+  display: flex;
+  gap: 2vw;
+}
+
+.reglas li {
+  flex: 1;
+  background: var(--panel);
+  border-radius: 2vh;
+  padding: 1.6vh 1.4vw;
+  font-size: 3.2vh;
+}
+
+.reglas li span {
+  font-size: 5vh;
+  margin-right: 0.8vw;
+  vertical-align: middle;
+}
+
+.cuenta {
+  position: fixed;
   inset: 0;
-  z-index: 20;
+  display: grid;
+  place-items: center;
+  font-size: 50vh;
+  font-weight: 900;
+  color: var(--oro);
+  background: rgba(10, 14, 28, 0.6);
+  animation: latido 0.9s ease-out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Partida                                                             */
+/* ------------------------------------------------------------------ */
+
+.juego {
+  height: 100%;
+  padding: 2vh 2vw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5vh;
+  background: linear-gradient(rgba(10, 14, 28, 0.7), rgba(10, 14, 28, 0.85)), url('/fondos/filo-noche.jpg') center / cover;
+}
+
+.juego-dorado {
+  background:
+    linear-gradient(rgba(70, 45, 0, 0.6), rgba(40, 20, 0, 0.85)),
+    url('/fondos/filo-noche.jpg') center / cover;
+}
+
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 5vh;
+}
+
+.barra h1 {
+  font-size: 3.4vh;
+  color: var(--oro);
+  font-weight: 900;
+}
+
+.dorado {
+  background: var(--oro);
+  color: #3a2500;
+  border-radius: 5vh;
+  padding: 0.4vh 1.4vw;
+  font-weight: 900;
+}
+
+.turno small {
+  color: var(--suave);
+}
+
+.cartel {
+  height: 13vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 10, 18, 0.72);
+  text-align: center;
 }
 
-.cuenta-sala-texto {
-  font-size: 3.4vh;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  opacity: 0.8;
+.cartel-titulo {
+  font-size: 5.5vh;
+  font-weight: 900;
+  line-height: 1.1;
 }
 
-.cuenta-sala-numero {
-  font-size: 30vh;
-  line-height: 1;
-  color: var(--brasa);
-  animation: late 1s steps(4, end) both;
+.cartel-texto {
+  color: var(--suave);
 }
 
-@keyframes late {
-  0% { transform: scale(1.4); opacity: 0; }
-  30% { transform: scale(1); opacity: 1; }
-  100% { transform: scale(0.92); opacity: 1; }
+.cartel-elegir {
+  flex-direction: row;
+  gap: 2vw;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ficha-viajero,
-  .cuenta-sala-numero {
-    animation: none;
-  }
+.reloj {
+  width: 11vh;
+  height: 11vh;
+  border-radius: 50%;
+  border: 0.8vh solid var(--oro);
+  display: grid;
+  place-items: center;
+  font-size: 6vh;
+  font-weight: 900;
 }
 
-/* ------------------------------------------------------------------ */
-/* Juego: detalles de lectura                                           */
-/* ------------------------------------------------------------------ */
+.reloj-urgente {
+  border-color: #ff4f3a;
+  color: #ff4f3a;
+  animation: latido 1s infinite;
+}
 
-.barra-noche {
+.cartel-noticias .noticia {
+  font-size: 3.6vh;
+  font-weight: 900;
+  line-height: 1.15;
+  animation: aparecer 0.3s ease-out;
+}
+
+.cartel-noticias .noticia:first-child {
+  font-size: 5vh;
+}
+
+.mesa {
+  flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
-  gap: 1.2vh;
-  margin-top: 0.6vh;
+  justify-content: center;
+  gap: 2.5vw;
 }
 
-/* Las noches como lunas: se ve de reojo cuánto falta. */
-.lunas {
-  display: inline-flex;
-  gap: 0.7vh;
-}
-
-.luna {
-  width: 1.8vh;
-  height: 1.8vh;
-  border-radius: 50%;
-  border: 2px solid rgba(232, 226, 214, 0.5);
-}
-
-.luna-pasada {
-  background: rgba(232, 226, 214, 0.5);
-  border-color: transparent;
-}
-
-.luna-actual {
-  background: var(--tinta);
-  border-color: var(--tinta);
-  box-shadow: 0 0 1.2vh rgba(232, 226, 214, 0.7);
-}
-
-/* El perro habla en globo: es el único dato público, tiene que verse. */
-.silueta-perro {
+.tablero {
+  --celda: min(calc(66vw / var(--ancho)), calc(74vh / var(--alto)));
   position: relative;
+  width: calc(var(--ancho) * var(--celda));
+  height: calc(var(--alto) * var(--celda));
+  flex: none;
+  border: 0.8vh solid #5b3d24;
+  border-radius: 1.5vh;
+  box-sizing: content-box;
+  box-shadow: 0 2vh 4vh rgba(0, 0, 0, 0.6);
 }
 
-.globo-perro {
+.casilla,
+.pieza {
   position: absolute;
-  bottom: calc(100% + 0.6vh);
-  left: 50%;
-  transform: translateX(-50%) rotate(3deg);
+  left: 0;
+  top: 0;
+  width: var(--celda);
+  height: var(--celda);
+  display: grid;
+  place-items: center;
+}
+
+.casilla {
+  background: #6f9a52;
+}
+
+.casilla-b {
+  background: #648d49;
+}
+
+.roca {
+  font-size: calc(var(--celda) * 0.75);
+}
+
+.oro-moneda {
+  width: calc(var(--celda) * 0.52);
+  height: calc(var(--celda) * 0.52);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 30%, #fff0a8, var(--oro) 55%, #c98d00);
+  border: calc(var(--celda) * 0.04) solid #8a5d00;
+  color: #4a3000;
+  font-weight: 900;
+  font-size: calc(var(--celda) * 0.28);
+  animation: aparecer 0.35s ease-out;
+}
+
+.oro-grande .oro-moneda {
+  width: calc(var(--celda) * 0.72);
+  height: calc(var(--celda) * 0.72);
+  font-size: calc(var(--celda) * 0.36);
+  box-shadow: 0 0 3vh var(--oro);
+}
+
+.cofre-marca {
+  border: calc(var(--celda) * 0.07) dashed var(--oro);
+  border-radius: 20%;
+  background: rgba(255, 203, 61, 0.28);
+}
+
+.cofre-marca > * {
+  animation: latido 1s infinite;
+}
+
+.cofre-sombra {
+  font-size: calc(var(--celda) * 0.55);
+  line-height: 1;
+}
+
+.cofre-marca strong {
+  font-size: calc(var(--celda) * 0.28);
+  line-height: 1;
+}
+
+.ficha-pos {
+  transition: transform 0.3s linear;
+  z-index: 3;
+}
+
+.ficha {
+  position: relative;
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  background: var(--color);
+  border: calc(var(--celda) * 0.05) solid #1a140e;
+  box-shadow: 0 calc(var(--celda) * 0.08) 0 rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+  translate: calc(var(--corrido) * var(--celda) * 0.22) calc(var(--corrido) * var(--celda) * -0.14);
+}
+
+.ficha-emoji {
+  font-size: calc(var(--celda) * 0.48);
+  line-height: 1;
+}
+
+.ficha-nombre {
+  position: absolute;
+  bottom: calc(var(--celda) * -0.14);
   white-space: nowrap;
-  padding: 0.4vh 1.2vh;
-  font-size: 2.4vh;
-  background: rgba(232, 226, 214, 0.9);
-  color: #1a140e;
-  clip-path: polygon(4% 0%, 100% 6%, 96% 100%, 0% 92%);
-  animation: entra-globo 0.4s steps(3, end) both;
+  background: #1a140e;
+  border-radius: 1vh;
+  padding: 0 0.4vw;
+  font-size: max(1.7vh, calc(var(--celda) * 0.17));
+  font-weight: 800;
 }
 
-.globo-perro-inquieto {
-  background: #f0c060;
-}
-
-.globo-perro-grune {
-  background: var(--peligro);
-  color: #fff3ea;
-  font-size: 3vh;
-}
-
-.silueta-perro .silueta-nombre {
-  font-size: 2vh;
-}
-
-/* Lo tirado vive pegado al camino: es la tentación de volverse. */
-.tirado-chip {
+.ficha-lista {
   position: absolute;
-  top: 0.6vh;
-  right: 0;
-  font-size: 2.2vh;
-  padding: 0.4vh 1.2vh;
-  background: var(--papel);
-  color: var(--papel-tinta);
-  clip-path: polygon(2% 6%, 100% 0%, 98% 100%, 0% 94%);
-  animation: entra-globo 0.4s steps(3, end) both;
+  top: -8%;
+  right: -8%;
+  width: 40%;
+  height: 40%;
+  border-radius: 50%;
+  background: #2fae3b;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--celda) * 0.22);
+  font-weight: 900;
 }
 
-.tirado-chip strong {
-  color: var(--papel-acento);
-  font-size: 2.8vh;
-  font-weight: normal;
+.ficha-ausente {
+  opacity: 0.45;
 }
 
-.rotulo {
-  font-size: 2vh;
-  opacity: 0.55;
+.ficha-golpeada {
+  animation: volar 0.7s ease-out;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .globo-perro,
-  .tirado-chip {
-    animation: none;
+.ficha-perdida {
+  position: absolute;
+  top: calc(var(--celda) * -0.45);
+  font-size: calc(var(--celda) * 0.45);
+  font-weight: 900;
+  color: #ff5a43;
+  text-shadow: 0 0.3vh 0 #000, 0 0 1vh #000;
+  animation: subir 1.6s ease-out forwards;
+}
+
+.bomba {
+  font-size: calc(var(--celda) * 0.7);
+  z-index: 4;
+  animation: caer 0.55s cubic-bezier(0.5, 0, 1, 1) both, latido 0.3s 0.55s infinite;
+}
+
+.bomba-fuera {
+  display: none;
+}
+
+.pieza:has(.bomba) {
+  z-index: 4;
+}
+
+.fuego {
+  z-index: 2;
+  background: rgba(255, 122, 40, 0.75);
+  font-size: calc(var(--celda) * 0.8);
+  animation: apagar 1.8s ease-out forwards;
+  pointer-events: none;
+}
+
+.fuego span {
+  animation: estallar 0.4s ease-out;
+}
+
+.tablero-sacude {
+  animation: sacudir 0.5s ease-out;
+}
+
+.marcador {
+  width: 25vw;
+  display: flex;
+  flex-direction: column;
+  gap: 1vh;
+}
+
+.marcador li {
+  display: flex;
+  align-items: center;
+  gap: 0.7vw;
+  padding: 0.7vh 0.9vw;
+  background: var(--panel);
+  border-left: 0.9vh solid var(--color);
+  border-radius: 1.5vh;
+  font-size: min(3vh, 1.9vw);
+  font-weight: 800;
+}
+
+.marcador-emoji {
+  font-size: min(3.8vh, 2.4vw);
+}
+
+.marcador-nombre {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.marcador-nombre small {
+  color: var(--suave);
+  font-weight: 400;
+}
+
+.marcador-bomba.apagada {
+  opacity: 0.18;
+  filter: grayscale(1);
+}
+
+.marcador-oro {
+  min-width: 1.8em;
+  text-align: right;
+  color: var(--oro);
+  font-size: min(4vh, 2.6vw);
+  animation: latido 0.4s ease-out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Intro y final                                                       */
+/* ------------------------------------------------------------------ */
+
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5vh;
+  background: rgba(10, 14, 28, 0.8);
+}
+
+.reglas-intro {
+  flex-direction: column;
+  width: 62vw;
+}
+
+.reglas-intro li {
+  font-size: 4.2vh;
+  animation: aparecer 0.4s ease-out both;
+}
+
+.reglas-intro li:nth-child(2) {
+  animation-delay: 1s;
+}
+
+.reglas-intro li:nth-child(3) {
+  animation-delay: 2s;
+}
+
+.velo-final {
+  background: linear-gradient(rgba(10, 14, 28, 0.82), rgba(10, 14, 28, 0.94)), url('/fondos/fogata-cerro.jpg') center /
+    cover;
+  gap: 2vh;
+}
+
+.final-titulo {
+  font-size: 8vh;
+  color: var(--oro);
+  font-weight: 900;
+}
+
+.podio {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(5, auto);
+  gap: 0.8vh 2vw;
+}
+
+.podio li {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  min-width: 30vw;
+  padding: 0.6vh 1.2vw;
+  background: var(--panel);
+  border-radius: 1.5vh;
+  font-size: 3.6vh;
+  font-weight: 800;
+  animation: aparecer 0.4s ease-out both;
+}
+
+.podio li.primero {
+  background: var(--oro);
+  color: #3a2500;
+}
+
+.podio-nombre {
+  flex: 1;
+}
+
+.premios {
+  display: flex;
+  gap: 1.5vw;
+}
+
+.premios li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--panel);
+  border-radius: 1.5vh;
+  padding: 1.2vh 1.4vw;
+  max-width: 25vw;
+  text-align: center;
+}
+
+.premios small {
+  color: var(--suave);
+}
+
+.final-pie {
+  color: var(--suave);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
   }
 }
 
-/* El perro a escala de la gente: es el único dato público, no puede ser un
-   detalle del fondo. La postura (escalera de alertas) sigue en la figura de
-   adentro; acá solo se agranda el conjunto. */
-.silueta-perro .silueta-avatar-sombra-perro {
-  transform: scale(1.7);
-  transform-origin: bottom center;
-  margin: 0 1.6vh 0.6vh;
+@keyframes latido {
+  50% {
+    scale: 1.12;
+  }
+}
+
+@keyframes caer {
+  from {
+    transform: translateY(-60vh) rotate(-200deg);
+  }
+}
+
+@keyframes volar {
+  40% {
+    transform: translateY(-60%) rotate(200deg) scale(1.2);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(60%);
+  }
+  to {
+    transform: translateY(-30%);
+  }
+}
+
+@keyframes apagar {
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes estallar {
+  from {
+    scale: 0.2;
+  }
+  50% {
+    scale: 1.3;
+  }
+}
+
+@keyframes sacudir {
+  20% {
+    translate: -1.2vh 0.6vh;
+  }
+  40% {
+    translate: 1.2vh -0.6vh;
+  }
+  60% {
+    translate: -0.8vh -0.4vh;
+  }
+  80% {
+    translate: 0.6vh 0.4vh;
+  }
 }

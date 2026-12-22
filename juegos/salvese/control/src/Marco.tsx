@@ -8,12 +8,17 @@ import { useState, type ReactNode } from 'react';
  * de cada pantalla.
  */
 
-export function Ficha({ color, nombre }: { color: string; nombre: string }) {
+export interface DatosFicha {
+  color: string;
+  emoji: string;
+  nombre: string;
+}
+
+export function Ficha({ color, emoji, nombre }: DatosFicha) {
   return (
-    <span className="ficha" style={{ '--color-viajero': color } as React.CSSProperties}>
-      <span className="ficha-silueta" aria-hidden>
-        <span className="ficha-cabeza" />
-        <span className="ficha-cuerpo" />
+    <span className="ficha">
+      <span className="ficha-cara" style={{ background: color }} aria-hidden>
+        {emoji}
       </span>
       <span className="ficha-nombre">{nombre}</span>
     </span>
@@ -26,7 +31,7 @@ export function Marco({
   children,
   clase = '',
 }: {
-  ficha?: { color: string; nombre: string } | undefined;
+  ficha?: DatosFicha | undefined;
   derecha?: ReactNode;
   children: ReactNode;
   clase?: string;
@@ -35,7 +40,7 @@ export function Marco({
   return (
     <div className={`marco ${clase}`}>
       <header className="cabecera">
-        {ficha ? <Ficha color={ficha.color} nombre={ficha.nombre} /> : <span className="cabecera-marca">Sálvese</span>}
+        {ficha ? <Ficha {...ficha} /> : <span className="cabecera-marca">Sálvese</span>}
         <span className="cabecera-derecha">
           {derecha}
           <button className="boton-ayuda" onClick={() => setAyuda(true)} aria-label="Cómo se juega">
@@ -56,25 +61,20 @@ function Ayuda({ cerrar }: { cerrar: () => void }) {
         <h2 className="modal-titulo">Cómo se juega</h2>
         <ol className="modal-lista-ayuda">
           <li>
-            <strong>Cada noche</strong> la tele da vuelta tramos. La plata que aparece se reparte entre los que
-            siguen en el camino.
+            Gana el que junta más <strong>oro</strong> en 12 turnos. Todos eligen a la vez.
           </li>
           <li>
-            <strong>Después de cada tramo</strong> elegís en secreto: <strong>sigo</strong> o{' '}
-            <strong>me vuelvo</strong>. Si volvés, guardás lo que cargás en tu baúl.
+            <strong>Correr:</strong> hasta 3 casillas. Levantás el oro donde terminás.
           </li>
           <li>
-            <strong>Si sale dos veces el mismo peligro</strong>, los que siguen pierden todo lo que cargan esa noche.
+            <strong>Bomba:</strong> te movés 1 y la tirás donde quieras. Al que agarre (la casilla y las 4 de al lado)
+            le vuela la mitad del oro. Después se recarga un turno.
           </li>
           <li>
-            <strong>Lo que sobra</strong> del reparto queda tirado y se lo llevan los próximos que vuelvan. Si volvés
-            solo, es todo tuyo.
+            <strong>Choque:</strong> si dos terminan en la misma casilla, el más rico suelta oro para el otro.
           </li>
           <li>
-            <strong>El perro</strong> olfatea lo que viene. Casi siempre tiene razón.
-          </li>
-          <li>
-            <strong>Gana</strong> el baúl más lleno después de cinco noches.
+            <strong>Cofres 🎁:</strong> avisan dónde caen. Los últimos 3 turnos todo vale doble.
           </li>
         </ol>
         <button onClick={cerrar}>Entendido</button>

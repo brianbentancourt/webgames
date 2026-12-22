@@ -33,9 +33,9 @@ export const JUEGOS: readonly FichaJuego[] = [
   {
     id: 'salvese',
     nombre: 'Sálvese Quien Pueda',
-    resumen: 'Cinco noches en la sierra. Después de cada tramo, todos eligen a la vez: ¿seguís o te volvés con lo que cargás?',
-    jugadores: '3 a 10',
-    minutos: 15,
+    resumen: 'Corré por el oro y tirá bombas donde creas que van a estar los demás. Todos a la vez.',
+    jugadores: '1 a 10',
+    minutos: 4,
     estado: 'jugable',
     carpeta: 'salvese',
   },

@@ -143,7 +143,7 @@ mandar nada — que es exactamente lo que hace este juego mientras la mesa discu
 
 El costo es un rewrite de `apps/servidor`: hoy son unas 250 líneas contra `node:http`
 y `ws`, y habría que pasarlas al runtime de Workers (`fetch` + `WebSocketPair`).
-`juegos/salvese/core` y `juegos/salvese/tableros` no se tocan — no importan nada de Node, y esa
+`juegos/salvese/core` no se toca — no importa nada de Node, y esa
 es justamente la razón por la que están separados.
 
 No es la primera opción sólo porque ata el servidor a un runtime que no es Node y

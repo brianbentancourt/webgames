@@ -13,18 +13,16 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import type { VistaTV } from '@salvese/core';
-import { colorDeAsiento, LIMITES } from '@salvese/core';
+import { LIMITES, personaje } from '@salvese/core';
 import { useConexion } from './conexion.js';
 import { JuegoTV } from './JuegoTV.js';
+import { activarSonido } from './sonido.js';
 
 interface JugadorEnSala {
   id: string;
   nombre: string;
   listo: boolean;
 }
-
-/** Mínimo para que la partida tenga gracia (la ficha del portal dice 3). */
-const MINIMO_RECOMENDADO = 3;
 
 /**
  * Adónde mandar a los celulares. En producción el control cuelga del mismo
@@ -40,36 +38,16 @@ function urlControl(codigo: string | null): { completa: string; visible: string 
   };
 }
 
-const PASOS = [
-  {
-    icono: '🃏',
-    titulo: 'Se da vuelta un tramo',
-    texto: 'La plata que aparece se reparte entre los que siguen en el camino.',
-  },
-  {
-    icono: '🤫',
-    titulo: '¿Sigo o me vuelvo?',
-    texto: 'Cada uno elige en secreto. El que vuelve guarda lo que carga.',
-  },
-  {
-    icono: '⚠️',
-    titulo: 'Dos veces el mismo peligro',
-    texto: 'Los que siguen en el camino pierden todo lo que cargan.',
-  },
-];
-
 function Sala({
   codigo,
   jugadores,
-  tableros,
-  votos,
+  bots,
   cuentaRegresiva,
   quitar,
 }: {
   codigo: string | null;
   jugadores: JugadorEnSala[];
-  tableros: { id: string; nombre: string }[];
-  votos: Record<string, string>;
+  bots: boolean;
   cuentaRegresiva: number | null;
   quitar: (id: string) => void;
 }) {
@@ -81,117 +59,77 @@ function Sala({
       setQr(null);
       return;
     }
-    QRCode.toDataURL(url.completa, { margin: 1, width: 480, color: { dark: '#1a140e', light: '#f3e9d2' } })
+    QRCode.toDataURL(url.completa, { margin: 1, width: 480, color: { dark: '#1a140e', light: '#fff6e0' } })
       .then(setQr)
       .catch((err) => console.error('no se pudo generar el QR:', err));
   }, [codigo, url.completa]);
 
   const listos = jugadores.filter((j) => j.listo).length;
-  const conteo = (id: string) => Object.values(votos).filter((v) => v === id).length;
-  const masVotado = Math.max(0, ...tableros.map((t) => conteo(t.id)));
-
-  let estado: string;
-  if (jugadores.length === 0) estado = 'Esperando viajeros: escaneen el código con el celular.';
-  else if (jugadores.length < LIMITES.jugadoresMin) estado = 'Falta al menos uno más.';
-  else if (listos < jugadores.length)
-    estado = `${listos} de ${jugadores.length} listos · arranca cuando estén todos`;
-  else estado = 'Todos listos.';
+  const cuantosBots = bots ? Math.max(0, LIMITES.mesaConBots - jugadores.length) : Math.max(0, 2 - jugadores.length);
+  const estado =
+    jugadores.length === 0
+      ? 'Escaneen el código con el celu'
+      : listos < jugadores.length
+        ? `${listos} de ${jugadores.length} listos`
+        : 'Todos listos';
 
   return (
     <main className="sala">
       <header className="sala-cabecera">
-        <div>
-          <h1 className="sala-marca">Sálvese quien pueda</h1>
-          <p className="sala-bajada">¿Seguís o te volvés con lo que cargás?</p>
-        </div>
-        <a className="sala-volver" href="/">
-          ← juegos
-        </a>
+        <h1>Sálvese quien pueda</h1>
+        <p>Corran por el oro. Bombardeen a sus amigos.</p>
+        <a href="/">← juegos</a>
       </header>
 
-      <section className="sala-cuerpo">
-        <ol className="como-se-juega">
-          {PASOS.map((p, i) => (
-            <li key={p.titulo} className="paso-regla">
-              <span className="paso-numero">{i + 1}</span>
-              <span className="paso-icono" aria-hidden>
-                {p.icono}
-              </span>
-              <span className="paso-titulo">{p.titulo}</span>
-              <span className="paso-texto">{p.texto}</span>
-            </li>
-          ))}
-          <li className="paso-regla paso-gana">
-            <span className="paso-titulo">Cinco noches. Gana el baúl más lleno.</span>
-          </li>
-        </ol>
-
+      <div className="sala-cuerpo">
         <div className="sumate">
-          <p className="sumate-titulo">Sumate desde el celu</p>
-          <div className="sumate-qr">{qr ? <img src={qr} alt="QR para entrar a la sala" /> : <span />}</div>
+          {qr && <img src={qr} alt="QR para entrar a la sala" />}
           <p className="sumate-url">
             o entrá a <strong>{url.visible}</strong>
           </p>
-          <p className="sumate-codigo-label">código</p>
           <p className="sumate-codigo">{codigo ?? '····'}</p>
         </div>
-      </section>
 
-      <section className="sala-pie">
-        <div className="caravana-sala">
-          {jugadores.map((j, i) => (
-            <div
-              key={j.id}
-              className={`ficha-viajero ${j.listo ? 'ficha-lista' : ''}`}
-              style={{ '--color-viajero': colorDeAsiento(i) } as React.CSSProperties}
-            >
-              <div className="silueta-avatar-sombra">
-                <div className="silueta-cabeza" />
-                <div className="silueta-avatar" />
-              </div>
-              <span className="ficha-nombre">{j.nombre}</span>
-              <span className="ficha-estado">{j.listo ? 'listo' : '…'}</span>
-              <button className="boton-quitar" onClick={() => quitar(j.id)} title={`Sacar a ${j.nombre}`}>
-                ×
-              </button>
-            </div>
-          ))}
-          {Array.from({ length: Math.max(0, MINIMO_RECOMENDADO - jugadores.length) }, (_, i) => (
-            <div key={`vacio-${i}`} className="ficha-viajero ficha-vacia" aria-hidden>
-              <div className="silueta-avatar-sombra">
-                <div className="silueta-cabeza" />
-                <div className="silueta-avatar" />
-              </div>
-              <span className="ficha-nombre">&nbsp;</span>
-            </div>
-          ))}
-        </div>
-
-        <div className="sala-lateral">
-          {tableros.length > 1 && (
-            <div className="votacion">
-              <p className="votacion-titulo">tablero · se vota en el celu</p>
-              <div className="votacion-opciones">
-                {tableros.map((t) => {
-                  const n = conteo(t.id);
-                  return (
-                    <span key={t.id} className={`ficha-tablero ${n > 0 && n === masVotado ? 'ficha-tablero-gana' : ''}`}>
-                      {t.nombre}
-                      <strong>{n}</strong>
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+        <div className="sala-mesa">
+          <ul className="sala-jugadores">
+            {jugadores.map((j, i) => (
+              <li key={j.id} style={{ '--color': personaje(i).color } as React.CSSProperties}>
+                <span className="sala-emoji">{personaje(i).emoji}</span>
+                <span>{j.nombre}</span>
+                <span className="sala-check">{j.listo ? '✓' : '…'}</span>
+                <button onClick={() => quitar(j.id)} title={`Sacar a ${j.nombre}`}>
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
           <p className="sala-estado">{estado}</p>
+          {cuantosBots > 0 && (
+            <p className="sala-bots">
+              + {cuantosBots} bot{cuantosBots === 1 ? '' : 's'} para completar la mesa
+            </p>
+          )}
         </div>
-      </section>
+      </div>
+
+      <ol className="reglas">
+        <li>
+          <span>🏃</span>
+          <strong>Corré</strong> por el oro
+        </li>
+        <li>
+          <span>💣</span>
+          <strong>Tirá bombas</strong> adivinando
+        </li>
+        <li>
+          <span>🤜</span>
+          <strong>Chocá</strong> al más rico y robale
+        </li>
+      </ol>
 
       {cuentaRegresiva !== null && (
-        <div className="cuenta-sala" key={cuentaRegresiva}>
-          <span className="cuenta-sala-texto">arranca en</span>
-          <span className="cuenta-sala-numero">{cuentaRegresiva}</span>
+        <div className="cuenta" key={cuentaRegresiva}>
+          {cuentaRegresiva}
         </div>
       )}
     </main>
@@ -204,8 +142,18 @@ export function App() {
   const [jugadores, setJugadores] = useState<JugadorEnSala[]>([]);
   const [cuentaRegresiva, setCuentaRegresiva] = useState<number | null>(null);
   const [vistaJuego, setVistaJuego] = useState<VistaTV | null>(null);
-  const [tableros, setTableros] = useState<{ id: string; nombre: string }[]>([]);
-  const [votos, setVotos] = useState<Record<string, string>>({});
+  const [bots, setBots] = useState(true);
+
+  // Los navegadores no dejan sonar nada hasta el primer toque o tecla.
+  useEffect(() => {
+    const activar = () => activarSonido();
+    window.addEventListener('pointerdown', activar);
+    window.addEventListener('keydown', activar);
+    return () => {
+      window.removeEventListener('pointerdown', activar);
+      window.removeEventListener('keydown', activar);
+    };
+  }, []);
 
   useEffect(() => {
     if (ultimo === null) return;
@@ -213,8 +161,8 @@ export function App() {
       setCodigo(ultimo.codigo);
       setJugadores(ultimo.jugadores);
       setCuentaRegresiva(ultimo.cuentaRegresiva ?? null);
-      setTableros(ultimo.tableros);
-      setVotos(ultimo.votos);
+      setBots(ultimo.bots);
+      setVistaJuego(null);
     }
     if (ultimo.t === 'tv') setVistaJuego(ultimo.vista);
   }, [ultimo]);
@@ -245,8 +193,7 @@ export function App() {
     <Sala
       codigo={codigo}
       jugadores={jugadores}
-      tableros={tableros}
-      votos={votos}
+      bots={bots}
       cuentaRegresiva={cuentaRegresiva}
       quitar={(id) => mandar({ t: 'quitar_jugador', jugador: id })}
     />

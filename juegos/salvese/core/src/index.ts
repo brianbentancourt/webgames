@@ -1,6 +1,7 @@
 export * from './ids.js';
 export * from './config.js';
 export * from './estado.js';
+export * from './mapa.js';
 export * from './premios.js';
 export * from './vistas.js';
 export * from './protocolo.js';

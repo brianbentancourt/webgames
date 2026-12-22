@@ -9,6 +9,9 @@ import {
   VERSION_PROTOCOLO,
   leerEntrante,
   type MensajeSaliente,
+  type Participante,
+  LIMITES,
+  jugadorId,
   reducir as reducirMotor,
   type Resultado,
   proyectarTV,
@@ -18,14 +21,11 @@ import {
   type Efecto,
   type JugadorId,
 } from '@salvese/core';
-import { TABLEROS, obtenerTablero, validarTableros } from '@salvese/tableros';
 import { config } from './config.js';
 import { crearEstaticos } from './estaticos.js';
 import { JUEGOS, montajes } from './juegos.js';
 import { cerrarSala, crearSala, desconectar, obtenerSala, salaDe, unirse, type Sala, type Asiento } from './salas.js';
 import { randomUUID } from 'node:crypto';
-
-validarTableros();
 
 /**
  * `reducir()` con red: una excepción del motor rechaza el comando en vez de
@@ -87,19 +87,11 @@ function publicarSala(sala: Sala, cuentaRegresiva?: number): void {
     publicarVistasPartida(sala, 'todos');
     return;
   }
-  const votos: Record<string, string> = {};
-  for (const [jugador, tablero] of sala.tableroVotado) votos[jugador] = tablero;
-
   const mensaje: MensajeSaliente = {
     t: 'sala',
     codigo: sala.codigo,
-    jugadores: [...sala.asientos.values()].map((a) => ({
-      id: a.id,
-      nombre: a.nombre,
-      listo: a.listo,
-    })),
-    tableros: TABLEROS.map((t) => ({ id: t.id, nombre: t.nombre })),
-    votos,
+    jugadores: [...sala.asientos.values()].map((a) => ({ id: a.id, nombre: a.nombre, listo: a.listo })),
+    bots: sala.bots,
     ...(cuentaRegresiva !== undefined ? { cuentaRegresiva } : {}),
   };
   enviar(sala.tv, mensaje);
@@ -157,27 +149,51 @@ function aplicarEfectos(sala: Sala, efectos: Efecto[]): void {
   }
 }
 
-function iniciarPartida(sala: Sala): void {
-  // El tablero más votado; en empate, el primero de la lista.
-  const conteo = new Map<string, number>();
-  for (const t of sala.tableroVotado.values()) conteo.set(t, (conteo.get(t) ?? 0) + 1);
-  let elegido = TABLEROS[0]!;
-  let max = 0;
-  for (const t of TABLEROS) {
-    const n = conteo.get(t.id) ?? 0;
-    if (n > max) {
-      max = n;
-      elegido = t;
-    }
-  }
+const NOMBRES_BOT = ['Tuerca', 'Chispa', 'Pampa'];
 
-  const res = correr(sala, {
-    t: 'empezar',
-    tablero: obtenerTablero(elegido.id) ?? elegido,
-    semilla: randomUUID(),
-    jugadores: [...sala.asientos.values()].map((a) => ({ id: a.id, nombre: a.nombre })),
-  });
+/** Las personas de la sala y, si están activados, los bots que completan la mesa. */
+function mesa(sala: Sala): Participante[] {
+  const personas = [...sala.asientos.values()].map((a) => ({ id: a.id, nombre: a.nombre, bot: false }));
+  // Sin bots igual hace falta un rival: solo contra nadie no hay juego.
+  const objetivo = sala.bots ? LIMITES.mesaConBots : 2;
+  const bots = NOMBRES_BOT.slice(0, Math.max(0, objetivo - personas.length)).map((nombre, i) => ({
+    id: jugadorId(`bot-${i}`),
+    nombre,
+    bot: true,
+  }));
+  return [...personas, ...bots];
+}
+
+function iniciarPartida(sala: Sala): void {
+  const res = correr(sala, { t: 'empezar', semilla: randomUUID(), jugadores: mesa(sala) });
   if (!res.ok) console.error('no se pudo empezar la partida:', res.motivo);
+}
+
+/** Arranca la cuenta regresiva si están todos listos; si no, la frena. */
+function revisarListos(sala: Sala): void {
+  if (sala.partida) {
+    publicarSala(sala);
+    return;
+  }
+  const personas = [...sala.asientos.values()];
+  const todos = personas.length >= LIMITES.jugadoresMin && personas.every((a) => a.listo);
+  if (sala.lobbyTimerId) clearTimeout(sala.lobbyTimerId);
+  delete sala.lobbyTimerId;
+  if (!todos) {
+    publicarSala(sala);
+    return;
+  }
+  let segundos = 3;
+  const tick = () => {
+    if (segundos > 0) {
+      publicarSala(sala, segundos--);
+      sala.lobbyTimerId = setTimeout(tick, 1000);
+    } else {
+      delete sala.lobbyTimerId;
+      iniciarPartida(sala);
+    }
+  };
+  tick();
 }
 
 wss.on('connection', (socket) => {
@@ -212,14 +228,6 @@ wss.on('connection', (socket) => {
         enviar(socket, { t: 'error', codigo: r.codigo, mensaje: 'no se pudo entrar' });
         return;
       }
-      // Cancela la cuenta regresiva de "todos listos" si alguien se sumó o
-      // volvió mientras contaba. Nunca toca `faseTimerId`: una partida en
-      // curso no tiene cuenta regresiva que cancelar, tiene un reloj de
-      // noche que no puede parar porque alguien reconectó (ver salas.ts).
-      if (!sala.partida && sala.lobbyTimerId) {
-        clearTimeout(sala.lobbyTimerId);
-        delete sala.lobbyTimerId;
-      }
       enviar(socket, {
         t: 'bienvenida',
         version: VERSION_PROTOCOLO,
@@ -227,7 +235,8 @@ wss.on('connection', (socket) => {
         jugador: r.asiento.id,
         sesion: r.asiento.sesion,
       });
-      publicarSala(sala);
+      // Alguien nuevo reinicia la cuenta regresiva; en partida, solo se repinta.
+      revisarListos(sala);
       return;
     }
 
@@ -253,15 +262,8 @@ wss.on('connection', (socket) => {
           asientoABorrar.socket.close();
         }
         sala.asientos.delete(jugId);
-        sala.tableroVotado.delete(jugId);
       }
-      const viajeros = [...sala.asientos.values()];
-      const todosListos = viajeros.length >= 2 && viajeros.every((a) => a.listo);
-      if (!todosListos && sala.lobbyTimerId) {
-        clearTimeout(sala.lobbyTimerId);
-        delete sala.lobbyTimerId;
-      }
-      publicarSala(sala);
+      revisarListos(sala);
       return;
     }
 
@@ -270,14 +272,14 @@ wss.on('connection', (socket) => {
     if (sala.partida) {
       if (asiento === undefined) return;
       let comando: Comando | null = null;
-      if (msg.t === 'elegir') comando = { t: 'elegir', jugador: asiento.id, opcion: msg.opcion };
+      if (msg.t === 'jugar') comando = { t: 'jugar', jugador: asiento.id, ir: msg.ir, bomba: msg.bomba };
       else if (msg.t === 'revancha')
         // La mesa de la revancha es la sala de ahora: entran los que llegaron
         // tarde y quedan afuera los que la TV sacó.
         comando = {
           t: 'revancha',
           jugador: asiento.id,
-          jugadores: [...sala.asientos.values()].map((a) => ({ id: a.id, nombre: a.nombre })),
+          jugadores: mesa(sala),
         };
 
       if (comando === null) {
@@ -292,51 +294,18 @@ wss.on('connection', (socket) => {
     }
 
     switch (msg.t) {
-      case 'votar_tablero': {
-        if (asiento === undefined) return;
-        if (!TABLEROS.some((t) => t.id === msg.tablero)) {
-          enviar(socket, { t: 'error', codigo: 'jugada_invalida', mensaje: 'ese tablero no existe' });
-          return;
-        }
-        sala.tableroVotado.set(asiento.id, msg.tablero);
-        publicarSala(sala);
-        return;
-      }
-      case 'listo': {
+      case 'listo':
         if (asiento === undefined) return;
         asiento.listo = msg.listo;
-
-        const viajeros = [...sala.asientos.values()];
-        const todosListos = viajeros.length >= 2 && viajeros.every((a) => a.listo);
-        if (todosListos) {
-          if (sala.lobbyTimerId) return;
-          let segundosRestantes = 5;
-          const tick = () => {
-            if (segundosRestantes > 0) {
-              publicarSala(sala, segundosRestantes);
-              segundosRestantes--;
-              sala.lobbyTimerId = setTimeout(tick, 1000);
-            } else {
-              delete sala.lobbyTimerId;
-              iniciarPartida(sala);
-            }
-          };
-          tick();
-        } else {
-          if (sala.lobbyTimerId) {
-            clearTimeout(sala.lobbyTimerId);
-            delete sala.lobbyTimerId;
-          }
-          publicarSala(sala);
-        }
+        revisarListos(sala);
         return;
-      }
+      case 'bots':
+        if (asiento === undefined) return;
+        sala.bots = msg.activos;
+        publicarSala(sala);
+        return;
       default:
-        enviar(socket, {
-          t: 'error',
-          codigo: 'fuera_de_fase',
-          mensaje: 'comando inválido',
-        });
+        enviar(socket, { t: 'error', codigo: 'fuera_de_fase', mensaje: 'comando inválido' });
     }
   });
 
@@ -351,13 +320,7 @@ wss.on('connection', (socket) => {
     const asiento = [...sala.asientos.values()].find((a) => a.socket === socket);
     if (asiento !== undefined) {
       desconectar(sala, asiento.id);
-      const viajeros = [...sala.asientos.values()];
-      const todosListos = viajeros.length >= 2 && viajeros.every((a) => a.listo);
-      if (!todosListos && sala.lobbyTimerId) {
-        clearTimeout(sala.lobbyTimerId);
-        delete sala.lobbyTimerId;
-      }
-      publicarSala(sala);
+      revisarListos(sala);
     }
   });
 });

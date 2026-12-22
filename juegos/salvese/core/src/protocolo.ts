@@ -27,8 +27,10 @@ import type { VistaJugador, VistaTV } from './vistas.js';
  * 4 — D24: el juego pasó a ser "sigo o me vuelvo". `elegir` lleva `opcion`;
  *     se fueron la boleta, el esfuerzo, el perro explorador, el trato y los
  *     objetos; llegaron `revancha` y `en_espera`.
+ * 5 — El juego pasó a ser de tablero: `jugar` y `bots`; se fueron `elegir` y
+ *     `votar_tablero`.
  */
-export const VERSION_PROTOCOLO = 4;
+export const VERSION_PROTOCOLO = 5;
 
 /**
  * Cada cuánto manda `ping` cada cliente. Cloudflare (y casi todo proxy) corta un
@@ -42,6 +44,8 @@ export const INTERVALO_PING_MS = 25_000;
 /* cliente → servidor                                                  */
 /* ------------------------------------------------------------------ */
 
+const Casilla = z.object({ x: z.number().int().min(0).max(20), y: z.number().int().min(0).max(20) });
+
 export const MensajeEntranteSchema = z.discriminatedUnion('t', [
   /** Un celular entra a la sala. Sin `sesion` es alguien nuevo; con `sesion`, vuelve. */
   z.object({
@@ -51,11 +55,12 @@ export const MensajeEntranteSchema = z.discriminatedUnion('t', [
     sesion: z.string().uuid().optional(),
   }),
   /** La TV abre la sala y queda suscrita. Es el único cliente que puede crearla. */
-  z.object({ t: z.literal('abrir_sala'), tablero: z.string().optional() }),
-  z.object({ t: z.literal('votar_tablero'), tablero: z.string() }),
+  z.object({ t: z.literal('abrir_sala') }),
   z.object({ t: z.literal('listo'), listo: z.boolean() }),
-  /** Sigo o me vuelvo. Un toque y queda: no se cambia. */
-  z.object({ t: z.literal('elegir'), opcion: z.enum(['sigo', 'vuelvo']) }),
+  /** Completar la mesa con bots, o no. */
+  z.object({ t: z.literal('bots'), activos: z.boolean() }),
+  /** Adónde voy y, si tiro, dónde. Se puede cambiar hasta que eligen todos. */
+  z.object({ t: z.literal('jugar'), ir: Casilla, bomba: Casilla.nullable() }),
   /** Desde el final: otra partida con la misma mesa. */
   z.object({ t: z.literal('revancha') }),
   z.object({ t: z.literal('quitar_jugador'), jugador: z.string() }),
@@ -76,10 +81,7 @@ export type MensajeSaliente =
       codigo: SalaId;
       jugadores: { id: JugadorId; nombre: string; listo: boolean }[];
       cuentaRegresiva?: number;
-      /** Tableros disponibles para votar. Autocontenido: el cliente no hardcodea la lista. */
-      tableros: { id: string; nombre: string }[];
-      /** Un voto por jugador, si ya votó. */
-      votos: Record<JugadorId, string>;
+      bots: boolean;
     }
   /** Estado completo. Se manda entero en cada transición: no hay parches (D4). */
   | { t: 'tv'; vista: VistaTV }

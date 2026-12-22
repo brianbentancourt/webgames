@@ -26,7 +26,8 @@ export interface Sala {
   codigo: SalaId;
   tv: WebSocket | null;
   asientos: Map<JugadorId, Asiento>;
-  tableroVotado: Map<JugadorId, string>;
+  /** Completar la mesa con bots. */
+  bots: boolean;
   creadaEn: number;
   partida?: EstadoPartida;
   /** Cuenta regresiva de "todos listos" antes de que exista `partida`. */
@@ -57,7 +58,7 @@ export function crearSala(tv: WebSocket): Sala {
     codigo,
     tv,
     asientos: new Map(),
-    tableroVotado: new Map(),
+    bots: true,
     creadaEn: Date.now(),
   };
   salas.set(codigo, sala);

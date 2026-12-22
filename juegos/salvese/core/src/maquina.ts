@@ -1,62 +1,47 @@
 /**
  * La máquina de reglas. Pura y determinista: (estado, comando) → (estado, efectos).
  *
- * No sabe de sockets ni de relojes. Cuando una fase dura, devuelve un efecto
- * `agendar` y el servidor le avisa con `vencio_fase` cuando se cumple el plazo.
- * Nunca lanza: lo inválido vuelve como `Rechazo`.
+ *   intro → elegir → resolver ─┬─→ elegir …
+ *                              └─→ final
  *
- * El loop de una noche:
- *
- *   presentacion → revelar ─┬─ hallazgo / primer peligro → decidir → retirada ─┐
- *                    ▲      └─ segundo peligro igual → emboscada → fin_noche   │
- *                    └──────────── queda alguien en el camino ─────────────────┤
- *                                  no queda nadie → fin_noche ←────────────────┘
+ * No sabe de sockets ni de relojes: cuando una fase dura devuelve `agendar` y el
+ * servidor contesta con `vencio_fase`. Nunca lanza.
  */
 
-import { PERRO, TIEMPOS } from './config.js';
+import { jugadaBot } from './bots.js';
+import { REGLAS, TIEMPOS } from './config.js';
 import type {
-  AvisoPerro,
-  Carta,
-  Eleccion,
+  Choque,
   EstadoPartida,
-  Estadisticas,
-  FinDeNoche,
   Jugador,
-  TableroDato,
+  Jugada,
+  Movimiento,
+  Pila,
+  Pos,
+  Resolucion,
 } from './estado.js';
 import type { JugadorId } from './ids.js';
-import { crearRng } from './rng.js';
+import { adentro, alcance, clave, distancia, explosion, igual, type Mapa } from './mapa.js';
+import { crearRng, type Rng } from './rng.js';
 
-/* ------------------------------------------------------------------ */
-/* Contrato                                                            */
-/* ------------------------------------------------------------------ */
+export interface Participante {
+  id: JugadorId;
+  nombre: string;
+  bot: boolean;
+}
 
 export type Comando =
-  | {
-      t: 'empezar';
-      tablero: TableroDato;
-      semilla: string;
-      jugadores: { id: JugadorId; nombre: string }[];
-    }
+  | { t: 'empezar'; semilla: string; jugadores: Participante[] }
   | { t: 'vencio_fase' }
-  | { t: 'elegir'; jugador: JugadorId; opcion: Eleccion }
-  /**
-   * Desde el final: otra partida con el mismo tablero. Sin `jugadores`, la
-   * misma mesa; con `jugadores`, la mesa nueva (los que llegaron tarde entran acá).
-   */
-  | { t: 'revancha'; jugador: JugadorId; jugadores?: { id: JugadorId; nombre: string }[] };
+  | { t: 'jugar'; jugador: JugadorId; ir: Pos; bomba: Pos | null }
+  | { t: 'revancha'; jugador: JugadorId; jugadores: Participante[] };
 
-export type Efecto =
-  /** Avisame con `vencio_fase` dentro de `enMs`. Reemplaza cualquier aviso anterior. */
-  | { t: 'agendar'; enMs: number }
-  /** Mandá las vistas nuevas a todos. */
-  | { t: 'publicar' };
+export type Efecto = { t: 'agendar'; enMs: number } | { t: 'publicar' };
 
 export type MotivoRechazo =
   | 'fuera_de_fase'
   | 'jugador_desconocido'
-  | 'no_esta_en_el_camino'
-  | 'ya_eligio'
+  | 'jugada_invalida'
   | 'pocos_jugadores'
   | 'sin_partida';
 
@@ -72,29 +57,32 @@ const listo = (estado: EstadoPartida, enMs?: number): Resultado => ({
   efectos: enMs === undefined ? [{ t: 'publicar' }] : [{ t: 'agendar', enMs }, { t: 'publicar' }],
 });
 
-/* ------------------------------------------------------------------ */
-/* Entrada                                                             */
-/* ------------------------------------------------------------------ */
+export const esDorado = (turno: number) => turno > REGLAS.turnos - REGLAS.turnosDorados;
 
 export function reducir(estado: EstadoPartida | null, comando: Comando): Resultado {
   if (comando.t === 'empezar') {
     if (comando.jugadores.length < 2) return rechazo('pocos_jugadores');
-    return empezarNoche(partidaNueva(comando.tablero, comando.semilla, comando.jugadores, 0), 1);
+    return listo(partidaNueva(comando.semilla, comando.jugadores, 0, 0), TIEMPOS.intro);
   }
   if (estado === null) return rechazo('sin_partida');
 
   switch (comando.t) {
     case 'vencio_fase':
-      return vencer(estado);
-    case 'elegir':
-      return elegir(estado, comando.jugador, comando.opcion);
+      if (estado.fase === 'intro') return abrirTurno(estado, 1);
+      if (estado.fase === 'elegir') return resolver(estado);
+      if (estado.fase === 'resolver') {
+        return estado.turno < REGLAS.turnos
+          ? abrirTurno(estado, estado.turno + 1)
+          : listo({ ...estado, fase: 'final', resolucion: null, cofre: null });
+      }
+      return rechazo('fuera_de_fase');
+    case 'jugar':
+      return jugar(estado, comando.jugador, { ir: comando.ir, bomba: comando.bomba });
     case 'revancha': {
       if (estado.fase !== 'final') return rechazo('fuera_de_fase');
       if (!estado.jugadores.some((j) => j.id === comando.jugador)) return rechazo('jugador_desconocido');
-      const mesa = comando.jugadores ?? estado.jugadores.map((j) => ({ id: j.id, nombre: j.nombre }));
-      if (mesa.length < 2) return rechazo('pocos_jugadores');
-      const nueva = partidaNueva(estado.tablero, estado.semilla, mesa, estado.ronda + 1);
-      return empezarNoche({ ...nueva, paso: estado.paso }, 1);
+      if (comando.jugadores.length < 2) return rechazo('pocos_jugadores');
+      return listo(partidaNueva(estado.semilla, comando.jugadores, estado.ronda + 1, estado.paso), TIEMPOS.intro);
     }
   }
 }
@@ -103,329 +91,252 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
 /* Armado                                                              */
 /* ------------------------------------------------------------------ */
 
-const statsVacias = (): Estadisticas => ({
-  vecesAtrapado: 0,
-  perdidoMax: 0,
-  perdidoTotal: 0,
-  volvioSolo: 0,
-  primeroEnVolver: 0,
-  ultimoEnVolver: 0,
-});
+/** Más gente, tablero más grande. */
+const medidas = (n: number) => (n <= 5 ? { ancho: 9, alto: 7 } : { ancho: 11, alto: 8 });
 
-function partidaNueva(
-  tablero: TableroDato,
-  semilla: string,
-  jugadores: { id: JugadorId; nombre: string }[],
-  ronda: number,
-): EstadoPartida {
-  return {
-    tablero,
+/** Rocas en espejo, sin dejar ninguna casilla encerrada. */
+function armarRocas(ancho: number, alto: number, rng: Rng, ocupadas: Pos[]): Pos[] {
+  const pares = Math.round((ancho * alto) / 20);
+  const rocas: Pos[] = [];
+  for (let intento = 0; intento < 200 && rocas.length < pares * 2; intento++) {
+    const a = { x: rng.entero(0, ancho - 1), y: rng.entero(0, alto - 1) };
+    const b = { x: ancho - 1 - a.x, y: alto - 1 - a.y };
+    if (igual(a, b)) continue;
+    if ([a, b].some((p) => [...ocupadas, ...rocas].some((o) => igual(o, p)))) continue;
+    const prueba = [...rocas, a, b];
+    const libres = ancho * alto - prueba.length;
+    if (alcance({ ancho, alto, rocas: prueba }, ocupadas[0]!, libres).size === libres) rocas.push(a, b);
+  }
+  return rocas;
+}
+
+/** Los asientos arrancan repartidos por el borde. */
+function salidas(ancho: number, alto: number): Pos[] {
+  const mx = Math.floor(ancho / 2);
+  const my = Math.floor(alto / 2);
+  return [
+    { x: 0, y: 0 },
+    { x: ancho - 1, y: alto - 1 },
+    { x: ancho - 1, y: 0 },
+    { x: 0, y: alto - 1 },
+    { x: mx, y: 0 },
+    { x: mx, y: alto - 1 },
+    { x: 0, y: my },
+    { x: ancho - 1, y: my },
+    { x: 2, y: 0 },
+    { x: ancho - 3, y: alto - 1 },
+  ];
+}
+
+function partidaNueva(semilla: string, participantes: Participante[], ronda: number, paso: number): EstadoPartida {
+  const { ancho, alto } = medidas(participantes.length);
+  const lugares = salidas(ancho, alto);
+  const rng = crearRng(`${semilla}:${ronda}:mapa`);
+  const rocas = armarRocas(ancho, alto, rng, lugares);
+  const base: EstadoPartida = {
     semilla,
     ronda,
-    noche: 0,
-    fase: 'presentacion',
-    paso: 0,
-    jugadores: jugadores.map(
-      (j): Jugador => ({
-        id: j.id,
-        nombre: j.nombre,
-        baul: 0,
-        mochila: 0,
-        lugar: 'camino',
-        eleccion: null,
-        ganadoNoche: 0,
-        perdidoNoche: 0,
-        stats: statsVacias(),
-      }),
-    ),
-    mazo: [],
-    camino: [],
-    quitados: {},
-    perro: null,
-    retirada: null,
-    emboscada: null,
-    historial: [],
+    fase: 'intro',
+    paso,
+    turno: 0,
+    ancho,
+    alto,
+    rocas,
+    oro: [],
+    cofre: null,
+    resolucion: null,
+    jugadores: participantes.map((p, i): Jugador => ({
+      id: p.id,
+      nombre: p.nombre,
+      bot: p.bot,
+      oro: 0,
+      pos: lugares[i % lugares.length]!,
+      bombaDesde: 2,
+      jugada: null,
+      stats: { golpes: 0, robado: 0, volado: 0, autogoles: 0, bombas: 0 },
+    })),
   };
+  return { ...base, oro: sembrar(base, participantes.length + 4, rng) };
 }
 
-/** Todos los hallazgos más las copias de peligro que siguen en juego, barajados. */
-export function armarMazo(estado: EstadoPartida, noche: number): Carta[] {
-  const { tablero } = estado;
-  const cartas: Carta[] = tablero.hallazgos.map((h, i) => ({
-    id: `h${i}`,
-    t: 'hallazgo',
-    valor: h.valor,
-    nombre: h.nombre,
-  }));
-  for (const p of tablero.peligros) {
-    const copias = tablero.copiasPorPeligro - (estado.quitados[p.tipo] ?? 0);
-    for (let k = 0; k < copias; k++) cartas.push({ id: `${p.tipo}-${k}`, t: 'peligro', tipo: p.tipo });
+/** Suma oro a una casilla (las pilas se juntan). */
+function apilar(oro: Pila[], p: Pos, v: number): Pila[] {
+  if (v <= 0) return oro;
+  return oro.some((o) => igual(o, p))
+    ? oro.map((o) => (igual(o, p) ? { ...o, v: o.v + v } : o))
+    : [...oro, { x: p.x, y: p.y, v }];
+}
+
+function libres(m: Mapa, ocupadas: Pos[]): Pos[] {
+  const no = new Set([...m.rocas, ...ocupadas].map(clave));
+  const lista: Pos[] = [];
+  for (let y = 0; y < m.alto; y++) {
+    for (let x = 0; x < m.ancho; x++) if (!no.has(clave({ x, y }))) lista.push({ x, y });
   }
-  return crearRng(`${estado.semilla}:${estado.ronda}:mazo:${noche}`).barajar(cartas);
+  return lista;
 }
 
-function empezarNoche(estado: EstadoPartida, noche: number): Resultado {
-  return listo(
-    {
-      ...estado,
-      noche,
-      fase: 'presentacion',
-      mazo: armarMazo(estado, noche),
-      camino: [],
-      perro: null,
-      retirada: null,
-      emboscada: null,
-      jugadores: estado.jugadores.map((j) => ({
-        ...j,
-        mochila: 0,
-        lugar: 'camino',
-        eleccion: null,
-        ganadoNoche: 0,
-        perdidoNoche: 0,
-      })),
-    },
-    TIEMPOS.presentacionMs,
-  );
+function sembrar(estado: EstadoPartida, cuantas: number, rng: Rng): Pila[] {
+  const doble = esDorado(estado.turno) ? 2 : 1;
+  let oro = estado.oro;
+  const candidatas = rng.barajar(libres(estado, [...estado.jugadores.map((j) => j.pos), ...oro]));
+  for (const p of candidatas.slice(0, cuantas)) oro = apilar(oro, p, rng.entero(1, 3) * doble);
+  return oro;
 }
 
-/* ------------------------------------------------------------------ */
-/* Reloj                                                               */
-/* ------------------------------------------------------------------ */
-
-function vencer(estado: EstadoPartida): Resultado {
-  switch (estado.fase) {
-    case 'presentacion':
-      return revelar(estado);
-    case 'revelar':
-      return abrirDecision(estado);
-    case 'decidir':
-      return cerrarDecision(estado);
-    case 'retirada':
-      return enCamino(estado).length === 0 ? terminarNoche(estado, 'todos_volvieron') : revelar(estado);
-    case 'emboscada':
-      return terminarNoche(estado, 'emboscada');
-    case 'fin_noche':
-      return estado.noche < estado.tablero.noches
-        ? empezarNoche(estado, estado.noche + 1)
-        : listo({ ...estado, fase: 'final' });
-    case 'final':
-      return rechazo('fuera_de_fase');
-  }
-}
-
-const enCamino = (estado: EstadoPartida) => estado.jugadores.filter((j) => j.lugar === 'camino');
-
-/* ------------------------------------------------------------------ */
-/* Dar vuelta un tramo                                                 */
-/* ------------------------------------------------------------------ */
-
-function revelar(estado: EstadoPartida): Resultado {
-  const [carta, ...mazo] = estado.mazo;
-  // Con 15 hallazgos y a lo sumo dos peligros por tipo antes de la emboscada,
-  // quedarse sin cartas es casi imposible. Si pasa, los que siguen vuelven
-  // enteros: el camino se terminó antes que ellos.
-  if (carta === undefined) return terminarNoche(bancarATodos(estado), 'sin_cartas');
-
-  const presentes = enCamino(estado);
-
-  if (carta.t === 'hallazgo') {
-    const cadaUno = Math.floor(carta.valor / presentes.length);
-    const resto = carta.valor % presentes.length;
-    return listo(
-      {
-        ...estado,
-        fase: 'revelar',
-        mazo,
-        perro: null,
-        retirada: null,
-        camino: [...estado.camino, { carta, resto }],
-        jugadores: estado.jugadores.map((j) =>
-          j.lugar === 'camino' ? { ...j, mochila: j.mochila + cadaUno } : j,
-        ),
-      },
-      TIEMPOS.hallazgoMs,
-    );
-  }
-
-  const repetido = estado.camino.some((c) => c.carta.t === 'peligro' && c.carta.tipo === carta.tipo);
-  const camino = [...estado.camino, { carta, resto: 0 }];
-
-  if (!repetido) {
-    return listo({ ...estado, fase: 'revelar', mazo, camino, perro: null, retirada: null }, TIEMPOS.sustoMs);
-  }
-
-  // Emboscada: los que siguen en el camino pierden lo que cargan, y una copia
-  // de ese peligro sale del juego (lo que ya pasó no vuelve a pasar igual).
-  const perdieron = presentes.map((j) => ({ jugador: j.id, cuanto: j.mochila }));
-  return listo(
-    {
-      ...estado,
-      fase: 'emboscada',
-      mazo,
-      camino,
-      perro: null,
-      retirada: null,
-      emboscada: { tipo: carta.tipo, perdieron },
-      quitados: { ...estado.quitados, [carta.tipo]: (estado.quitados[carta.tipo] ?? 0) + 1 },
-      jugadores: estado.jugadores.map((j) => {
-        if (j.lugar !== 'camino') return j;
-        return {
-          ...j,
-          lugar: 'atrapado',
-          perdidoNoche: j.mochila,
-          mochila: 0,
-          stats: {
-            ...j.stats,
-            vecesAtrapado: j.stats.vecesAtrapado + 1,
-            perdidoTotal: j.stats.perdidoTotal + j.mochila,
-            perdidoMax: Math.max(j.stats.perdidoMax, j.mochila),
-          },
-        };
-      }),
-    },
-    TIEMPOS.emboscadaMs,
-  );
-}
-
-function bancarATodos(estado: EstadoPartida): EstadoPartida {
-  return {
+function abrirTurno(estado: EstadoPartida, turno: number): Resultado {
+  const rng = crearRng(`${estado.semilla}:${estado.ronda}:turno:${turno}`);
+  const base: EstadoPartida = {
     ...estado,
-    jugadores: estado.jugadores.map((j) =>
-      j.lugar === 'camino'
-        ? { ...j, baul: j.baul + j.mochila, ganadoNoche: j.ganadoNoche + j.mochila, mochila: 0, lugar: 'campamento' }
-        : j,
-    ),
+    turno,
+    fase: 'elegir',
+    resolucion: null,
+    cofre: null,
+    jugadores: estado.jugadores.map((j) => ({ ...j, jugada: null })),
   };
+  const oro = sembrar(base, Math.ceil(estado.jugadores.length / 2) + 2, rng);
+  let cofre: Pila | null = null;
+  if (turno % REGLAS.cadaCofre === 2 % REGLAS.cadaCofre) {
+    // Cae lejos de las paredes: tiene que haber pelea desde todos lados.
+    const centro = libres(base, base.jugadores.map((j) => j.pos)).filter(
+      (p) => p.x > 1 && p.x < base.ancho - 2 && p.y > 0 && p.y < base.alto - 1,
+    );
+    if (centro.length > 0) cofre = { ...rng.elegir(centro), v: REGLAS.valorCofre * (esDorado(turno) ? 2 : 1) };
+  }
+  return listo({ ...base, oro, cofre }, TIEMPOS.elegir);
 }
 
 /* ------------------------------------------------------------------ */
-/* Sigo o me vuelvo                                                    */
+/* Elegir                                                              */
 /* ------------------------------------------------------------------ */
 
-function abrirDecision(estado: EstadoPartida): Resultado {
-  return listo(
-    {
-      ...estado,
-      fase: 'decidir',
-      perro: olfatear(estado),
-      jugadores: estado.jugadores.map((j) => (j.lugar === 'camino' ? { ...j, eleccion: null } : j)),
-    },
-    TIEMPOS.decidirMs,
-  );
+export function jugadaValida(estado: EstadoPartida, jugador: Jugador, jugada: Jugada): boolean {
+  const conBomba = jugada.bomba !== null;
+  if (conBomba && (estado.turno < jugador.bombaDesde || !adentro(estado, jugada.bomba!))) return false;
+  const pasos = conBomba ? REGLAS.pasosConBomba : REGLAS.pasosCorriendo;
+  return alcance(estado, jugador.pos, pasos).has(clave(jugada.ir));
 }
 
-/** Qué cara pone el perro según lo que viene. Público, y a veces equivocado. */
-export function olfatear(estado: EstadoPartida): AvisoPerro {
-  const proxima = estado.mazo[0];
-  if (proxima === undefined) return 'tranquilo';
-  const letal =
-    proxima.t === 'peligro' &&
-    estado.camino.some((c) => c.carta.t === 'peligro' && c.carta.tipo === proxima.tipo);
-  const tabla = letal ? PERRO.letal : proxima.t === 'peligro' ? PERRO.peligro : PERRO.hallazgo;
-  const r = crearRng(`${estado.semilla}:${estado.ronda}:perro:${estado.noche}:${estado.camino.length}`).siguiente();
-  if (r < tabla.tranquilo) return 'tranquilo';
-  if (r < tabla.tranquilo + tabla.inquieto) return 'inquieto';
-  return 'grune';
-}
-
-function elegir(estado: EstadoPartida, id: JugadorId, opcion: Eleccion): Resultado {
-  if (estado.fase !== 'decidir') return rechazo('fuera_de_fase');
+function jugar(estado: EstadoPartida, id: JugadorId, jugada: Jugada): Resultado {
+  if (estado.fase !== 'elegir') return rechazo('fuera_de_fase');
   const jugador = estado.jugadores.find((j) => j.id === id);
   if (jugador === undefined) return rechazo('jugador_desconocido');
-  if (jugador.lugar !== 'camino') return rechazo('no_esta_en_el_camino');
-  // Un toque y queda. Cambiar de idea después de ver la cara del de al lado
-  // sería otro juego.
-  if (jugador.eleccion !== null) return rechazo('ya_eligio');
+  if (!jugadaValida(estado, jugador, jugada)) return rechazo('jugada_invalida');
 
   const siguiente: EstadoPartida = {
     ...estado,
-    jugadores: estado.jugadores.map((j) => (j.id === id ? { ...j, eleccion: opcion } : j)),
+    jugadores: estado.jugadores.map((j) => (j.id === id ? { ...j, jugada } : j)),
   };
-  // Si ya eligieron todos, no hay por qué esperar al reloj.
-  if (enCamino(siguiente).every((j) => j.eleccion !== null)) return cerrarDecision(siguiente);
-  // Sin `agendar`: el reloj que ya corre sigue siendo el que manda. Y sin
-  // subir `paso`: no es una fase nueva, y los celulares que todavía no
-  // eligieron no tienen que volver a vibrar porque eligió otro.
+  // Cuando ya eligieron todas las personas no hay por qué esperar. Hasta ahí,
+  // cada uno puede cambiar de idea.
+  if (siguiente.jugadores.every((j) => j.bot || j.jugada !== null)) return resolver(siguiente);
   return { ok: true, estado: siguiente, efectos: [{ t: 'publicar' }] };
 }
 
-function cerrarDecision(estado: EstadoPartida): Resultado {
-  const presentes = enCamino(estado);
-  const callados = presentes.filter((j) => j.eleccion === null).map((j) => j.id);
-  const volvieron = presentes.filter((j) => j.eleccion === 'vuelvo').map((j) => j.id);
-  const siguieron = presentes.filter((j) => j.eleccion !== 'vuelvo').map((j) => j.id);
+/* ------------------------------------------------------------------ */
+/* Resolver: se mueven, cae el cofre, levantan, chocan, explota        */
+/* ------------------------------------------------------------------ */
 
-  const tirado = estado.camino.reduce((s, c) => s + c.resto, 0);
-  const cadaUno = volvieron.length > 0 ? Math.floor(tirado / volvieron.length) : 0;
-  const sobra = volvieron.length > 0 ? tirado % volvieron.length : tirado;
+function resolver(estado: EstadoPartida): Resultado {
+  const rng = crearRng(`${estado.semilla}:${estado.ronda}:resolver:${estado.turno}`);
 
-  // Lo que no se pudo repartir entre los que volvieron se queda en el camino.
-  // Se junta en el último tramo con resto para que la TV lo siga mostrando.
-  let camino = estado.camino;
-  if (volvieron.length > 0) {
-    camino = estado.camino.map((c) => ({ ...c, resto: 0 }));
-    if (sobra > 0) {
-      const i = camino.map((c) => c.carta.t).lastIndexOf('hallazgo');
-      if (i >= 0) camino[i] = { ...camino[i]!, resto: sobra };
+  const jugadas = new Map<JugadorId, Jugada>(
+    estado.jugadores.map((j) => [
+      j.id,
+      // El que no eligió a tiempo se queda donde está.
+      j.bot ? jugadaBot(estado, j, rng) : (j.jugada ?? { ir: j.pos, bomba: null }),
+    ]),
+  );
+
+  const oroPrevio = estado.cofre ? apilar(estado.oro, estado.cofre, estado.cofre.v) : estado.oro;
+  let oro = oroPrevio;
+
+  const jugadores: Jugador[] = estado.jugadores.map((j) => ({ ...j, stats: { ...j.stats } }));
+  const movimientos: Movimiento[] = jugadores.map((j) => {
+    const jugada = jugadas.get(j.id)!;
+    const ruta = alcance(estado, j.pos, REGLAS.pasosCorriendo).get(clave(jugada.ir)) ?? [j.pos];
+    const mov = { jugador: j.id, ruta, oroAntes: j.oro, oroTrasMover: j.oro };
+    j.pos = jugada.ir;
+    j.jugada = null;
+    return mov;
+  });
+
+  /* levantar y chocar */
+  const porCasilla = new Map<string, Jugador[]>();
+  for (const j of jugadores) porCasilla.set(clave(j.pos), [...(porCasilla.get(clave(j.pos)) ?? []), j]);
+
+  const choques: Choque[] = [];
+  for (const grupo of porCasilla.values()) {
+    const pos = grupo[0]!.pos;
+    let robo: Choque['robo'] = null;
+
+    if (grupo.length > 1) {
+      const orden = [...grupo].sort((a, b) => b.oro - a.oro);
+      const rico = orden[0]!;
+      // Sin un más rico claro, solo rebotan y se miran feo.
+      if (rico.oro > orden[1]!.oro) {
+        const otros = orden.slice(1);
+        const cadaUno = Math.floor(Math.min(REGLAS.robo, rico.oro) / otros.length);
+        if (cadaUno > 0) {
+          rico.oro -= cadaUno * otros.length;
+          for (const o of otros) {
+            o.oro += cadaUno;
+            o.stats.robado += cadaUno;
+          }
+          robo = { victima: rico.id, cuanto: cadaUno * otros.length };
+        }
+      }
+      choques.push({ pos, jugadores: grupo.map((j) => j.id), robo });
+    }
+
+    const pila = oro.find((o) => igual(o, pos));
+    if (pila) {
+      const parte = Math.floor(pila.v / grupo.length);
+      for (const j of grupo) j.oro += parte;
+      oro = oro.filter((o) => o !== pila);
+      oro = apilar(oro, pos, pila.v - parte * grupo.length);
+    }
+  }
+  movimientos.forEach((m, i) => (m.oroTrasMover = jugadores[i]!.oro));
+
+  /* bombas */
+  const bombas: Resolucion['bombas'] = [];
+  for (const j of jugadores) {
+    const jugada = jugadas.get(j.id)!;
+    if (jugada.bomba === null) continue;
+    bombas.push({ de: j.id, pos: jugada.bomba });
+    j.stats.bombas += 1;
+    j.bombaDesde = estado.turno + 2;
+  }
+
+  const zonas = bombas.map((b) => ({ de: b.de, celdas: new Set(explosion(estado, b.pos).map(clave)) }));
+  const golpeados: Resolucion['golpeados'] = [];
+  for (const j of jugadores) {
+    const encima = zonas.filter((z) => z.celdas.has(clave(j.pos)));
+    if (encima.length === 0) continue;
+    // Varias bombas encima cuentan como una: pierde la mitad.
+    const cuanto = Math.ceil(j.oro / 2);
+    j.oro -= cuanto;
+    j.stats.volado += cuanto;
+    golpeados.push({ jugador: j.id, cuanto });
+    for (const z of encima) {
+      if (z.de === j.id) j.stats.autogoles += 1;
+      else jugadores.find((o) => o.id === z.de)!.stats.golpes += 1;
+    }
+
+    // Lo que vuela queda tirado cerca, para el que llegue primero.
+    const cerca = rng.barajar(
+      libres(estado, jugadores.map((o) => o.pos)).filter((p) => distancia(p, j.pos) <= 3),
+    );
+    const montones = Math.min(cerca.length, cuanto, 4);
+    for (let k = 0; k < montones; k++) {
+      oro = apilar(oro, cerca[k]!, Math.floor(cuanto / montones) + (k < cuanto % montones ? 1 : 0));
     }
   }
 
-  const nadieHabiaVuelto = estado.jugadores.every((j) => j.lugar !== 'campamento');
-  const vaciaElCamino = volvieron.length > 0 && siguieron.length === 0;
-  const solo = volvieron.length === 1;
-
+  const resolucion: Resolucion = { movimientos, choques, bombas, golpeados, oroPrevio, cofre: estado.cofre };
   return listo(
-    {
-      ...estado,
-      fase: 'retirada',
-      perro: null,
-      camino,
-      retirada: { volvieron, siguieron, callados, cadaUno },
-      jugadores: estado.jugadores.map((j) => {
-        if (j.lugar !== 'camino') return j;
-        if (!volvieron.includes(j.id)) return { ...j, eleccion: j.eleccion ?? 'sigo' };
-        const lleva = j.mochila + cadaUno;
-        return {
-          ...j,
-          lugar: 'campamento',
-          baul: j.baul + lleva,
-          ganadoNoche: j.ganadoNoche + lleva,
-          mochila: 0,
-          stats: {
-            ...j.stats,
-            volvioSolo: j.stats.volvioSolo + (solo && cadaUno > 0 ? 1 : 0),
-            primeroEnVolver: j.stats.primeroEnVolver + (nadieHabiaVuelto ? 1 : 0),
-            ultimoEnVolver: j.stats.ultimoEnVolver + (vaciaElCamino ? 1 : 0),
-          },
-        };
-      }),
-    },
-    TIEMPOS.retiradaMs,
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Cierre                                                              */
-/* ------------------------------------------------------------------ */
-
-function terminarNoche(estado: EstadoPartida, motivo: FinDeNoche): Resultado {
-  const tipo = motivo === 'emboscada' ? estado.emboscada?.tipo : undefined;
-  return listo(
-    {
-      ...estado,
-      fase: 'fin_noche',
-      perro: null,
-      historial: [
-        ...estado.historial,
-        {
-          noche: estado.noche,
-          motivo,
-          ...(tipo !== undefined ? { tipo } : {}),
-          tramos: estado.camino.length,
-          filas: estado.jugadores.map((j) => ({ jugador: j.id, ganado: j.ganadoNoche, perdido: j.perdidoNoche })),
-        },
-      ],
-    },
-    TIEMPOS.finNocheMs,
+    { ...estado, fase: 'resolver', jugadores, oro, cofre: null, resolucion },
+    TIEMPOS.resolver + (bombas.length > 0 ? TIEMPOS.bombas : 0),
   );
 }
