@@ -493,12 +493,67 @@ button:disabled {
   color: var(--suave);
 }
 
-.pista-arriba {
+/* El tablero del rival, para apuntarle, y qué está pasando. Alto fijo: nada salta. */
+.arriba {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  gap: 4px 14px;
+  gap: 12px;
+  height: 132px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.arriba[data-amenaza='true'] {
+  background: rgba(255, 90, 67, 0.3);
+}
+
+.rival {
+  position: relative;
+  flex: none;
+  width: 120px;
+}
+
+.rival-esquinas {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.rival-esquinas button {
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: none;
+  font-size: 24px;
+  touch-action: manipulation;
+}
+
+.rival-esquinas button:disabled {
+  opacity: 1;
+}
+
+.rival-esquinas button[aria-pressed='true'] {
+  border-color: var(--oro);
+  background: rgba(255, 203, 61, 0.25);
+}
+
+.arriba-textos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.arriba .pista-aviso {
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.pista-ayuda {
+  font-size: 14px;
+  line-height: 1.25;
 }
 
 .mi-marcador {
@@ -566,7 +621,7 @@ button:disabled {
 
 /* El tablero nunca más alto que lo que queda entre la cabecera y los textos. */
 .pista .tablero {
-  max-width: max(220px, calc(100dvh - 230px));
+  max-width: max(220px, calc(100dvh - 290px));
   margin: 0 auto;
 }
 

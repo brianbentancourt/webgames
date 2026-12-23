@@ -72,6 +72,28 @@
   animation: caer 0.35s ease-in;
 }
 
+/* Dónde están por caer las rocas. */
+.blanco {
+  position: absolute;
+  width: 48.8cqw;
+  height: 48.8cqw;
+  border: 1.4cqw dashed #ff5a43;
+  border-radius: 4cqw;
+  background: rgba(255, 90, 67, 0.22);
+  animation: acechar 0.6s ease-in-out infinite alternate;
+}
+
+.blanco[data-esquina='0'] { left: 0.6cqw; top: 0.6cqw; }
+.blanco[data-esquina='1'] { right: 0.6cqw; top: 0.6cqw; }
+.blanco[data-esquina='2'] { left: 0.6cqw; bottom: 0.6cqw; }
+.blanco[data-esquina='3'] { right: 0.6cqw; bottom: 0.6cqw; }
+
+@keyframes acechar {
+  to {
+    opacity: 0.4;
+  }
+}
+
 @keyframes nacer {
   from {
     scale: 0.3;

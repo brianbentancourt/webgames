@@ -303,6 +303,10 @@ ul {
   animation-delay: 4s;
 }
 
+.reglas-intro li:nth-child(6) {
+  animation-delay: 5s;
+}
+
 .final-titulo {
   font-size: calc(8 * var(--v));
   color: var(--oro);
@@ -461,6 +465,53 @@ ul {
 
 .centro-reloj[data-apura='true'] {
   color: var(--brasa);
+}
+
+/* La avalancha que va y viene, con el alto reservado. */
+.vuelo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 16vw;
+  height: calc(29 * var(--v));
+  font-weight: 900;
+  font-size: calc(3.4 * var(--v));
+  line-height: 1.2;
+}
+
+.vuelo-flecha {
+  font-size: calc(9 * var(--v));
+  line-height: 1;
+  color: var(--brasa);
+  animation: empujar-der 0.5s ease-in-out infinite alternate;
+}
+
+.vuelo[data-hacia='0'] .vuelo-flecha {
+  animation-name: empujar-izq;
+}
+
+.vuelo-rocas {
+  font-size: calc(5.5 * var(--v));
+}
+
+.vuelo-vueltas {
+  color: var(--oro);
+}
+
+@keyframes empujar-der {
+  to {
+    translate: 1.5vw 0;
+  }
+}
+
+@keyframes empujar-izq {
+  to {
+    translate: -1.5vw 0;
+  }
+}
+
+.lado[data-amenaza='true'] .tablero {
+  box-shadow: 0 0 0 calc(0.8 * var(--v)) #ff5a43;
 }
 
 .centro-codigo {

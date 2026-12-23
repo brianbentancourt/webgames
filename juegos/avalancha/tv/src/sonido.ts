@@ -36,6 +36,13 @@ export const sonidos = {
   crece: () => tono(440, 0.25, 990, 'triangle', 0.1),
   /** Rocas en camino. */
   rocas: () => tono(120, 0.45, 260, 'sawtooth', 0.1),
+  /** Se la devolvieron: más agudo en cada vuelta. */
+  devuelta: (vueltas: number) => {
+    const base = 300 * 1.15 ** Math.min(vueltas, 6);
+    tono(base, 0.12, base * 2, 'square', 0.08);
+    tono(base * 1.5, 0.25, base * 3, 'triangle', 0.12, 0.1);
+  },
+  frena: () => tono(700, 0.12, 350, 'triangle', 0.12),
   golpe: () => [0, 0.1].forEach((en) => tono(150, 0.3, 40, 'sawtooth', 0.18, en)),
   ronda: () => [523, 659, 784].forEach((f, i) => tono(f, 0.22, f, 'triangle', 0.12, i * 0.11)),
   victoria: () => [523, 659, 784, 1047].forEach((f, i) => tono(f, 0.3, f, 'triangle', 0.12, i * 0.12)),

@@ -92,6 +92,18 @@ export function vecinas(celda: number): number[] {
   return lista;
 }
 
+/** 0 arriba a la izquierda, 1 arriba a la derecha, 2 abajo a la izquierda, 3 abajo a la derecha. */
+export type Esquina = 0 | 1 | 2 | 3;
+
+export const ESQUINAS: readonly Esquina[] = [0, 1, 2, 3];
+
+/** Pasos desde una celda hasta la punta de esa esquina. */
+export const lejania = (celda: number, esquina: Esquina): number => {
+  const fila = Math.floor(celda / L);
+  const col = celda % L;
+  return (esquina < 2 ? fila : L - 1 - fila) + (esquina % 2 === 0 ? col : L - 1 - col);
+};
+
 export const libres = (celdas: Celdas): number[] => celdas.flatMap((f, i) => (f === null ? [i] : []));
 
 export const trabado = (celdas: Celdas): boolean =>

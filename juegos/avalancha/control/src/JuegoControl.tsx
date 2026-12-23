@@ -1,12 +1,14 @@
 /** La partida en el celu: mi tablero y deslizar. */
 
 import { useEffect, useRef } from 'react';
-import { REGLAS, personaje, type Direccion, type MensajeEntrante, type VistaJugador } from '@avalancha/core';
+import { ESQUINAS, REGLAS, personaje, type Direccion, type MensajeEntrante, type VistaJugador } from '@avalancha/core';
 import { Tablero } from '../../tv/src/Tablero.js';
 import { Marco } from './Marco.js';
 
 /** Desde cuántos píxeles un dedo que se mueve es un deslizamiento. */
 const UMBRAL = 24;
+
+const NOMBRE_ESQUINA = ['arriba a la izquierda', 'arriba a la derecha', 'abajo a la izquierda', 'abajo a la derecha'];
 
 const TECLAS: Record<string, Direccion> = {
   ArrowUp: 'arriba',
@@ -16,7 +18,7 @@ const TECLAS: Record<string, Direccion> = {
 };
 
 export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (m: MensajeEntrante) => void }) {
-  const { fase, jugadores, cierre, final, yo: miId } = vista;
+  const { fase, jugadores, cierre, final, avalancha, yo: miId } = vista;
   const yo = jugadores.find((j) => j.id === miId)!;
   const rival = jugadores.find((j) => j.id !== miId);
   const inicio = useRef<{ x: number; y: number } | null>(null);
@@ -41,6 +43,13 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
   useEffect(() => {
     if (yo.golpes > 0) navigator.vibrate?.(120);
   }, [yo.golpes]);
+
+  const meViene = avalancha?.hacia === miId;
+  const vueltas = avalancha?.vueltas ?? 0;
+  // Un aviso corto cuando la tiran o la devuelven: distinto del golpe.
+  useEffect(() => {
+    if (meViene) navigator.vibrate?.([40, 60, 40]);
+  }, [meViene, vueltas]);
 
   if (final) {
     const voto = final.voto;
@@ -91,9 +100,22 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
           : cierre?.ganador
             ? 'Ronda para tu rival'
             : 'Ronda empatada'
-        : yo.enEspera > 0
-          ? `🪨 ${yo.enEspera} en camino`
+        : avalancha
+          ? meViene
+            ? `¡Te vienen 🪨×${avalancha.rocas}! ${avalancha.quedan}`
+            : `Le van 🪨×${avalancha.rocas} · ${avalancha.quedan}`
           : 'Deslizá';
+
+  const ayuda =
+    fase !== 'jugando'
+      ? ''
+      : meViene
+        ? `Armá una bola ${REGLAS.nivelFreno} y frenás una; más grande, ¡la devolvés!`
+        : yo.enEspera > 0
+          ? `🪨 ×${yo.enEspera} esperan lugar en tu tablero`
+          : yo.esquina === null
+            ? '🎯 Tocá la esquina donde querés que caigan tus rocas'
+            : 'Con una bola 5 o más, le tirás';
 
   return (
     <Marco
@@ -104,6 +126,36 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
         </span>
       }
     >
+      <div className="arriba" data-amenaza={meViene}>
+        {rival && (
+          <div className="rival">
+            <Tablero celdas={rival.celdas} golpes={rival.golpes} />
+            <div className="rival-esquinas">
+              {ESQUINAS.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  aria-label={`Apuntar ${NOMBRE_ESQUINA[q]}`}
+                  aria-pressed={yo.esquina === q}
+                  disabled={fase !== 'jugando'}
+                  onClick={() => mandar({ t: 'esquina', esquina: q })}
+                >
+                  {yo.esquina === q && '🎯'}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="arriba-textos">
+          <p className="pista-aviso">{aviso}</p>
+          <p className="pista-ayuda">{ayuda}</p>
+          {fase === 'jugando' && (
+            <span className={`mi-reloj ${vista.quedan <= 15 ? 'urgente' : ''}`} aria-label="tiempo de la ronda">
+              ⏱ {Math.floor(vista.quedan / 60)}:{String(vista.quedan % 60).padStart(2, '0')}
+            </span>
+          )}
+        </div>
+      </div>
       <div
         className="pista"
         onPointerDown={(e) => {
@@ -123,15 +175,7 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
         onPointerUp={() => (inicio.current = null)}
         onPointerCancel={() => (inicio.current = null)}
       >
-        <div className="pista-arriba">
-          <p className="pista-aviso">{aviso}</p>
-          {fase === 'jugando' && (
-            <span className={`mi-reloj ${vista.quedan <= 15 ? 'urgente' : ''}`} aria-label="tiempo de la ronda">
-              ⏱ {Math.floor(vista.quedan / 60)}:{String(vista.quedan % 60).padStart(2, '0')}
-            </span>
-          )}
-        </div>
-        <Tablero celdas={yo.celdas} golpes={yo.golpes} />
+        <Tablero celdas={yo.celdas} golpes={yo.golpes} blanco={meViene ? (rival?.esquina ?? null) : null} />
         <p className="pista-pie">
           meta: bola {REGLAS.meta}
           {rival && ` · ${rival.nombre} va por la ${Math.max(0, ...rival.celdas.map((f) => f?.nivel ?? 0))}`}

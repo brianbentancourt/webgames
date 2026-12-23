@@ -127,11 +127,11 @@ function Sala({
         </li>
         <li>
           <span>🪨</span>
-          <strong>Las bolas grandes</strong> le tiran rocas al otro
+          <strong>Bolas grandes:</strong> tiran rocas, o devuelven las que te vienen
         </li>
         <li>
           <span>🏔️</span>
-          <strong>Gana</strong> quien llegue a la bola 9 o no se trabe
+          <strong>Gana</strong> quien llegue a la bola 8 o no se trabe
         </li>
       </ol>
 

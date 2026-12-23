@@ -8,7 +8,7 @@ import type { JugadorId } from './estado.js';
 import type { VistaJugador, VistaTV } from './vistas.js';
 
 /** Se sube cuando un cliente viejo deja de funcionar contra un servidor nuevo. */
-export const VERSION_PROTOCOLO = 1;
+export const VERSION_PROTOCOLO = 2;
 
 /** Para que un proxy no corte el socket en los silencios de la sala. */
 export const INTERVALO_PING_MS = 25_000;
@@ -26,6 +26,11 @@ export const MensajeEntranteSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('listo'), listo: z.boolean() }),
   z.object({ t: z.literal('bots'), activos: z.boolean() }),
   z.object({ t: z.literal('mover'), dir: z.enum(['arriba', 'abajo', 'izquierda', 'derecha']) }),
+  /** A qué esquina del tablero rival caen mis rocas. */
+  z.object({
+    t: z.literal('esquina'),
+    esquina: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
+  }),
   /** "Voy de nuevo". Con `forzar`, arrancar sin los que faltan. */
   z.object({ t: z.literal('revancha'), forzar: z.boolean().optional() }),
   /** Con la partida terminada: todos vuelven a la sala de espera. */

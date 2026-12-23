@@ -3,7 +3,7 @@
 import { REGLAS } from './config.js';
 import type { EstadoPartida, Fase, Jugador, JugadorId } from './estado.js';
 import { faltanVotar } from './maquina.js';
-import type { Celdas } from './tablero.js';
+import type { Celdas, Esquina } from './tablero.js';
 
 const PERSONAJES = [
   { emoji: '🐻‍❄️', color: '#3fa9f5' },
@@ -26,6 +26,7 @@ export interface JugadorVista {
   puntos: number;
   rondas: number;
   enEspera: number;
+  esquina: Esquina | null;
   movidas: number;
   golpes: number;
   stats: Jugador['stats'];
@@ -45,6 +46,7 @@ export interface VistaTV {
   /** Segundos de la ronda. */
   quedan: number;
   jugadores: JugadorVista[];
+  avalancha: EstadoPartida['avalancha'];
   cierre: EstadoPartida['cierre'];
   /** Al final: quién ganó la partida (null si empataron) y cómo viene la revancha. */
   final: { campeon: JugadorId | null; voto: Voto } | null;
@@ -68,6 +70,7 @@ export function proyectarTV(e: EstadoPartida, ctx: Contexto): VistaTV {
     ronda: e.ronda,
     quedan: e.fase === 'jugando' ? e.quedan : REGLAS.segundosRonda,
     cierre: e.cierre,
+    avalancha: e.avalancha,
     jugadores: e.jugadores.map((j, asiento) => ({
       id: j.id,
       nombre: j.nombre,
@@ -77,6 +80,7 @@ export function proyectarTV(e: EstadoPartida, ctx: Contexto): VistaTV {
       puntos: j.puntos,
       rondas: j.rondas,
       enEspera: j.enEspera,
+      esquina: j.esquina,
       movidas: j.movidas,
       golpes: j.golpes,
       stats: j.stats,

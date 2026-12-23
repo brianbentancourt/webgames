@@ -63,7 +63,8 @@ function Ayuda({ cerrar }: { cerrar: () => void }) {
         <h2 className="modal-titulo">Cómo se juega</h2>
         <ul className="modal-lista-ayuda">
           <li>Deslizá: todo se corre para ese lado y dos bolas iguales se juntan.</li>
-          <li>Armar una bola 5 o más le tira rocas al rival.</li>
+          <li>Armar una bola 5 o más le tira una avalancha al rival. Tocá una esquina de su tablero: caen ahí.</li>
+          <li>Si te viene una, una bola 4 frena una roca y una 5 o más la devuelve entera.</li>
           <li>Una roca no se junta: se rompe armando una bola pegada a ella.</li>
           <li>
             Gana la ronda quien arme la bola {REGLAS.meta}, o cuando el otro se traba.

@@ -140,7 +140,11 @@ export const MOTORES = {
     limites: avalancha.LIMITES,
     nombresBot: ['Tuerca'],
     leer: avalancha.leerEntrante,
-    jugada: (m, jugador) => (m.t === 'mover' ? ({ t: 'mover', jugador, dir: m.dir } as Comando) : null),
+    jugada: (m, jugador) => {
+      if (m.t === 'mover') return { t: 'mover', jugador, dir: m.dir } as Comando;
+      if (m.t === 'esquina') return { t: 'esquina', jugador, esquina: m.esquina } as Comando;
+      return null;
+    },
     reducir: (e, c) => avalancha.reducir(e as avalancha.EstadoPartida | null, c as avalancha.Comando),
     marcador: (e) => {
       const p = e as avalancha.EstadoPartida;

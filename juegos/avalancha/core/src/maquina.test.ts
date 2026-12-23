@@ -65,13 +65,54 @@ describe('la partida', () => {
     expect(niveles(e.jugadores[0]!.celdas)).toBe(niveles(e.jugadores[1]!.celdas));
   });
 
-  it('armar una bola grande le tira una roca al rival', () => {
+  it('armar una bola grande le tira una avalancha al rival, que tarda en caer', () => {
     const e = con(jugando(), '4 4 . .  . . . .  . . . .  . . . .', '1 . . .  . . . .  . . . .  . . . .');
     const r = correr(e, { t: 'mover', jugador: 'a', dir: 'izquierda' });
-    expect(niveles(r.estado.jugadores[1]!.celdas)).toContain('R');
+    expect(niveles(r.estado.jugadores[1]!.celdas)).not.toContain('R');
+    expect(r.estado.avalancha).toEqual({ hacia: 'b', rocas: 1, quedan: REGLAS.segundosVuelo, vueltas: 0 });
+    let e2 = r.estado;
+    for (let i = 0; i < REGLAS.segundosVuelo; i++) e2 = correr(e2, { t: 'vencio_fase' }).estado;
+    expect(niveles(e2.jugadores[1]!.celdas)).toContain('R');
+    expect(e2.avalancha).toBeNull();
     expect(r.estado.jugadores[0]!.puntos).toBe(32);
     // Un movimiento no toca el reloj.
     expect(r.efectos).toEqual([{ t: 'publicar' }]);
+  });
+
+  const QUIETO = '1 . . .  . . . .  . . . .  . . . .';
+  const conAvalancha = (a: string, rocas: number): EstadoPartida => ({
+    ...con(jugando(), a, QUIETO),
+    avalancha: { hacia: 'a', rocas, quedan: 2, vueltas: 0 },
+  });
+
+  it('una bola mediana frena una roca; frenar la última la deshace', () => {
+    let e = conAvalancha('3 3 . .  . . . .  . . . .  . . . .', 2);
+    e = correr(e, { t: 'mover', jugador: 'a', dir: 'izquierda' }).estado;
+    expect(e.avalancha).toEqual({ hacia: 'a', rocas: 1, quedan: 2, vueltas: 0 });
+    const ultima = conAvalancha('3 3 . .  . . . .  . . . .  . . . .', 1);
+    expect(correr(ultima, { t: 'mover', jugador: 'a', dir: 'izquierda' }).estado.avalancha).toBeNull();
+    // Reducir no toca el estado que entró.
+    expect(ultima.avalancha!.rocas).toBe(1);
+  });
+
+  it('una bola grande la devuelve entera, más grande y más rápida', () => {
+    const e = conAvalancha('4 4 . .  . . . .  . . . .  . . . .', 2);
+    const r = correr(e, { t: 'mover', jugador: 'a', dir: 'izquierda' }).estado;
+    expect(r.avalancha).toEqual({ hacia: 'b', rocas: 3, quedan: REGLAS.segundosVuelo - 1, vueltas: 1 });
+    expect(r.jugadores[0]!.stats.devueltas).toBe(1);
+  });
+
+  it('volver a atacar la agranda sin demorarla', () => {
+    const e = conAvalancha('4 4 . .  . . . .  . . . .  . . . .', 2);
+    const r = correr({ ...e, avalancha: { ...e.avalancha!, hacia: 'b' } }, { t: 'mover', jugador: 'a', dir: 'izquierda' });
+    expect(r.estado.avalancha).toEqual({ hacia: 'b', rocas: 3, quedan: 2, vueltas: 0 });
+  });
+
+  it('las rocas caen en la esquina que eligió el rival', () => {
+    let e = conAvalancha(QUIETO, 3);
+    e = correr(e, { t: 'esquina', jugador: 'b', esquina: 3 }).estado;
+    e = correr(correr(e, { t: 'vencio_fase' }).estado, { t: 'vencio_fase' }).estado;
+    expect(niveles(e.jugadores[0]!.celdas)).toBe('1..........R..RR');
   });
 
   it('llegar a la meta gana la ronda', () => {
