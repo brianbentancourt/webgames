@@ -69,6 +69,18 @@ function Dado({ dado }: { dado: NonNullable<Toma['dado']> }) {
 function Cartel({ vista, toma, segundos }: { vista: VistaTV; toma: Toma; segundos: number | null }) {
   const aviso = useTrampaNueva(vista);
 
+  if (vista.fase === 'apostar' && !vista.abierta) {
+    const dados = vista.dados.filter((d) => d === null).length;
+    return (
+      <div className="cartel">
+        <p className="cartel-titulo">¡Nadie alcanza a {nombreCarpincho(vista.pagos.findIndex((p) => p > 0))}!</p>
+        <p className="cartel-texto">
+          {aviso ?? `La vuelta ya es suya · ${dados === 1 ? 'falta correr 1' : `faltan correr ${dados}`}`}
+        </p>
+      </div>
+    );
+  }
+
   if (vista.fase === 'favorito' || vista.fase === 'apostar') {
     const faltan = vista.jugadores.filter((j) => !j.eligio && (vista.fase === 'favorito' || (j.quedan > 0 && !j.dormido)));
     const dados = vista.dados.filter((d) => d === null).length;
@@ -147,7 +159,7 @@ function Tablero({ vista, toma }: { vista: VistaTV; toma: Toma }) {
             <span className={`apuesta-dado ${dado === null ? 'pendiente' : ''}`} title={dado === null ? 'le falta tirar' : 'ya tiró'}>
               {dado ?? '🎲'}
             </span>
-            <span className={`apuesta-paga ${vista.fase === 'apostar' ? '' : 'cerrada'}`}>
+            <span className={`apuesta-paga ${vista.abierta ? '' : 'cerrada'}`}>
               {cobrando ? null : paga > 0 ? (
                 <>
                   <small>paga</small> {paga}
@@ -224,7 +236,7 @@ function Hincha({ vista, j, toma }: { vista: VistaTV; j: JugadorVista; toma: Tom
         {Array.from({ length: REGLAS.fichas }, (_, i) => (
           <i key={i} className={i < j.quedan ? 'llena' : ''} />
         ))}
-        {vista.fase === 'apostar' && !j.bot && (j.eligio ? <em>✓</em> : j.dormido && <em>💤</em>)}
+        {vista.abierta && !j.bot && (j.eligio ? <em>✓</em> : j.dormido && <em>💤</em>)}
       </span>
       {vista.fase === 'cobrar' && gano > 0 && (
         <span className="hincha-gana" aria-hidden>
@@ -362,7 +374,7 @@ function Final({ vista }: { vista: VistaTV }) {
 export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | null }) {
   const segundos = useRestante(vista.restanteMs, vista.paso);
   const entero = segundos === null ? null : Math.ceil(segundos);
-  const eligiendo = vista.fase === 'favorito' || (vista.fase === 'apostar' && vista.jugadores.some((j) => !j.bot && j.quedan > 0));
+  const eligiendo = vista.fase === 'favorito' || (vista.abierta && vista.jugadores.some((j) => !j.bot && j.quedan > 0));
   const toma = usePelicula(vista);
 
   useEffect(() => {

@@ -119,6 +119,9 @@ export function probabilidades(pista: Pista, bolsa: readonly Carpincho[], trampa
 export const pagaPor = (p: number) =>
   p <= 0 ? 0 : Math.max(REGLAS.base, Math.min(REGLAS.pagaMax, Math.round(REGLAS.base / p)));
 
+/** Con uno solo que pueda ganar la vuelta no hay nada que apostar. */
+export const definida = (pagos: readonly number[]) => pagos.filter((p) => p > 0).length <= 1;
+
 export interface Lugar {
   casilla: number;
   altura: number;

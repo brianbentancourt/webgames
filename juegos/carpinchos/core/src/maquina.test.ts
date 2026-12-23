@@ -6,6 +6,7 @@ import {
   TODOS,
   casillasLibres,
   cuadros,
+  definida,
   fichasDe,
   lugares,
   mover,
@@ -42,6 +43,9 @@ const hasta = (e: EstadoPartida, listo: (e: EstadoPartida) => boolean) => {
   expect(listo(e)).toBe(true);
   return e;
 };
+
+/** Se está apostando de verdad: más de uno puede ganar la vuelta. */
+const abierta = (e: EstadoPartida) => e.fase === 'apostar' && !definida(e.pagos);
 
 const pistaCon = (pilas: Record<number, number[]>): Pista => {
   const p = pistaVacia();
@@ -171,10 +175,10 @@ describe('la partida', () => {
 
   it('al que deja el celu no se lo espera más, hasta que toca algo', () => {
     const paso = (e: EstadoPartida) => correr(e, { t: 'apostar', jugador: 'j0', carpincho: null });
-    let e = hasta(empezar(2), (x) => x.fase === 'apostar');
+    let e = hasta(empezar(2), abierta);
     for (let i = 0; i < REGLAS.dormidoTras; i++) {
       expect(paso(e).fase).toBe('apostar');
-      e = hasta(correr(paso(e), { t: 'vencio_fase' }), (x) => x.fase === 'apostar');
+      e = hasta(correr(paso(e), { t: 'vencio_fase' }), abierta);
     }
     expect(proyectarTV(e, { restanteMs: null }).jugadores[1]!.dormido).toBe(true);
     expect(paso(e).fase).toBe('mover');
@@ -183,10 +187,39 @@ describe('la partida', () => {
   });
 
   it('si nadie toca el celu, la carrera no se apura', () => {
-    let e = hasta(empezar(1, 3), (x) => x.fase === 'apostar');
-    for (let i = 0; i < 6; i++) e = hasta(correr(e, { t: 'vencio_fase' }), (x) => x.fase === 'mover' && x.bolsa.length > 0);
-    const r = reducir(e, { t: 'vencio_fase' });
-    expect(r).toMatchObject({ ok: true, efectos: [{ t: 'agendar', enMs: TIEMPOS.apuesta }, { t: 'publicar' }] });
+    let e = hasta(empezar(1, 3), (x) => x.jugadores[0]!.dormido >= REGLAS.dormidoTras);
+    for (;;) {
+      const r = reducir(e, { t: 'vencio_fase' });
+      if (!r.ok) throw new Error(r.motivo);
+      e = r.estado;
+      // La primera de cada vuelta dura más: se mira una de las otras.
+      if (!abierta(e) || e.bolsa.length === TODOS.length) continue;
+      expect(r.efectos).toEqual([{ t: 'agendar', enMs: TIEMPOS.apuesta }, { t: 'publicar' }]);
+      break;
+    }
+  });
+
+  it('si uno solo puede ganar la vuelta no se apuesta: corren los que faltan', () => {
+    let vistas = 0;
+    for (let s = 0; s < 10; s++) {
+      let e = empezar(2, 0, `definida${s}`);
+      while (e.fase !== 'final') {
+        const r = reducir(e, { t: 'vencio_fase' });
+        if (!r.ok) throw new Error(r.motivo);
+        e = r.estado;
+        if (e.fase !== 'apostar') continue;
+        const cerrada = e.pagos.filter((p) => p > 0).length <= 1;
+        expect(proyectarTV(e, { restanteMs: null }).abierta).toBe(!cerrada);
+        if (!cerrada) continue;
+        vistas += 1;
+        expect(r.efectos).toContainEqual({ t: 'agendar', enMs: TIEMPOS.definida });
+        const unico = e.pagos.findIndex((p) => p > 0);
+        expect(reducir(e, { t: 'apostar', jugador: 'j0', carpincho: unico }).ok).toBe(false);
+        // No haber podido elegir no cuenta como haber dejado el celu.
+        expect(correr(e, { t: 'vencio_fase' }).jugadores.map((j) => j.dormido)).toEqual(e.jugadores.map((j) => j.dormido));
+      }
+    }
+    expect(vistas).toBeGreaterThan(0);
   });
 
   it('una trampa por vuelta, y cobra el que la puso cuando la pisan', () => {
@@ -215,7 +248,7 @@ describe('la partida', () => {
     for (const [j, c] of [['j0', 0], ['j1', 1], ['j2', 2]] as const) e = correr(e, { t: 'favorito', jugador: j, carpincho: c });
     while (e.fase !== 'final') {
       const antes = e;
-      if (e.fase === 'apostar' && fichasDe(e.jugadores[0]!) > 0) e = correr(e, { t: 'apostar', jugador: 'j0', carpincho: e.pagos.findIndex((p) => p > 0) });
+      if (abierta(e) && fichasDe(e.jugadores[0]!) > 0) e = correr(e, { t: 'apostar', jugador: 'j0', carpincho: e.pagos.findIndex((p) => p > 0) });
       e = correr(e, { t: 'vencio_fase' });
       if (e.fase !== 'cobrar') continue;
       const [primero, segundo] = orden(e.pista);

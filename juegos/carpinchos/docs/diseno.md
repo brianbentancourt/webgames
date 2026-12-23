@@ -17,6 +17,7 @@ Una carrera de apuestas en la línea de Camel Up, con nombre, reglas, números y
 | Trampa pisada | +2 para quien la tiró, por cada vez |
 
 - Tenés 3 fichas por vuelta. Antes de cada dado podés poner una o esperar.
+- Si uno solo puede terminar adelante, no se apuesta más: se avisa y corren los que faltan. Las fichas guardadas se pierden.
 - Tenés una trampa por vuelta: el barro atrasa una casilla y el pasto adelanta una.
 - Gana quien tiene más monedas cuando termina la carrera.
 
@@ -26,6 +27,7 @@ Una carrera de apuestas en la línea de Camel Up, con nombre, reglas, números y
 |---|---|
 | Se apuesta a la vez, antes de cada dado | Sin turnos: con 10 jugadores nadie espera |
 | Lo que paga lo calcula el servidor con todas las tiradas posibles | Ninguna apuesta es una trampa, y esperar siempre cuesta algo |
+| Con la vuelta definida no se apuesta | Apostar con una sola opción no es elegir, y esperar tiene un riesgo |
 | Errar no resta | El que va último sigue jugando fuerte |
 | Una trampa por vuelta | Hay forma de arruinarle la apuesta a otro |
 | Gritar desde el celu | El que ya puso sus fichas sigue adentro |
@@ -35,7 +37,7 @@ Una carrera de apuestas en la línea de Camel Up, con nombre, reglas, números y
 
 Con 200 carreras de bots, cada uno con una forma distinta de apostar:
 
-- 4,7 vueltas y 21 ventanas de apuesta por carrera; la punta cambia de dueño unas 7 veces.
+- 4,7 vueltas y unas 18 ventanas de apuesta por carrera, sin contar las 3 o 4 en que la vuelta ya estaba definida; la punta cambia de dueño unas 7 veces.
 - Ninguna forma de apostar gana siempre: la mejor junta 32 monedas de promedio y la peor, al azar, 26.
 
 ## Qué falta saber

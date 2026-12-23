@@ -139,7 +139,7 @@ function PonerTrampa({ vista, mandar, cerrar }: { vista: VistaJugador; mandar: M
 function Carrera({ vista, mandar, sinTele, toma }: { vista: VistaJugador; mandar: Mandar; sinTele: boolean; toma: Toma }) {
   const yo = vista.jugadores.find((j) => j.id === vista.yo.id)!;
   const [conTrampa, setConTrampa] = useState(false);
-  const apostando = vista.fase === 'apostar' && yo.quedan > 0;
+  const apostando = vista.abierta && yo.quedan > 0;
   const dados = vista.dados.filter((d) => d === null).length;
   const { decision } = vista.yo;
   const pista = toma.lista ? vista.pista : vista.antes;
@@ -164,6 +164,9 @@ function Carrera({ vista, mandar, sinTele, toma }: { vista: VistaJugador; mandar
   } else if (vista.fase === 'mover' || vista.fase === 'largada') {
     titulo = sinTele ? (toma.frase ?? '…') : '👀 Mirá la tele';
     detalle = yo.fichas.length > 0 ? 'Tus fichas ya están jugadas' : 'Está corriendo…';
+  } else if (!vista.abierta) {
+    titulo = `Nadie alcanza a ${nombreCarpincho(vista.pagos.findIndex((p) => p > 0))}`;
+    detalle = 'La vuelta ya es suya: no se apuesta más';
   } else if (yo.quedan === 0) {
     titulo = 'Ya jugaste tus fichas';
     detalle = 'Ahora, a alentar';
@@ -215,7 +218,7 @@ function Carrera({ vista, mandar, sinTele, toma }: { vista: VistaJugador; mandar
                     {f.paga}
                   </i>
                 ))}
-                {vista.fase === 'apostar' && (
+                {vista.abierta && (
                   <span className="opcion-paga">
                     {paga > 0 ? (
                       <>
@@ -242,7 +245,7 @@ function Carrera({ vista, mandar, sinTele, toma }: { vista: VistaJugador; mandar
             onClick={() => mandar({ t: 'apostar', carpincho: null })}
           >
             {decision?.t === 'paso' ? '✓ espero otro dado' : 'espero otro dado'}
-            <small>{yo.quedan >= dados ? '¡ojo! perdés una ficha' : 'vas a ver más, pero el puntero va a pagar menos'}</small>
+            <small>{yo.quedan >= dados ? '¡ojo! perdés una ficha' : 'vas a ver más, pero si la vuelta se define antes, perdés las fichas'}</small>
           </button>
         )}
         {(vista.fase === 'apostar' || vista.fase === 'mover') && (
@@ -362,7 +365,7 @@ export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; 
   const toma = usePelicula(vista);
 
   // Que el teléfono avise cuando hay que decidir algo.
-  const meToca = vista.fase === 'favorito' || (vista.fase === 'apostar' && yo.quedan > 0);
+  const meToca = vista.fase === 'favorito' || (vista.abierta && yo.quedan > 0);
   useEffect(() => {
     if (meToca) navigator.vibrate?.(50);
   }, [meToca, vista.paso]);

@@ -76,6 +76,7 @@ function Ayuda({ cerrar }: { cerrar: () => void }) {
             Tenés <strong>{REGLAS.fichas} fichas por vuelta</strong>, una por dado como mucho. Las que no uses se pierden.
           </li>
           <li>Cada ficha cobra lo que decía cuando la pusiste, si ese carpincho termina la vuelta adelante.</li>
+          <li>Si ya nadie puede alcanzar al que va adelante, no se apuesta más en esa vuelta.</li>
           <li>El favorito paga poco y el que viene atrás, mucho.</li>
           <li>
             Tu hinchada: {REGLAS.favoritoPrimero} monedas si gana la carrera, {REGLAS.favoritoSegundo} si sale segundo.

@@ -17,6 +17,8 @@ export const TIEMPOS = {
   primeraApuesta: 16_000,
   /** Cuando a las personas no les quedan fichas: la carrera sigue de largo. */
   sinFichas: 1_500,
+  /** Nadie alcanza al puntero: se avisa y corren los que faltan, sin apuestas. */
+  definida: 2_000,
   /** Lo que tarda en verse un dado: rodar, cada casilla, la trampa y acomodarse. */
   dado: 1_300,
   salto: 380,

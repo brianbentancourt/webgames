@@ -14,6 +14,7 @@ import { REGLAS, TIEMPOS } from './config.js';
 import type { EstadoPartida, Jugador, JugadorId } from './estado.js';
 import {
   casillasLibres,
+  definida,
   mover,
   orden,
   pagaPor,
@@ -132,7 +133,7 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
       const jugador = estado.jugadores.find((j) => j.id === comando.jugador);
       if (jugador === undefined) return rechazo('jugador_desconocido');
       const { carpincho } = comando;
-      if (fichasDe(jugador) === 0) return rechazo('jugada_invalida');
+      if (fichasDe(jugador) === 0 || definida(estado.pagos)) return rechazo('jugada_invalida');
       if (carpincho !== null && !(estado.pagos[carpincho]! > 0)) return rechazo('jugada_invalida');
       const siguiente: EstadoPartida = {
         ...estado,
@@ -281,11 +282,13 @@ function abrirVentana(e: EstadoPartida): Resultado {
   // Si no queda nadie despierto, el ritmo es el de siempre: así se puede volver.
   const nadie = e.jugadores.every((j) => j.bot || estaDormido(j));
   const hayQueEsperar = e.jugadores.some((j) => !decidio(j) || (nadie && !j.bot && fichasDe(j) > 0));
-  const enMs = !hayQueEsperar
-    ? TIEMPOS.sinFichas
-    : e.bolsa.length === TODOS.length
-      ? TIEMPOS.primeraApuesta
-      : TIEMPOS.apuesta;
+  const enMs = definida(e.pagos)
+    ? TIEMPOS.definida
+    : !hayQueEsperar
+      ? TIEMPOS.sinFichas
+      : e.bolsa.length === TODOS.length
+        ? TIEMPOS.primeraApuesta
+        : TIEMPOS.apuesta;
   return avanzar({ ...e, fase: 'apostar' }, enMs);
 }
 
@@ -306,7 +309,9 @@ export const duracion = (m: Movida, llego: boolean) =>
 /** Se cierran las apuestas, sale un dado de la bolsa y corre el que le toca. */
 function tirarDado(e: EstadoPartida): Resultado {
   const rng = azar(e, 'dado');
+  const cerrada = definida(e.pagos);
   for (const j of e.jugadores) {
+    if (cerrada) continue;
     if (!j.bot && j.decision === null && fichasDe(j) > 0) j.dormido += 1;
     const c = j.bot ? apuestaBot(e, j, rng) : j.decision?.t === 'ficha' ? j.decision.carpincho : null;
     if (c !== null) j.fichas.push({ carpincho: c, paga: e.pagos[c]! });

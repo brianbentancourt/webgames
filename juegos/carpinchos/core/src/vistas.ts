@@ -6,7 +6,7 @@
 import type { Carpincho } from './carpinchos.js';
 import type { Decision, EstadoPartida, Fase, Ficha, JugadorId } from './estado.js';
 import { estaDormido, faltanVotar, fichasDe } from './maquina.js';
-import { casillasLibres, orden, terminada, type Movida, type Pista, type Trampa } from './pista.js';
+import { casillasLibres, definida, orden, terminada, type Movida, type Pista, type Trampa } from './pista.js';
 import { premios, ranking, type Premio, type Puesto } from './premios.js';
 
 const PERSONAJES = [
@@ -61,6 +61,8 @@ interface VistaComun {
   orden: Carpincho[];
   dados: (number | null)[];
   pagos: number[];
+  /** Se puede apostar. No, si uno solo puede ganar la vuelta. */
+  abierta: boolean;
   trampas: Trampa[];
   /** Alguien ya cruzó la meta. */
   llego: boolean;
@@ -105,6 +107,7 @@ const comun = (estado: EstadoPartida, ctx: Contexto): VistaComun => ({
   orden: orden(estado.pista),
   dados: estado.dados,
   pagos: estado.pagos,
+  abierta: estado.fase === 'apostar' && !definida(estado.pagos),
   trampas: estado.trampas,
   llego: terminada(estado.pista),
   jugadores: estado.jugadores.map((j, asiento) => ({
