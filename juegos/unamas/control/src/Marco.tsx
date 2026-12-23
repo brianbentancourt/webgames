@@ -1,4 +1,4 @@
-import { REGLAS } from '@unamas/core';
+import { ATAQUES, REGLAS } from '@unamas/core';
 import { useState, type ReactNode } from 'react';
 
 /**
@@ -85,10 +85,18 @@ function Ayuda({ cerrar }: { cerrar: () => void }) {
           </li>
           <li>Si nadie llega, a las {REGLAS.rondasMax} rondas gana el que más tenga.</li>
         </ul>
-        <h3>Cartas especiales</h3>
+        <h3>Para tirarle a alguien</h3>
         <ul className="modal-lista-ayuda">
-          <li>🧊 Elegís a alguien: se planta con lo que tiene.</li>
-          <li>🌪️ Elegís a alguien: come 3 cartas seguidas.</li>
+          {Object.values(ATAQUES).map((a) => (
+            <li key={a.nombre}>
+              {a.icono} <strong>{a.nombre}.</strong> {a.regla}.
+            </li>
+          ))}
+          <li>El mosquito nunca deja a nadie en menos de 0.</li>
+          <li>Solo le podés tirar a quien sigue en la ronda: plantarse pone a salvo.</li>
+        </ul>
+        <h3>Para saber</h3>
+        <ul className="modal-lista-ayuda">
           <li>🍀 Te salva una vez de un repetido.</li>
           <li>El 10 sale diez veces y el 1 una sola: los altos queman más.</li>
         </ul>

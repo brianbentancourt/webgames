@@ -1,8 +1,14 @@
-import { useLayoutEffect, useRef } from 'react';
-import { aspecto, type Carta as Datos } from '@unamas/core';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { aspecto, type Carta as Datos, type JugadorId } from '@unamas/core';
 
 /** Menos que `TIEMPOS.porEvento`: cada carta aterriza antes de que salga la otra. */
 const VUELO_MS = 420;
+
+/** La mano de alguien, y en qué lugar la tenía. */
+export interface Origen {
+  jugador: JugadorId;
+  lugar: number;
+}
 
 /**
  * Sale del mazo boca abajo, vuela hasta su lugar y se da vuelta. Solo al
@@ -12,26 +18,32 @@ export function Carta({
   carta,
   repetida = false,
   girando = false,
+  desde = null,
 }: {
   carta: Datos;
   /** La que te quemó y su gemela: chocan las dos. */
   repetida?: boolean;
   /** Las del remolino llegan dando vueltas. */
   girando?: boolean;
+  /** La robada y el mosquito no salen del mazo: llegan de otra mano, a cara descubierta. */
+  desde?: Origen | null;
 }) {
   const a = aspecto(carta);
   const ref = useRef<HTMLSpanElement>(null);
+  // Queda fijo: terminado el reparto ya nadie dice de dónde vino, y el dorso volvería a aparecer.
+  const [origen] = useState(desde);
 
   useLayoutEffect(() => {
     const nodo = ref.current;
-    const mazo = document.querySelector('.mazo');
-    if (!nodo || !mazo) return;
-    const de = mazo.getBoundingClientRect();
+    const salida = document.querySelector(origen ? `[data-jugador="${origen.jugador}"] .naipes` : '.mazo');
+    if (!nodo || !salida) return;
+    const de = salida.getBoundingClientRect();
     const hasta = nodo.getBoundingClientRect();
-    const giro = girando ? ' rotate(720deg)' : '';
+    const x = de.x + (origen ? Math.min(origen.lugar * hasta.width, de.width - hasta.width) : 0);
+    const giro = `rotateY(${origen ? 0 : 180}deg) rotate(${girando ? 720 : 0}deg)`;
     const vuelo = nodo.animate(
       [
-        { transform: `translate(${de.x - hasta.x}px, ${de.y - hasta.y}px) rotateY(180deg)${giro}`, zIndex: 5 },
+        { transform: `translate(${x - hasta.x}px, ${de.y - hasta.y}px) ${giro}`, zIndex: 5 },
         { transform: 'translate(0, 0) rotateY(0deg) rotate(0deg)', zIndex: 5 },
       ],
       { duration: VUELO_MS, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' },
@@ -44,11 +56,11 @@ export function Carta({
     <span
       ref={ref}
       className={`carta ${repetida ? 'carta-repetida' : ''}`}
-      style={{ '--color': a.color } as React.CSSProperties}
+      style={{ '--color': a.color, '--letra': a.tinta } as React.CSSProperties}
     >
       <strong>{a.grande}</strong>
       <small>{a.chico}</small>
-      <span className="dorso" aria-hidden />
+      {!origen && <span className="dorso" aria-hidden />}
     </span>
   );
 }

@@ -13,7 +13,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import type { VistaTV } from '@unamas/core';
-import { LIMITES, personaje } from '@unamas/core';
+import { LIMITES, REGLAS, personaje } from '@unamas/core';
 import { useConexion } from './conexion.js';
 import { JuegoTV } from './JuegoTV.js';
 import { useSonido } from './sonido.js';
@@ -133,7 +133,7 @@ function Sala({
         </li>
         <li>
           <span>✋</span>
-          <strong>Plantate</strong> para guardarlos. Se gana con 120
+          <strong>Plantate</strong> para guardarlos. Se gana con {REGLAS.meta}
         </li>
       </ol>
 

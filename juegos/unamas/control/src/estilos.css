@@ -226,6 +226,10 @@ button:disabled {
   padding: 8px 0;
 }
 
+.estado p {
+  text-wrap: balance;
+}
+
 .estado-icono {
   font-size: 56px;
   line-height: 1.1;
@@ -330,7 +334,7 @@ button:disabled {
   justify-content: center;
   border-radius: 10px;
   background: var(--color);
-  color: #241433;
+  color: var(--letra);
   animation: repartir 0.42s ease-out both;
 }
 
@@ -494,6 +498,7 @@ button:disabled {
 
 .mesa .noticia {
   text-align: center;
+  text-wrap: balance;
   font-weight: 800;
 }
 
@@ -526,21 +531,34 @@ button:disabled {
   font-size: 20px;
 }
 
-.mesa-cartas {
-  grid-column: 1 / -1;
+.cartitas {
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
 }
 
-.mesa-cartas span {
+.mesa .cartitas {
+  grid-column: 1 / -1;
+}
+
+.cartitas span {
   min-width: 24px;
   padding: 1px 4px;
   border-radius: 4px;
-  color: #241433;
   text-align: center;
   font-weight: 900;
   font-size: 14px;
+}
+
+/* A quién robarle: las que te queman, en rojo. */
+.blancos .cartitas {
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.cartitas .cartita-quema {
+  outline: 3px solid #ff3b2f;
 }
 
 /* Con la mesa en pantalla, los botones se achican. */
@@ -701,6 +719,18 @@ button:disabled {
   padding: 12px;
 }
 
+/* Una por renglón, también en un celu angosto. */
+.reglas-celu .reglas-ataques {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.reglas-ataques strong {
+  font-size: 18px;
+}
+
 .mesa .mesa-encabezado,
 .mesa ul li {
   grid-template-columns: 1fr 5.5em 2.5em;
@@ -817,6 +847,19 @@ button:disabled {
   .marco .decidir button {
     padding: 12px;
     font-size: 22px;
+  }
+
+  /* Diez en la mesa: nueve caras con sus cartas, sin deslizar. */
+  .blancos-muchos {
+    gap: 6px;
+  }
+
+  .blancos-muchos button {
+    padding-block: 5px;
+  }
+
+  .blancos-muchos .cartitas {
+    margin: 2px 0;
   }
 
   .segundos {

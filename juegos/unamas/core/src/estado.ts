@@ -1,6 +1,6 @@
 /** El estado completo de una partida. Lo tiene solo el servidor. */
 
-import type { Carta } from './cartas.js';
+import type { Ataque, Carta, CartaAtaque } from './cartas.js';
 
 export type JugadorId = string;
 
@@ -14,7 +14,7 @@ export interface Jugador {
   /** Lo que tiene sobre la mesa en esta ronda. */
   mano: Carta[];
   situacion: Situacion;
-  /** El hielo o remolino que le cayó en esta ronda, para que no pase sin rastro. */
+  /** Lo último que le tiraron en esta ronda, para que no pase sin rastro. */
   golpe: Golpe | null;
   /** Solo durante `elegir`: `true` pide otra, `false` se planta. */
   pide: boolean | null;
@@ -22,22 +22,33 @@ export interface Jugador {
 }
 
 export interface Golpe {
-  tipo: 'hielo' | 'remolino';
+  tipo: Ataque;
   de: JugadorId;
+  /** Lo que se llevó el mapache. */
+  carta?: Carta;
 }
 
-/** Una carta de hielo o remolino esperando a quién caerle. */
+/** Una carta de ataque esperando a quién caerle. No está en ninguna mano ni en el descarte. */
 export interface Pendiente {
   de: JugadorId;
-  tipo: 'hielo' | 'remolino';
+  carta: CartaAtaque;
   a: JugadorId | null;
 }
 
 /** Lo que pasó en un reparto, en orden. La tele lo cuenta de a uno. */
 export type Evento =
-  | { t: 'planta' | 'quemado' | 'salvado' | 'completo'; jugador: JugadorId }
+  | { t: 'planta' | 'completo'; jugador: JugadorId }
+  /** `robando`: se quemó con lo que trajo el mapache. */
+  | { t: 'quemado'; jugador: JugadorId; robando?: true }
+  /** Gastó el trébol. `lugar` es dónde lo tenía en la mano: contarlo de a poco pide poder volver atrás. */
+  | { t: 'salvado'; jugador: JugadorId; carta: Carta; lugar: number }
   | { t: 'carta'; jugador: JugadorId; carta: Carta }
-  | { t: 'hielo' | 'remolino'; jugador: JugadorId; de: JugadorId };
+  | { t: 'hielo' | 'remolino'; jugador: JugadorId; de: JugadorId }
+  | { t: 'mosquito'; jugador: JugadorId; de: JugadorId; carta: Carta }
+  /** `jugador` pierde la carta que tenía en `lugar` y `de` se la lleva. */
+  | { t: 'mapache'; jugador: JugadorId; de: JugadorId; carta: Carta; lugar: number }
+  /** El ataque de `jugador` no le hizo nada a nadie. */
+  | { t: 'nada'; jugador: JugadorId; tipo: Ataque };
 
 export type Fase = 'intro' | 'repartir' | 'apuntar' | 'elegir' | 'resumen' | 'final';
 

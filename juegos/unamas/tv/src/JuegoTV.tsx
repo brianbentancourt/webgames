@@ -5,18 +5,22 @@
 
 import { useEffect, useState } from 'react';
 import {
+  ATAQUES,
   REGLAS,
   TIEMPOS,
   cierreDeRonda,
   cuentaDe,
+  hastaAhora,
   noticia,
   personaje,
-  puntosDe,
+  rastro,
+  type Ataque,
+  type Carta as Datos,
   type JugadorId,
   type JugadorVista,
   type VistaTV,
 } from '@unamas/core';
-import { Carta } from './Carta.js';
+import { Carta, type Origen } from './Carta.js';
 import { Confeti, useContado } from './efectos.js';
 import { useRestante } from './reloj.js';
 import { sonidos } from './sonido.js';
@@ -41,32 +45,13 @@ function useRevelados(vista: VistaTV): number {
   return hasta.paso === vista.paso ? hasta.n : 0;
 }
 
-/**
- * La mesa como se la va viendo: el servidor manda el reparto ya resuelto, y
- * mostrarlo así adelantaba los puntos y los sellos a las cartas.
- */
-function hastaAhora(vista: VistaTV, revelados: number): VistaTV {
-  const faltan = vista.eventos.slice(revelados);
-  if (faltan.length === 0) return vista;
-  return {
-    ...vista,
-    jugadores: vista.jugadores.map((j) => {
-      const suyos = faltan.filter((e) => e.jugador === j.id);
-      if (suyos.length === 0) return j;
-      const tapadas = new Set(suyos.flatMap((e) => (e.t === 'carta' ? [e.carta.id] : [])));
-      const mano = j.mano.filter((c) => !tapadas.has(c.id));
-      const cambia = suyos.some((e) => e.t !== 'carta' && e.t !== 'salvado' && e.t !== 'remolino');
-      const situacion = cambia ? 'jugando' : j.situacion;
-      const golpeTapado = suyos.some((e) => e.t === 'hielo' || e.t === 'remolino');
-      return {
-        ...j,
-        mano,
-        situacion,
-        golpe: golpeTapado ? null : j.golpe,
-        puntos: situacion === 'quemado' ? 0 : puntosDe(mano),
-      };
-    }),
-  };
+/** De qué mano llegó una carta que no salió del mazo: la que robó, o el mosquito que le tiraron. */
+function vieneDe(vista: VistaTV, j: JugadorVista, c: Datos): Origen | null {
+  for (const e of vista.eventos) {
+    if (e.t === 'mapache' && e.de === j.id && e.carta.id === c.id) return { jugador: e.jugador, lugar: e.lugar };
+    if (e.t === 'mosquito' && e.jugador === j.id && e.de !== j.id && e.carta.id === c.id) return { jugador: e.de, lugar: 0 };
+  }
+  return null;
 }
 
 function Cartel({ vista, segundos, revelados }: { vista: VistaTV; segundos: number | null; revelados: number }) {
@@ -78,17 +63,24 @@ function Cartel({ vista, segundos, revelados }: { vista: VistaTV; segundos: numb
 
   if (vista.fase === 'elegir' || vista.fase === 'apuntar') {
     const humanos = vista.jugadores.filter((j) => !j.bot && j.situacion === 'jugando' && !j.eligio);
-    const tiran = lista(vista.apuntando.map((p) => nombreDe(vista, p.de)));
+    // Una carta se explica cuando sale. Si apuntan varios a la vez, alcanza con quién tiene cuál.
+    const tiran = [...new Set(vista.apuntando.map((p) => p.de))];
+    const tiene = (id: JugadorId) => vista.apuntando.filter((p) => p.de === id).map((p) => ATAQUES[p.tipo]);
+    const solo = tiran.length === 1 ? tiran[0]! : null;
     return (
       <div className="cartel cartel-elegir">
         {reloj}
         <div>
           <p className="cartel-titulo">
-            {vista.fase === 'elegir' ? '¿Una más o te plantás?' : `${tiran} elige a quién tirarle`}
+            {vista.fase === 'elegir'
+              ? '¿Una más o te plantás?'
+              : `${solo ? `${nombreDe(vista, solo)} elige` : `${tiran.length} eligen`} a quién tirarle`}
           </p>
           <p className="cartel-texto">
             {vista.fase === 'apuntar'
-              ? vista.apuntando.map((p) => (p.tipo === 'hielo' ? '🧊' : '🌪️')).join(' ')
+              ? solo
+                ? [...new Set(tiene(solo))].map((a) => `${a.icono} ${a.regla}`).join(' · ')
+                : tiran.map((id) => `${nombreDe(vista, id)} ${tiene(id).map((a) => a.icono).join('')}`).join(' · ')
               : humanos.length === 0
                 ? 'deciden los demás'
                 : humanos.length > 2
@@ -116,11 +108,13 @@ function Cartel({ vista, segundos, revelados }: { vista: VistaTV; segundos: numb
       {lineas.length === 0 ? (
         <p className="cartel-titulo">{vista.ronda === 0 ? '¡Una más! Miren su celu.' : 'Van las cartas…'}</p>
       ) : (
-        lineas.slice(-3).map((texto) => (
-          <p key={texto} className="noticia">
-            {texto}
-          </p>
-        ))
+        lineas
+          .map((texto, i) => (
+            <p key={i} className="noticia">
+              {texto}
+            </p>
+          ))
+          .slice(-3)
       )}
     </div>
   );
@@ -137,20 +131,18 @@ function Fila({ vista, j }: { vista: VistaTV; j: JugadorVista }) {
   const suma = cuentaDe(j.mano);
   const apretada = vista.jugadores.length > 5;
   const conSuma = !quemado && suma.includes(' ') && !apretada;
-  const golpe =
-    j.golpe &&
-    (j.golpe.tipo === 'hielo'
-      ? `🧊 lo congeló ${nombreDe(vista, j.golpe.de)}`
-      : `🌪️ remolino de ${nombreDe(vista, j.golpe.de)}`);
+  const golpe = j.golpe && rastro(j.golpe, j.id, (id) => nombreDe(vista, id));
 
   return (
     <li
+      data-jugador={j.id}
       className={`fila fila-${j.situacion} ${j.golpe?.tipo === 'hielo' ? 'fila-congelada' : ''} ${j.conectado ? '' : 'fila-ausente'}`}
       style={{ '--color': p.color } as React.CSSProperties}
     >
       {j.golpe && (
-        <span className={`golpe-paso golpe-${j.golpe.tipo}`} aria-hidden>
-          {j.golpe.tipo === 'hielo' ? '❄️' : '🌪️'}
+        // La clave hace que el segundo ataque de la ronda también cruce la fila.
+        <span key={`${j.golpe.tipo}-${j.golpe.de}`} className={`golpe-paso golpe-${j.golpe.tipo}`} aria-hidden>
+          {j.golpe.tipo === 'hielo' ? '❄️' : ATAQUES[j.golpe.tipo].icono}
         </span>
       )}
       <span className="fila-emoji">{p.emoji}</span>
@@ -163,7 +155,7 @@ function Fila({ vista, j }: { vista: VistaTV; j: JugadorVista }) {
         {apretada && j.golpe && (
           <small className="fila-golpe">
             {' '}
-            {j.golpe.tipo === 'hielo' ? '🧊' : '🌪️'} {j.golpe.de === j.id ? 'propio' : `de ${nombreDe(vista, j.golpe.de)}`}
+            {ATAQUES[j.golpe.tipo].icono} {j.golpe.de === j.id ? 'propio' : `de ${nombreDe(vista, j.golpe.de)}`}
           </small>
         )}
       </span>
@@ -177,6 +169,7 @@ function Fila({ vista, j }: { vista: VistaTV; j: JugadorVista }) {
               carta={c}
               repetida={quemado && ultima?.tipo === 'numero' && c.tipo === 'numero' && c.n === ultima.n}
               girando={j.golpe?.tipo === 'remolino'}
+              desde={vieneDe(vista, j, c)}
             />
           ))}
         </span>
@@ -280,6 +273,8 @@ export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | nu
       if (e.t === 'carta') sonidos.carta(en);
       else if (e.t === 'quemado') sonidos.quemado(en);
       else if (e.t === 'hielo') sonidos.hielo(en);
+      else if (e.t === 'mosquito') sonidos.mosquito(en);
+      else if (e.t === 'mapache') sonidos.mapache(en);
       else if (e.t === 'completo') sonidos.completo(en);
       else if (e.t === 'planta') sonidos.planta(en);
     });
@@ -313,29 +308,45 @@ export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | nu
       {vista.fase === 'intro' && (
         <div className="velo">
           <h2 className="intro-titulo">Cómo se juega</h2>
-          <ol className="reglas reglas-intro">
-            <li>
-              <span>🃏</span>
-              <strong>En tu celu:</strong> pedís otra carta o te plantás. Todos a la vez.
-            </li>
-            <li>
-              <span>➕</span>
-              <strong>Tus cartas suman:</strong> un 7, un 9 y un 4 son 20 puntos.
-            </li>
-            <li>
-              <span>🔥</span>
-              <strong>Si te sale un número que ya tenés,</strong> esa ronda hacés 0.
-            </li>
-            <li>
-              <span>✋</span>
-              <strong>Plantándote</strong> guardás los puntos. Gana el primero en llegar a {vista.meta}.
-            </li>
-            <li>
-              <span>🌈</span>
-              <strong>{REGLAS.distintos} números distintos:</strong> {REGLAS.premioCompleto} puntos de regalo.
-            </li>
-          </ol>
-          <p className="intro-especiales">🧊 planta a otro · 🌪️ le hace comer {REGLAS.remolino} cartas · 🍀 te salva una vez · ×2 duplica tus números</p>
+          <div className="intro-cuerpo">
+            <ol className="reglas reglas-intro">
+              <li>
+                <span>🃏</span>
+                <strong>En tu celu:</strong> pedís otra carta o te plantás. Todos a la vez.
+              </li>
+              <li>
+                <span>➕</span>
+                <strong>Tus cartas suman:</strong> un 7, un 9 y un 4 son 20 puntos.
+              </li>
+              <li>
+                <span>🔥</span>
+                <strong>Si te sale un número que ya tenés,</strong> esa ronda hacés 0.
+              </li>
+              <li>
+                <span>✋</span>
+                <strong>Plantándote</strong> guardás los puntos. Gana el primero en llegar a {vista.meta}.
+              </li>
+              <li>
+                <span>🌈</span>
+                <strong>{REGLAS.distintos} números distintos:</strong> {REGLAS.premioCompleto} puntos de regalo.
+              </li>
+            </ol>
+            <section className="intro-ataques">
+              <h3>Para tirarle a alguien</h3>
+              <ul>
+                {(Object.keys(ATAQUES) as Ataque[]).map((tipo) => (
+                  <li key={tipo}>
+                    <Carta carta={{ id: 0, tipo }} />
+                    <p>
+                      <strong>{ATAQUES[tipo].nombre}</strong>
+                      {ATAQUES[tipo].regla}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+          <p className="intro-especiales">🍀 te salva una vez de un repetido · ×2 duplica tus números</p>
         </div>
       )}
       {vista.fase === 'final' && vista.final && <Final vista={vista} />}

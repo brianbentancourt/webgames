@@ -24,7 +24,7 @@ La vara es *¡Una más!*, que fue el que más gustó en la primera prueba en cas
 
 | | Idea | Viene de | Gente | Bots | Trabajo |
 |---|---|---|---|---|---|
-| 1 | ¡Una más! con más cartas para molestar | [Flip 7 With A Vengeance](https://www.theboardgamefamily.com/2026/05/flip-7-and-flip-7-with-a-vengeance-card-game-review/) | 1 a 10 | sí | chico |
+| 1 | ¡Una más! con más cartas para molestar (**hecho**) | [Flip 7 With A Vengeance](https://www.theboardgamefamily.com/2026/05/flip-7-and-flip-7-with-a-vengeance-card-game-review/) | 1 a 10 | sí | chico |
 | 2 | Pensar lo mismo que otro | [JinxO](https://zatu.com/en-us/blogs/reviews/jinxo-review), [Spiel des Jahres 2026](https://www.spiel-des-jahres.de/en/dito-is-spiel-des-jahres-2026/) | 4 a 10 | no | chico |
 | 3 | Teléfono descompuesto dibujado | [Telestrations](https://boardgaming.com/games/party-games/telestrations) | 4 a 10 | no | mediano |
 | 4 | Guerra de bombuchas | [Ca$h 'n Guns](https://www.tabletopgaming.co.uk/Reviews/cash-n-guns-second-edition-review/) | 4 a 10 | sí | mediano |
@@ -33,7 +33,7 @@ La vara es *¡Una más!*, que fue el que más gustó en la primera prueba en cas
 | 7 | ¿Frío o caliente? | [Wavelength](https://en.wikipedia.org/wiki/Wavelength_(game)) | 4 a 10 | no | mediano |
 | 8 | Dudo | [Perudo](https://en.wikipedia.org/wiki/Dudo) | 2 a 8 | sí | chico |
 
-1. **¡Una más! con más cartas para molestar.** Hoy tiene dos, el hielo y el remolino. La secuela de *Flip 7* suma restas para darle a otro y cartas para robar, cambiar o tirar las de la mesa. Es lo más barato y va directo al que más gustó.
+1. **¡Una más! con más cartas para molestar.** Hecho: al hielo y el remolino se sumaron el mosquito, que resta, y el mapache, que roba. En la secuela de *Flip 7* también se cambian cartas o se tiran las de la mesa; eso quedó afuera.
 2. **Pensar lo mismo que otro.** Sale un tema y cada uno escribe lo que cree que otro también va a escribir. Si coinciden varios, vale poco; si coinciden justo dos, mucho. Todos escriben a la vez y la tele destapa. Hace falta una lista de temas.
 3. **Teléfono descompuesto dibujado.** Uno dibuja, el siguiente adivina, el otro dibuja eso. El final en la tele es la parte graciosa. Ya está el lienzo de El Colado.
 4. **Guerra de bombuchas.** Todos apuntan a alguien al mismo tiempo. Después, el que no se banca el riesgo se agacha y pierde su parte. Con poca gente pierde gracia.

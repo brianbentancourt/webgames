@@ -37,6 +37,14 @@ export const sonidos = {
   quemado: (en = 0) => tono(180, 0.6, { tipo: 'sawtooth', hasta: 45, vol: 0.18, en }),
   hielo: (en = 0) => tono(1600, 0.4, { tipo: 'sine', hasta: 400, vol: 0.12, en }),
   completo: (en = 0) => [523, 659, 784, 1047].forEach((f, i) => tono(f, 0.3, { tipo: 'triangle', en: en + i * 0.1, vol: 0.12 })),
+  /** Zumba, va y viene. */
+  mosquito: (en = 0) =>
+    [560, 640, 580, 660, 600, 700].forEach((f, i) => tono(f, 0.1, { tipo: 'sawtooth', en: en + i * 0.08, vol: 0.09 })),
+  /** Manotea y se escapa. */
+  mapache: (en = 0) => {
+    tono(260, 0.16, { tipo: 'triangle', hasta: 950, vol: 0.14, en });
+    tono(950, 0.2, { tipo: 'triangle', hasta: 220, vol: 0.12, en: en + 0.2 });
+  },
   tic: () => tono(1000, 0.05, { vol: 0.05 }),
 };
 

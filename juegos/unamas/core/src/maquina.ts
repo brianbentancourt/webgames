@@ -11,11 +11,11 @@
  */
 
 import { apuntaBot, pideBot } from './bots.js';
-import { mazoCompleto, type Carta } from './cartas.js';
+import { esAtaque, mazoCompleto, type Ataque, type Carta } from './cartas.js';
 import { REGLAS, TIEMPOS } from './config.js';
-import type { EstadoPartida, Evento, Jugador, JugadorId, Pendiente } from './estado.js';
+import type { EstadoPartida, Jugador, JugadorId, Pendiente } from './estado.js';
 import { numeros, puntosDe } from './puntos.js';
-import { crearRng } from './rng.js';
+import { crearRng, type Rng } from './rng.js';
 
 export interface Participante {
   id: JugadorId;
@@ -67,6 +67,23 @@ const copiar = (e: EstadoPartida): EstadoPartida => ({
 
 export const activos = (e: EstadoPartida) => e.jugadores.filter((j) => j.situacion === 'jugando');
 
+/** A quiénes les puede caer un ataque. Solo a los que siguen en la ronda: plantarse pone a salvo. */
+export function blancosDe(e: EstadoPartida, p: Pendiente): Jugador[] {
+  const siguen = activos(e);
+  const otros = siguen.filter((j) => j.id !== p.de);
+  switch (p.carta.tipo) {
+    // Estos dos a veces convienen: también se los puede tirar uno mismo.
+    case 'hielo':
+    case 'remolino':
+      return siguen;
+    // Este no le conviene a nadie: solo te lo comés si no queda otro.
+    case 'mosquito':
+      return otros.length > 0 ? otros : siguen;
+    case 'mapache':
+      return otros.filter((j) => j.mano.length > 0);
+  }
+}
+
 export function reducir(estado: EstadoPartida | null, comando: Comando): Resultado {
   if (comando.t === 'empezar') {
     if (comando.jugadores.length < 2) return rechazo('pocos_jugadores');
@@ -110,11 +127,11 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
     }
     case 'apuntar': {
       if (estado.fase !== 'apuntar') return rechazo('fuera_de_fase');
-      const i = estado.pendientes.findIndex((p) => p.de === comando.jugador && p.a === null);
-      if (i < 0 || !activos(estado).some((j) => j.id === comando.a)) return rechazo('jugada_invalida');
+      const tiro = estado.pendientes.find((p) => p.de === comando.jugador && p.a === null);
+      if (tiro === undefined || !blancosDe(estado, tiro).some((j) => j.id === comando.a)) return rechazo('jugada_invalida');
       const siguiente = {
         ...estado,
-        pendientes: estado.pendientes.map((p, k) => (k === i ? { ...p, a: comando.a } : p)),
+        pendientes: estado.pendientes.map((p) => (p === tiro ? { ...p, a: comando.a } : p)),
       };
       return siguiente.pendientes.every((p) => p.a !== null)
         ? aplicarApuntes(copiar(siguiente))
@@ -199,25 +216,35 @@ function sacar(e: EstadoPartida): Carta | undefined {
   return e.mazo.pop();
 }
 
-/** Le da una carta a alguien y aplica lo que hace. Muta `e`, que es una copia. */
-export function robar(e: EstadoPartida, j: Jugador): void {
+/** Le da a alguien la carta de arriba. Muta `e`, que es una copia. */
+function dar(e: EstadoPartida, j: Jugador): void {
   const carta = sacar(e);
-  if (carta === undefined) return;
-  e.eventos.push({ t: 'carta', jugador: j.id, carta });
+  if (carta !== undefined) entregar(e, j, carta);
+}
 
+/** Una carta del mazo le cae a alguien: si es un ataque, queda esperando a quién tirárselo. */
+function entregar(e: EstadoPartida, j: Jugador, carta: Carta): void {
+  e.eventos.push({ t: 'carta', jugador: j.id, carta });
+  if (esAtaque(carta)) e.pendientes.push({ de: j.id, carta, a: null });
+  else recibir(e, j, carta);
+}
+
+/** Una carta llega a la mano de alguien, del mazo o de la mano de otro, y hace lo suyo. */
+function recibir(e: EstadoPartida, j: Jugador, carta: Carta, robando = false): void {
   switch (carta.tipo) {
     case 'numero': {
       if (numeros(j.mano).includes(carta.n)) {
-        const trebol = j.mano.findIndex((c) => c.tipo === 'trebol');
-        if (trebol >= 0) {
-          e.descarte.push(...j.mano.splice(trebol, 1), carta);
-          e.eventos.push({ t: 'salvado', jugador: j.id });
+        const lugar = j.mano.findIndex((c) => c.tipo === 'trebol');
+        if (lugar >= 0) {
+          const trebol = j.mano.splice(lugar, 1)[0]!;
+          e.descarte.push(trebol, carta);
+          e.eventos.push({ t: 'salvado', jugador: j.id, carta: trebol, lugar });
           return;
         }
         j.mano.push(carta);
         j.situacion = 'quemado';
         j.stats.quemadas += 1;
-        e.eventos.push({ t: 'quemado', jugador: j.id });
+        e.eventos.push({ t: 'quemado', jugador: j.id, ...(robando ? { robando } : {}) });
         return;
       }
       j.mano.push(carta);
@@ -228,11 +255,6 @@ export function robar(e: EstadoPartida, j: Jugador): void {
       }
       return;
     }
-    case 'hielo':
-    case 'remolino':
-      e.descarte.push(carta);
-      e.pendientes.push({ de: j.id, tipo: carta.tipo, a: null });
-      return;
     case 'trebol':
       // Un solo trébol por cabeza: el segundo se descarta.
       (j.mano.some((c) => c.tipo === 'trebol') ? e.descarte : j.mano).push(carta);
@@ -257,8 +279,20 @@ function nuevaRonda(estado: EstadoPartida): Resultado {
     j.golpe = null;
     j.pide = null;
   }
-  // La primera va de regalo: con la mano vacía no hay nada que decidir.
-  for (const j of e.jugadores) robar(e, j);
+  // La primera va de regalo: con la mano vacía no hay nada que decidir. Y nunca es un
+  // ataque: con una carta por cabeza no hay qué arruinar, y al que congelan mira toda la ronda.
+  const ataques: Carta[] = [];
+  for (const j of e.jugadores) {
+    let carta = sacar(e);
+    while (carta !== undefined && esAtaque(carta)) {
+      ataques.push(carta);
+      carta = sacar(e);
+    }
+    if (carta !== undefined) entregar(e, j, carta);
+  }
+  if (ataques.length > 0) {
+    e.mazo = crearRng(`${e.semilla}:${e.revancha}:primera:${e.paso}`).barajar([...e.mazo, ...ataques]);
+  }
   return repartido(e);
 }
 
@@ -266,6 +300,8 @@ function nuevaRonda(estado: EstadoPartida): Resultado {
 function seguir(e: EstadoPartida): Resultado {
   const enJuego = activos(e);
   if (enJuego.length === 0) {
+    // Ya no queda a quién tirarle.
+    e.descarte.push(...e.pendientes.map((p) => p.carta));
     e.pendientes = [];
     for (const j of e.jugadores) if (j.situacion === 'plantado') j.total += puntosDe(j.mano);
     return avanzar({ ...e, fase: 'resumen' }, TIEMPOS.resumen);
@@ -275,8 +311,10 @@ function seguir(e: EstadoPartida): Resultado {
     const rng = crearRng(`${e.semilla}:${e.revancha}:apunta:${e.paso}`);
     for (const p of e.pendientes) {
       const autor = e.jugadores.find((j) => j.id === p.de)!;
-      if (enJuego.length === 1) p.a = enJuego[0]!.id;
-      else if (autor.bot) p.a = apuntaBot(e, p, rng);
+      const blancos = blancosDe(e, p);
+      // Con uno solo no hay nada que elegir. Sin ninguno le vuelve a quien la sacó, y no hace nada.
+      if (blancos.length <= 1) p.a = blancos[0]?.id ?? p.de;
+      else if (autor.bot) p.a = apuntaBot(autor, p, blancos, rng);
     }
     if (e.pendientes.every((p) => p.a !== null)) return aplicarApuntes(e);
     return avanzar({ ...e, fase: 'apuntar' }, TIEMPOS.apuntar);
@@ -287,26 +325,60 @@ function seguir(e: EstadoPartida): Resultado {
   return avanzar({ ...e, fase: 'elegir' }, esperan ? TIEMPOS.elegir : TIEMPOS.soloBots);
 }
 
-/** Primero los hielos, después los remolinos. */
+/** Primero lo que quita, así el hielo no salva a nadie de lo que ya le habían tirado. */
+const ORDEN: readonly Ataque[] = ['mosquito', 'mapache', 'hielo', 'remolino'];
+
 function aplicarApuntes(e: EstadoPartida): Resultado {
   const rng = crearRng(`${e.semilla}:${e.revancha}:tarde:${e.paso}`);
-  // El que no eligió a tiempo tira al azar entre los que siguen.
+  // El que no eligió a tiempo tira al azar entre los que podía.
   const lista = e.pendientes
-    .map((p): Pendiente => ({ ...p, a: p.a ?? rng.elegir(activos(e)).id }))
-    .sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === 'hielo' ? -1 : 1));
+    .map((p): Pendiente => ({ ...p, a: p.a ?? rng.elegir(blancosDe(e, p)).id }))
+    .sort((a, b) => ORDEN.indexOf(a.carta.tipo) - ORDEN.indexOf(b.carta.tipo));
   e.pendientes = [];
-
-  for (const p of lista) {
-    const victima = e.jugadores.find((j) => j.id === p.a)!;
-    if (victima.situacion !== 'jugando') continue;
-    if (p.de !== victima.id) e.jugadores.find((j) => j.id === p.de)!.stats.maldades += 1;
-    const evento: Evento = { t: p.tipo, jugador: victima.id, de: p.de };
-    e.eventos.push(evento);
-    victima.golpe = { tipo: p.tipo, de: p.de };
-    if (p.tipo === 'hielo') victima.situacion = 'plantado';
-    else for (let k = 0; k < REGLAS.remolino && victima.situacion === 'jugando'; k++) robar(e, victima);
-  }
+  for (const p of lista) golpear(e, p, rng);
   return repartido(e);
+}
+
+/** Cae un ataque. El mosquito se queda en la mano que picó; los demás van al descarte. */
+function golpear(e: EstadoPartida, p: Pendiente, rng: Rng): void {
+  const autor = e.jugadores.find((j) => j.id === p.de)!;
+  const victima = e.jugadores.find((j) => j.id === p.a)!;
+  const { tipo } = p.carta;
+  // Otro ataque del mismo reparto llegó antes, o nunca hubo a quién robarle.
+  const enVano =
+    victima.situacion !== 'jugando' || (tipo === 'mapache' && (victima === autor || victima.mano.length === 0));
+  if (enVano || tipo !== 'mosquito') e.descarte.push(p.carta);
+  if (enVano) {
+    e.eventos.push({ t: 'nada', jugador: autor.id, tipo });
+    return;
+  }
+
+  if (victima !== autor) autor.stats.maldades += 1;
+  victima.golpe = { tipo, de: autor.id };
+  switch (tipo) {
+    case 'mosquito':
+      victima.mano.push(p.carta);
+      e.eventos.push({ t: tipo, jugador: victima.id, de: autor.id, carta: p.carta });
+      return;
+    case 'mapache': {
+      // Manotea sin mirar: si se pudiera elegir la carta, robar no tendría riesgo.
+      const lugar = rng.entero(0, victima.mano.length - 1);
+      const carta = victima.mano.splice(lugar, 1)[0]!;
+      victima.golpe.carta = carta;
+      e.eventos.push({ t: tipo, jugador: victima.id, de: autor.id, carta, lugar });
+      // Quien ya salió de la ronda no se queda con nada: solo le arruina la mano al otro.
+      if (autor.situacion === 'jugando') recibir(e, autor, carta, true);
+      else e.descarte.push(carta);
+      return;
+    }
+    case 'hielo':
+      e.eventos.push({ t: tipo, jugador: victima.id, de: autor.id });
+      victima.situacion = 'plantado';
+      return;
+    case 'remolino':
+      e.eventos.push({ t: tipo, jugador: victima.id, de: autor.id });
+      for (let k = 0; k < REGLAS.remolino && victima.situacion === 'jugando'; k++) dar(e, victima);
+  }
 }
 
 /** Los que se plantan guardan; a los que piden les cae una carta. */
@@ -322,7 +394,7 @@ function repartirPedidos(e: EstadoPartida): Resultado {
     e.eventos.push({ t: 'planta', jugador: j.id });
   }
   for (const j of enJuego) {
-    if (piden.get(j.id)) robar(e, j);
+    if (piden.get(j.id)) dar(e, j);
   }
   for (const j of e.jugadores) j.pide = null;
   return repartido(e);

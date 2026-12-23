@@ -1,12 +1,24 @@
 /**
- * El celular durante la partida: tu mano y dos botones. Cuando te toca tirar hielo
- * o remolino, los botones son las caras de los demás.
+ * El celular durante la partida: tu mano y dos botones. Cuando te toca tirarle una
+ * carta a alguien, los botones son las caras de los demás.
  */
 
 import { useEffect, useState } from 'react';
-import { aspecto, cierreDeRonda, cuentaDe, numeros, personaje, type Carta, type MensajeEntrante, type VistaJugador } from '@unamas/core';
+import {
+  ATAQUES,
+  aspecto,
+  cierreDeRonda,
+  cuentaDe,
+  numeros,
+  personaje,
+  rastro,
+  type Ataque,
+  type Carta,
+  type MensajeEntrante,
+  type VistaJugador,
+} from '@unamas/core';
 import { Marco } from './Marco.js';
-import { Mesa } from './Mesa.js';
+import { Cartitas, Mesa } from './Mesa.js';
 
 type Mandar = (m: MensajeEntrante) => void;
 
@@ -34,7 +46,7 @@ function Mano({ cartas, quemado }: { cartas: Carta[]; quemado: boolean }) {
           <span
             key={c.id}
             className={`carta ${quemado && i === cartas.length - 1 ? 'carta-repetida' : ''}`}
-            style={{ '--color': a.color } as React.CSSProperties}
+            style={{ '--color': a.color, '--letra': a.tinta } as React.CSSProperties}
           >
             <strong>{a.grande}</strong>
             <small>{a.chico}</small>
@@ -50,20 +62,42 @@ function Segundos({ vista }: { vista: VistaJugador }) {
   return <p className={`segundos ${s !== null && s <= 4 ? 'urgente' : ''}`}>{s}</p>;
 }
 
+const PREGUNTAS: Record<Ataque, string> = {
+  hielo: '¿A quién congelás?',
+  remolino: '¿A quién le tirás el remolino?',
+  mosquito: '¿A quién le tirás el mosquito?',
+  mapache: '¿A quién le robás?',
+};
+
+/** Qué tan peligroso es robarle a cada uno. Va al lado del total: tiene que ser corto. */
+const riesgo = (malas: number, cuantas: number) =>
+  malas === 0 ? 'sin riesgo' : malas === cuantas ? 'te quemás' : `quema ${malas} de ${cuantas}`;
+
 function Apuntar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
   const { tipo, opciones } = vista.yo.apuntar!;
+  const yo = vista.jugadores.find((j) => j.id === vista.yo.id)!;
+  const sigo = yo.situacion === 'jugando';
+  const trebol = yo.mano.some((c) => c.tipo === 'trebol');
+  const robo = tipo === 'mapache';
+  const quema = (c: Carta) => sigo && !trebol && c.tipo === 'numero' && numeros(yo.mano).includes(c.n);
   const puntero = Math.max(...vista.jugadores.map((j) => j.total));
   // Primero los rivales, del que va adelante al último; "A mí" al final.
   const blancos = opciones
     .map((id) => vista.jugadores.find((x) => x.id === id)!)
     .sort((a, b) => Number(a.id === vista.yo.id) - Number(b.id === vista.yo.id) || b.total - a.total);
-  const muchos = blancos.length > 4;
+  const muchos = blancos.length > (robo ? 2 : 4);
   return (
     <>
       <div className={`estado ${muchos ? 'estado-corto' : ''}`}>
-        <span className="estado-icono">{tipo === 'hielo' ? '🧊' : '🌪️'}</span>
-        <p className="estado-titulo">{tipo === 'hielo' ? '¿A quién congelás?' : '¿A quién le tirás el remolino?'}</p>
-        <p>{tipo === 'hielo' ? 'Guarda lo que tiene y no suma más.' : 'Come 3 cartas seguidas.'}</p>
+        <span className="estado-icono">{ATAQUES[tipo].icono}</span>
+        <p className="estado-titulo">{PREGUNTAS[tipo]}</p>
+        <p>
+          {robo && !sigo
+            ? 'Tu ronda ya terminó: lo que robes se descarta.'
+            : robo && trebol
+              ? 'Le robás una al azar. Si repetís, te salva el trébol.'
+              : `${ATAQUES[tipo].regla}.`}
+        </p>
       </div>
       <Segundos vista={vista} />
       <ul className={`blancos ${muchos ? 'blancos-muchos' : ''}`}>
@@ -75,11 +109,15 @@ function Apuntar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
                 {j.total > 0 && j.total === puntero && ' 👑'}
               </strong>
               <small>
-                total {j.total} · en juego {j.puntos}
+                total {j.total}
+                {!robo && ` · en juego ${j.puntos}`}
+                {robo && sigo && ` · ${riesgo(j.mano.filter(quema).length, j.mano.length)}`}
               </small>
               {j.id === vista.yo.id && (
                 <small>{tipo === 'hielo' ? `me planto con ${j.puntos}` : 'como yo las 3 cartas'}</small>
               )}
+              {/* Robar es al azar: antes de elegir se ve qué puede salir. */}
+              {robo && <Cartitas mano={j.mano} quema={quema} />}
             </button>
           </li>
         ))}
@@ -153,11 +191,10 @@ function Turno({ vista, mandar, sinTele }: { vista: VistaJugador; mandar: Mandar
   const quemado = yo.situacion === 'quemado';
 
   const golpe = yo.golpe;
-  const autor = golpe && (golpe.de === yo.id ? 'vos' : (vista.jugadores.find((j) => j.id === golpe.de)?.nombre ?? '?'));
 
   let titulo: string;
   if (quemado) titulo = '🔥 Una de más: 0 puntos';
-  else if (golpe?.tipo === 'hielo') titulo = `🧊 Congelado: guardás ${yo.puntos}`;
+  else if (golpe?.tipo === 'hielo') titulo = `🧊 Guardás ${yo.puntos}`;
   else if (yo.situacion === 'plantado') titulo = `✋ Guardaste ${yo.puntos}`;
   else titulo = `Llevás ${yo.puntos}`;
 
@@ -180,7 +217,7 @@ function Turno({ vista, mandar, sinTele }: { vista: VistaJugador; mandar: Mandar
         <p className="estado-titulo">{titulo}</p>
         {golpe && (
           <p className="golpe">
-            {golpe.tipo === 'hielo' ? `🧊 Te congeló ${autor}` : `🌪️ Remolino de ${autor}`}
+            {rastro(golpe, yo.id, (id) => vista.jugadores.find((j) => j.id === id)?.nombre ?? '?')}
           </p>
         )}
         {vista.fase === 'repartir' && !sinTele && <p>Mirá la tele.</p>}
@@ -283,6 +320,17 @@ export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; 
             <li>
               ✋ Plantate para guardar. Gana el primero en llegar a <strong>{vista.meta}</strong>
             </li>
+            {/* Con tele, se leen ahí. */}
+            {sinTele && (
+              <li className="reglas-ataques">
+                <strong>Para tirarle a alguien</strong>
+                {Object.values(ATAQUES).map((a) => (
+                  <span key={a.nombre}>
+                    {a.icono} {a.regla}
+                  </span>
+                ))}
+              </li>
+            )}
           </ul>
           <p>
             {sinTele ? 'Ya van las cartas.' : 'Miren la tele: ya van las cartas.'} El <strong>?</strong> tiene todas las

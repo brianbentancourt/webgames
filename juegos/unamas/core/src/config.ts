@@ -8,7 +8,8 @@ export const LIMITES = {
 } as const;
 
 export const TIEMPOS = {
-  intro: 14_000,
+  /** Alcanza para leer las reglas y las cuatro cartas de ataque. La revancha no la repite. */
+  intro: 18_000,
   /** La ventana para pedir o plantarse. Se cierra antes si ya eligieron todos. */
   elegir: 12_000,
   /** Cuando solo quedan bots jugando: que las personas no esperen de más. */
@@ -23,8 +24,8 @@ export const TIEMPOS = {
 } as const;
 
 export const REGLAS = {
-  /** Se juega hasta que alguien llega. */
-  meta: 120,
+  /** Se juega hasta que alguien llega. Con mosquitos y robos se junta menos: 100 dura lo que antes 120. */
+  meta: 100,
   /** Red de seguridad: nunca más rondas que estas. */
   rondasMax: 12,
   /** Del 1 al este, y de cada número hay tantas cartas como dice. */
@@ -34,4 +35,8 @@ export const REGLAS = {
   premioCompleto: 15,
   /** Cartas que come el del remolino. */
   remolino: 3,
+  /** Puntos de la ronda que saca el mosquito. Nunca deja a nadie en menos de 0. */
+  mosquito: 5,
+  /** Cuántas hay en el mazo de cada una. */
+  especiales: { trebol: 3, hielo: 3, remolino: 3, mosquito: 3, mapache: 3 },
 } as const;

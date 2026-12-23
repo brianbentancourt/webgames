@@ -3,10 +3,10 @@
  * cada transición. Todo es público menos una cosa: qué eligió cada uno.
  */
 
-import type { Carta } from './cartas.js';
+import type { Ataque, Carta } from './cartas.js';
 import { REGLAS } from './config.js';
-import type { EstadoPartida, Evento, Fase, Golpe, JugadorId, Pendiente, Situacion } from './estado.js';
-import { activos, faltanVotar } from './maquina.js';
+import type { EstadoPartida, Evento, Fase, Golpe, JugadorId, Situacion } from './estado.js';
+import { blancosDe, faltanVotar } from './maquina.js';
 import { premios, ranking, type Premio, type Puesto } from './premios.js';
 import { puntosDe } from './puntos.js';
 
@@ -55,7 +55,7 @@ interface VistaComun {
   jugadores: JugadorVista[];
   eventos: Evento[];
   /** Quién está eligiendo a quién tirarle. */
-  apuntando: Pick<Pendiente, 'de' | 'tipo'>[];
+  apuntando: { de: JugadorId; tipo: Ataque }[];
 }
 
 /** Cómo viene el voto de la revancha. */
@@ -81,7 +81,7 @@ export interface VistaJugador extends VistaComun {
     id: JugadorId;
     pide: boolean | null;
     /** La carta que tengo que tirar ahora, y a quién puedo. */
-    apuntar: { tipo: Pendiente['tipo']; opciones: JugadorId[] } | null;
+    apuntar: { tipo: Ataque; opciones: JugadorId[] } | null;
   };
   final: { puesto: number; de: number; premios: string[]; ranking: Puesto[]; todos: Premio[]; voto: Voto } | null;
 }
@@ -95,7 +95,7 @@ const comun = (estado: EstadoPartida, ctx: Contexto): VistaComun => ({
   eventos: estado.fase === 'repartir' ? estado.eventos : [],
   apuntando:
     estado.fase === 'apuntar'
-      ? estado.pendientes.filter((p) => p.a === null).map(({ de, tipo }) => ({ de, tipo }))
+      ? estado.pendientes.filter((p) => p.a === null).map(({ de, carta }) => ({ de, tipo: carta.tipo }))
       : [],
   jugadores: estado.jugadores.map((j, asiento) => ({
     id: j.id,
@@ -145,7 +145,7 @@ export function proyectarJugador(estado: EstadoPartida, id: JugadorId, ctx: Cont
     yo: {
       id,
       pide: yo.pide,
-      apuntar: tengo ? { tipo: tengo.tipo, opciones: activos(estado).map((j) => j.id) } : null,
+      apuntar: tengo ? { tipo: tengo.carta.tipo, opciones: blancosDe(estado, tengo).map((j) => j.id) } : null,
     },
     final,
   };

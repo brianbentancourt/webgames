@@ -280,8 +280,10 @@ ul {
   color: var(--suave);
 }
 
+/* El mazo queda a la izquierda: el cartel le deja lugar. */
 .cartel {
   height: calc(14 * var(--v));
+  padding-inline: 10vw;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -311,6 +313,7 @@ ul {
 }
 
 .reloj {
+  flex: none;
   width: calc(11 * var(--v));
   height: calc(11 * var(--v));
   border-radius: 50%;
@@ -460,8 +463,10 @@ ul {
 .fila-suma {
   color: var(--suave);
   font-size: calc(3 * var(--v));
-  line-height: 1;
+  line-height: 1.1;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .fila-suma strong {
@@ -499,7 +504,7 @@ ul {
   justify-content: center;
   border-radius: calc(1 * var(--v));
   background: var(--color);
-  color: #241433;
+  color: var(--letra);
   box-shadow: 0 calc(0.6 * var(--v)) 0 rgba(0, 0, 0, 0.4);
   position: relative;
 }
@@ -618,15 +623,70 @@ ul {
   color: var(--suave);
 }
 
-.reglas-intro {
-  flex-direction: column;
-  gap: calc(1.4 * var(--v));
-  width: 76vw;
+/* A la izquierda las reglas; a la derecha, las cartas que son para otro. */
+.intro-cuerpo {
+  display: flex;
+  align-items: stretch;
+  gap: 3vw;
+  width: 94vw;
 }
 
+.reglas-intro {
+  flex: 1.15;
+  flex-direction: column;
+  gap: calc(1.4 * var(--v));
+}
+
+/* El dibujo al costado: si la regla se parte, el segundo renglón no queda debajo. */
 .reglas-intro li {
-  font-size: calc(4.2 * var(--v));
+  position: relative;
+  padding-left: calc(10 * var(--v));
+  font-size: calc(3.8 * var(--v));
+  line-height: 1.2;
+  text-wrap: balance;
   animation: aparecer 0.4s ease-out both;
+}
+
+.reglas-intro li span {
+  position: absolute;
+  left: calc(2.5 * var(--v));
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.intro-ataques {
+  --alto-carta: calc(11 * var(--v));
+  --ancho-carta: calc(var(--alto-carta) * 0.72);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.4 * var(--v));
+  animation: aparecer 0.4s 5s ease-out both;
+}
+
+.intro-ataques h3 {
+  font-size: calc(4.2 * var(--v));
+  color: var(--brasa);
+}
+
+.intro-ataques ul {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.intro-ataques li {
+  display: flex;
+  align-items: center;
+  gap: 1.2vw;
+  font-size: calc(3.4 * var(--v));
+  line-height: 1.2;
+}
+
+.intro-ataques p strong {
+  display: block;
+  font-size: calc(3.8 * var(--v));
 }
 
 .reglas-intro li:nth-child(2) {
@@ -833,7 +893,7 @@ ul {
   }
 }
 
-/* El copo o el remolino cruzan la fila una vez. */
+/* Lo que le tiraron cruza la fila una vez. */
 .golpe-paso {
   position: absolute;
   left: 100%;
@@ -857,6 +917,40 @@ ul {
     left: 92%;
     opacity: 0;
     rotate: 1080deg;
+  }
+}
+
+/* El copo y el remolino giran; el mosquito zigzaguea y el mapache pasa a los saltos. */
+.golpe-mosquito,
+.golpe-mapache {
+  --salto: 45%;
+  animation-name: zigzaguear;
+}
+
+.golpe-mapache {
+  --salto: 18%;
+}
+
+@keyframes zigzaguear {
+  0% {
+    left: 0;
+    opacity: 1;
+  }
+  15%,
+  45%,
+  75% {
+    translate: 0 calc(-1 * var(--salto));
+  }
+  30%,
+  60% {
+    translate: 0 var(--salto);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    left: 92%;
+    opacity: 0;
   }
 }
 
@@ -960,11 +1054,6 @@ ul {
     height: auto;
   }
 
-  /* El mazo queda a la izquierda: el cartel le deja lugar. */
-  .cartel {
-    padding-inline: 10vw;
-  }
-
   .cartel-titulo {
     font-size: calc(4.4 * var(--v));
   }
@@ -983,8 +1072,19 @@ ul {
     grid-auto-rows: minmax(0, calc(22 * var(--v)));
   }
 
-  .reglas-intro {
+  .intro-cuerpo {
+    flex-direction: column;
+    gap: calc(4 * var(--v));
     width: 90vw;
+  }
+
+  .reglas-intro,
+  .intro-ataques {
+    flex: none;
+  }
+
+  .intro-ataques ul {
+    gap: calc(1.4 * var(--v));
   }
 
   .premios {

@@ -1,11 +1,27 @@
 /** Sin tele: lo que pasó y cómo está cada uno, en el celular. */
 
-import { aspecto, noticia, personaje, type VistaJugador } from '@unamas/core';
+import { ATAQUES, aspecto, noticia, personaje, type Carta, type VistaJugador } from '@unamas/core';
+
+/** Las cartas de otro, chiquitas. `quema` marca las que te sacarían de la ronda si te las llevás. */
+export function Cartitas({ mano, quema }: { mano: Carta[]; quema?: (c: Carta) => boolean }) {
+  return (
+    <span className="cartitas">
+      {mano.map((c) => {
+        const a = aspecto(c);
+        return (
+          <span key={c.id} className={quema?.(c) ? 'cartita-quema' : ''} style={{ background: a.color, color: a.tinta }}>
+            {a.grande}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 export function Mesa({ vista }: { vista: VistaJugador }) {
   const nombre = (id: string) => vista.jugadores.find((j) => j.id === id)?.nombre ?? '?';
   const noticias = vista.eventos.flatMap((e) => noticia(e, nombre) ?? []);
-  const tiran = vista.apuntando.map((p) => `${nombre(p.de)} elige a quién tirarle ${p.tipo === 'hielo' ? '🧊' : '🌪️'}`);
+  const tiran = vista.apuntando.map((p) => `${nombre(p.de)} elige a quién tirarle ${ATAQUES[p.tipo].icono}`);
 
   // Al final es una tabla de posiciones: el que ganó, arriba.
   if (vista.final) {
@@ -45,22 +61,16 @@ export function Mesa({ vista }: { vista: VistaJugador }) {
             <span className="mesa-nombre">
               {personaje(j.asiento).emoji} {j.id === vista.yo.id ? 'Vos' : j.nombre}
               {j.eligio && !j.bot && ' ✓'}
-              {j.golpe && (j.golpe.tipo === 'hielo' ? ' 🧊' : ' 🌪️')}
+              {j.golpe && ` ${ATAQUES[j.golpe.tipo].icono}`}
             </span>
             <span className="mesa-ronda">
-              {j.situacion === 'quemado' ? '🔥 0' : `${j.situacion === 'plantado' && !j.golpe ? '✋ ' : ''}+${j.puntos}`}
+              {j.situacion === 'quemado'
+                ? '🔥 0'
+                : `${j.situacion === 'plantado' && j.golpe?.tipo !== 'hielo' ? '✋ ' : ''}+${j.puntos}`}
             </span>
             <strong className="mesa-total">{j.total}</strong>
             {/* Tus cartas ya están grandes arriba. */}
-            {j.id !== vista.yo.id && (
-              <span className="mesa-cartas">
-                {j.mano.map((c) => (
-                  <span key={c.id} style={{ background: aspecto(c).color }}>
-                    {aspecto(c).grande}
-                  </span>
-                ))}
-              </span>
-            )}
+            {j.id !== vista.yo.id && <Cartitas mano={j.mano} />}
           </li>
         ))}
       </ul>

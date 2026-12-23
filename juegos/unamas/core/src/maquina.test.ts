@@ -104,7 +104,8 @@ describe('partidas enteras', () => {
       let pasos = 0;
       while (e.fase !== 'final') {
         e = vencer(e);
-        const ids = [...e.mazo, ...e.descarte, ...e.jugadores.flatMap((j) => j.mano)].map((c) => c.id);
+        const sueltas = e.pendientes.map((p) => p.carta);
+        const ids = [...e.mazo, ...e.descarte, ...sueltas, ...e.jugadores.flatMap((j) => j.mano)].map((c) => c.id);
         expect(new Set(ids).size).toBe(mazoCompleto().length);
         expect(ids.length).toBe(mazoCompleto().length);
         expect(++pasos).toBeLessThan(600);
