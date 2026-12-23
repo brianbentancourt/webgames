@@ -16,7 +16,7 @@ import type { VistaTV } from '@avalancha/core';
 import { personaje } from '@avalancha/core';
 import { useConexion } from './conexion.js';
 import { JuegoTV } from './JuegoTV.js';
-import { activarSonido } from './sonido.js';
+import { useSonido } from './sonido.js';
 
 interface JugadorEnSala {
   id: string;
@@ -40,12 +40,14 @@ function urlControl(codigo: string | null): { completa: string; visible: string 
 
 function Sala({
   codigo,
+  mudo,
   jugadores,
   bots,
   cuentaRegresiva,
   quitar,
 }: {
   codigo: string | null;
+  mudo: boolean;
   jugadores: JugadorEnSala[];
   bots: boolean;
   cuentaRegresiva: number | null;
@@ -78,7 +80,15 @@ function Sala({
       <header className="sala-cabecera">
         <h1>Avalancha</h1>
         <p>Juntá nieve. Tirale rocas al otro.</p>
-        <a href="/">← juegos</a>
+        <div className="sala-botones">
+          {/* Sin onClick: cualquier clic o tecla en la pantalla lo enciende. */}
+          {mudo && (
+            <button type="button" className="activar-sonido">
+              🔇 Activar sonido
+            </button>
+          )}
+          <a href="/">← juegos</a>
+        </div>
       </header>
 
       <div className="sala-cuerpo">
@@ -140,16 +150,7 @@ export function App() {
   const [vistaJuego, setVistaJuego] = useState<VistaTV | null>(null);
   const [bots, setBots] = useState(true);
 
-  // Los navegadores no dejan sonar nada hasta el primer toque o tecla.
-  useEffect(() => {
-    const activar = () => activarSonido();
-    window.addEventListener('pointerdown', activar);
-    window.addEventListener('keydown', activar);
-    return () => {
-      window.removeEventListener('pointerdown', activar);
-      window.removeEventListener('keydown', activar);
-    };
-  }, []);
+  const mudo = useSonido();
 
   useEffect(() => {
     if (ultimo === null) return;
@@ -188,6 +189,7 @@ export function App() {
   return (
     <Sala
       codigo={codigo}
+      mudo={mudo}
       jugadores={jugadores}
       bots={bots}
       cuentaRegresiva={cuentaRegresiva}

@@ -102,6 +102,32 @@ ul {
   color: var(--suave);
 }
 
+/* Si no entra todo, el que se parte es el lema: ni el título ni los botones. */
+.sala-cabecera h1,
+.sala-botones {
+  white-space: nowrap;
+}
+
+.sala-botones {
+  display: flex;
+  align-items: center;
+  gap: 2vw;
+  margin-left: auto;
+}
+
+/* Solo aparece mientras el navegador no deja sonar. */
+.activar-sonido {
+  padding: calc(1 * var(--v)) calc(2.4 * var(--v));
+  border: 0;
+  border-radius: 999px;
+  background: var(--brasa);
+  color: #2a0f00;
+  font: inherit;
+  font-size: calc(2.6 * var(--v));
+  font-weight: 800;
+  cursor: pointer;
+}
+
 .sala-cuerpo {
   display: flex;
   gap: 3vw;

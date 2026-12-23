@@ -8,7 +8,7 @@ import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { useConexion } from './conexion.js';
 import { JuegoTV } from './JuegoTV.js';
-import { activarSonido } from './sonido.js';
+import { useSonido } from './sonido.js';
 
 interface JugadorEnSala {
   id: string;
@@ -29,11 +29,13 @@ function urlControl(codigo: string | null): { completa: string; visible: string 
 
 function Sala({
   codigo,
+  mudo,
   jugadores,
   cuentaRegresiva,
   quitar,
 }: {
   codigo: string | null;
+  mudo: boolean;
   jugadores: JugadorEnSala[];
   cuentaRegresiva: number | null;
   quitar: (id: string) => void;
@@ -67,7 +69,15 @@ function Sala({
       <header className="sala-cabecera">
         <h1>El Colado</h1>
         <p>Todos saben la palabra. Menos uno.</p>
-        <a href="/">← juegos</a>
+        <div className="sala-botones">
+          {/* Sin onClick: cualquier clic o tecla en la pantalla lo enciende. */}
+          {mudo && (
+            <button type="button" className="activar-sonido">
+              🔇 Activar sonido
+            </button>
+          )}
+          <a href="/">← juegos</a>
+        </div>
       </header>
 
       <div className="sala-cuerpo">
@@ -127,16 +137,7 @@ export function App() {
   const [cuentaRegresiva, setCuentaRegresiva] = useState<number | null>(null);
   const [vista, setVista] = useState<VistaTV | null>(null);
 
-  // Los navegadores no dejan sonar nada hasta el primer toque o tecla.
-  useEffect(() => {
-    const activar = () => activarSonido();
-    window.addEventListener('pointerdown', activar);
-    window.addEventListener('keydown', activar);
-    return () => {
-      window.removeEventListener('pointerdown', activar);
-      window.removeEventListener('keydown', activar);
-    };
-  }, []);
+  const mudo = useSonido();
 
   useEffect(() => {
     if (ultimo === null) return;
@@ -172,6 +173,7 @@ export function App() {
   return (
     <Sala
       codigo={codigo}
+      mudo={mudo}
       jugadores={jugadores}
       cuentaRegresiva={cuentaRegresiva}
       quitar={(id) => mandar({ t: 'quitar_jugador', jugador: id })}

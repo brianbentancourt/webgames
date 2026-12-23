@@ -1,17 +1,19 @@
 /**
- * Efectos sintetizados: sin archivos que cargar ni licencias. El navegador no
- * deja sonar nada hasta que alguien toca la pantalla o una tecla.
+ * Efectos sintetizados: sin archivos que cargar ni licencias. El navegador no deja
+ * sonar nada hasta que alguien toque esta pantalla o apriete una tecla, salvo que
+ * se haya llegado con un clic desde la portada.
  */
+
+import { useEffect, useState } from 'react';
 
 let ctx: AudioContext | null = null;
 
-export function activarSonido(): boolean {
+function activarSonido(): void {
+  // Hay teles viejas sin Web Audio: ahí no hay nada que encender.
+  if (typeof AudioContext === 'undefined') return;
   ctx ??= new AudioContext();
   void ctx.resume();
-  return true;
 }
-
-export const haySonido = () => ctx?.state === 'running';
 
 function tono(freq: number, dur: number, opts: { tipo?: OscillatorType; hasta?: number; vol?: number; en?: number } = {}) {
   if (!ctx || ctx.state !== 'running') return;
@@ -41,3 +43,40 @@ export const sonidos = {
   turno: () => [392, 523].forEach((f, i) => tono(f, 0.15, { tipo: 'triangle', en: i * 0.1 })),
   fanfarria: () => [523, 659, 784, 1047].forEach((f, i) => tono(f, 0.35, { tipo: 'triangle', en: i * 0.18, vol: 0.12 })),
 };
+
+/** Enciende el sonido apenas se pueda. `true` mientras siga mudo, para avisarlo. */
+export function useSonido(): boolean {
+  const [mudo, setMudo] = useState(false);
+
+  useEffect(() => {
+    activarSonido();
+    const audio = ctx;
+    if (!audio) return;
+    let conToque = false;
+    const mirar = () => {
+      setMudo(audio.state !== 'running');
+      if (audio.state === 'running' && conToque) {
+        conToque = false;
+        sonidos.moneda(); // que se oiga que quedó andando
+      }
+    };
+    const tocar = () => {
+      if (audio.state === 'running') return;
+      conToque = true;
+      activarSonido();
+    };
+    // Arrancar tarda un instante: se mira después, para no mostrar el aviso de gusto.
+    const luego = setTimeout(mirar, 400);
+    audio.addEventListener('statechange', mirar);
+    window.addEventListener('click', tocar);
+    window.addEventListener('keydown', tocar);
+    return () => {
+      clearTimeout(luego);
+      audio.removeEventListener('statechange', mirar);
+      window.removeEventListener('click', tocar);
+      window.removeEventListener('keydown', tocar);
+    };
+  }, []);
+
+  return mudo;
+}

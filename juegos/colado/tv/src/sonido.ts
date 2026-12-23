@@ -1,8 +1,16 @@
-/** Efectos sintetizados. El navegador no deja sonar nada hasta el primer toque. */
+/**
+ * Efectos sintetizados: sin archivos que cargar ni licencias. El navegador no deja
+ * sonar nada hasta que alguien toque esta pantalla o apriete una tecla, salvo que
+ * se haya llegado con un clic desde la portada.
+ */
+
+import { useEffect, useState } from 'react';
 
 let ctx: AudioContext | null = null;
 
-export function activarSonido(): void {
+function activarSonido(): void {
+  // Hay teles viejas sin Web Audio: ahí no hay nada que encender.
+  if (typeof AudioContext === 'undefined') return;
   ctx ??= new AudioContext();
   void ctx.resume();
 }
@@ -32,3 +40,40 @@ export const sonidos = {
   victoria: () => [523, 659, 784, 1047].forEach((f, i) => tono(f, 0.3, f, 'triangle', 0.12, i * 0.12)),
   tic: () => tono(1000, 0.05, 1000, 'square', 0.05),
 };
+
+/** Enciende el sonido apenas se pueda. `true` mientras siga mudo, para avisarlo. */
+export function useSonido(): boolean {
+  const [mudo, setMudo] = useState(false);
+
+  useEffect(() => {
+    activarSonido();
+    const audio = ctx;
+    if (!audio) return;
+    let conToque = false;
+    const mirar = () => {
+      setMudo(audio.state !== 'running');
+      if (audio.state === 'running' && conToque) {
+        conToque = false;
+        sonidos.revelar(); // que se oiga que quedó andando
+      }
+    };
+    const tocar = () => {
+      if (audio.state === 'running') return;
+      conToque = true;
+      activarSonido();
+    };
+    // Arrancar tarda un instante: se mira después, para no mostrar el aviso de gusto.
+    const luego = setTimeout(mirar, 400);
+    audio.addEventListener('statechange', mirar);
+    window.addEventListener('click', tocar);
+    window.addEventListener('keydown', tocar);
+    return () => {
+      clearTimeout(luego);
+      audio.removeEventListener('statechange', mirar);
+      window.removeEventListener('click', tocar);
+      window.removeEventListener('keydown', tocar);
+    };
+  }, []);
+
+  return mudo;
+}
