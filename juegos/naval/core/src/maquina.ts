@@ -9,7 +9,7 @@
  */
 
 import { tiroBot } from './bots.js';
-import { TIEMPOS } from './config.js';
+import { REGLAS, TIEMPOS } from './config.js';
 import type { Celda, Equipo, EquipoId, EstadoPartida, Jugador, JugadorId } from './estado.js';
 import { crearRng } from './rng.js';
 import { CELDAS, hundido, sortearFlota } from './tablero.js';
@@ -28,6 +28,8 @@ export type Comando =
   | { t: 'zarpar'; jugador: JugadorId }
   | { t: 'mira'; jugador: JugadorId; celda: Celda }
   | { t: 'fuego'; jugador: JugadorId; celda: Celda }
+  /** Seguían sin esperarlo y tocó el celu. */
+  | { t: 'volvi'; jugador: JugadorId }
   | { t: 'revancha'; jugador: JugadorId; jugadores: Participante[]; forzar?: boolean }
   /** Alguien dejó la sala con la partida terminada. */
   | { t: 'se_fue'; jugador: JugadorId; jugadores: Participante[] };
@@ -58,6 +60,20 @@ const quieto = (estado: EstadoPartida): Resultado => ({ ok: true, estado, efecto
 export const otroEquipo = (e: EquipoId): EquipoId => (e === 0 ? 1 : 0);
 
 export const tripulacion = (e: EstadoPartida, equipo: EquipoId) => e.jugadores.filter((j) => j.equipo === equipo);
+
+/** Dejó el celu hace rato: no se lo espera hasta que toque algo. */
+export const estaDormido = (j: Jugador): boolean => !j.bot && j.dormido >= REGLAS.dormidoTras;
+
+const despierto = (j: Jugador) => !j.bot && !estaDormido(j);
+
+/**
+ * Un equipo sin nadie despierto tira solo y enseguida, para no hacer esperar al
+ * otro. Si enfrente tampoco hay nadie, no hay apuro: queda tiempo para volver.
+ */
+const tiraSolo = (e: EstadoPartida, equipo: EquipoId): boolean => {
+  const equipoEntero = tripulacion(e, equipo);
+  return !equipoEntero.some(despierto) && (equipoEntero.every((j) => j.bot) || e.jugadores.some(despierto));
+};
 
 const cambiar = (e: EstadoPartida, id: JugadorId, cambios: Partial<Jugador>): EstadoPartida => ({
   ...e,
@@ -90,15 +106,19 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
     case 'sortear':
     case 'zarpar':
     case 'mira':
-    case 'fuego': {
+    case 'fuego':
+    case 'volvi': {
       const jugador = estado.jugadores.find((j) => j.id === comando.jugador);
       if (jugador === undefined) return rechazo('jugador_desconocido');
       if (comando.t === 'mira' || comando.t === 'fuego') return apuntar(estado, jugador, comando.celda, comando.t === 'fuego');
+      // Tocar lo que sea lo despierta.
+      const atento = cambiar(estado, jugador.id, { dormido: 0 });
+      if (comando.t === 'volvi') return seguirTurno(estado, atento);
       if (estado.fase !== 'armar') return rechazo('fuera_de_fase');
-      if (comando.t === 'cambiar_equipo') return cambiarEquipo(estado, jugador);
-      if (comando.t === 'sortear') return sortear(estado, jugador.equipo);
-      const siguiente = cambiar(estado, jugador.id, { listo: true });
-      return siguiente.jugadores.every((j) => j.bot || j.listo)
+      if (comando.t === 'cambiar_equipo') return cambiarEquipo(atento, jugador);
+      if (comando.t === 'sortear') return sortear(atento, jugador.equipo);
+      const siguiente = cambiar(atento, jugador.id, { listo: true });
+      return siguiente.jugadores.every((j) => j.bot || j.listo || estaDormido(j))
         ? abrirTurno(siguiente, siguiente.turno)
         : quieto(siguiente);
     }
@@ -107,7 +127,10 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
       if (!estado.jugadores.some((j) => j.id === comando.jugador)) return rechazo('jugador_desconocido');
       if (comando.jugadores.length < 2) return rechazo('pocos_jugadores');
       const primero = estado.otraVez.length === 0;
-      const siguiente = { ...estado, otraVez: [...new Set([...estado.otraVez, comando.jugador])] };
+      const siguiente = {
+        ...cambiar(estado, comando.jugador, { dormido: 0 }),
+        otraVez: [...new Set([...estado.otraVez, comando.jugador])],
+      };
       if ((comando.forzar && estado.sinEsperar) || estanTodos(siguiente, comando.jugadores)) {
         return otraPartida(siguiente, comando.jugadores);
       }
@@ -130,9 +153,9 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
   return rechazo('fuera_de_fase');
 }
 
-/** Las personas que jugaron y todavía no dijeron si quieren otra. */
+/** Las personas que jugaron y todavía no dijeron si quieren otra. A quien dejó el celu no se lo espera. */
 export const faltanVotar = (e: EstadoPartida) =>
-  e.jugadores.filter((j) => !j.bot && !e.otraVez.includes(j.id) && !e.idos.includes(j.id));
+  e.jugadores.filter((j) => despierto(j) && !e.otraVez.includes(j.id) && !e.idos.includes(j.id));
 
 const estanTodos = (e: EstadoPartida, mesa: Participante[]) =>
   faltanVotar(e).every((j) => !mesa.some((p) => p.id === j.id));
@@ -144,10 +167,14 @@ function flota(semilla: string, revancha: number, equipo: EquipoId, sorteos: num
   return sortearFlota(crearRng(`${semilla}:${revancha}:flota:${equipo}:${sorteos}`));
 }
 
-/** En la revancha cada uno se queda en su equipo; los nuevos van al que tenga menos. */
+/**
+ * En la revancha cada uno se queda en su equipo; los nuevos van al que tenga menos.
+ * A quien había dejado el celu se lo sigue sin esperar.
+ */
 function repartirEquipos(mesa: Participante[], antes: readonly Jugador[]): Jugador[] {
   const cuenta: [number, number] = [0, 0];
   const fijos = new Map(antes.map((j) => [j.id, j.equipo]));
+  const dormidos = new Map(antes.map((j) => [j.id, j.dormido]));
   for (const p of mesa) {
     const e = fijos.get(p.id);
     if (e !== undefined) cuenta[e] += 1;
@@ -158,7 +185,7 @@ function repartirEquipos(mesa: Participante[], antes: readonly Jugador[]): Jugad
       equipo = cuenta[0] <= cuenta[1] ? 0 : 1;
       cuenta[equipo] += 1;
     }
-    return { ...p, equipo, listo: false, mira: null, fuego: false };
+    return { ...p, equipo, listo: false, mira: null, fuego: false, dormido: dormidos.get(p.id) ?? 0 };
   });
   // Si se fue medio equipo y quedó vacío, pasa el último del otro.
   for (const vacio of [0, 1] as const) {
@@ -214,7 +241,6 @@ function sortear(e: EstadoPartida, equipo: EquipoId): Resultado {
 }
 
 function abrirTurno(e: EstadoPartida, turno: EquipoId): Resultado {
-  const soloBots = tripulacion(e, turno).every((j) => j.bot);
   return avanzar(
     {
       ...e,
@@ -222,18 +248,24 @@ function abrirTurno(e: EstadoPartida, turno: EquipoId): Resultado {
       turno,
       jugadores: e.jugadores.map((j) => ({ ...j, mira: null, fuego: false })),
     },
-    soloBots ? TIEMPOS.turnoBot : TIEMPOS.turno,
+    tiraSolo(e, turno) ? TIEMPOS.turnoBot : TIEMPOS.turno,
   );
 }
+
+/** Si el equipo venía tirando solo y alguien se despertó, el turno vuelve a durar lo de siempre. */
+const seguirTurno = (antes: EstadoPartida, ahora: EstadoPartida): Resultado =>
+  ahora.fase === 'turno' && tiraSolo(antes, antes.turno) && !tiraSolo(ahora, ahora.turno)
+    ? avanzar(ahora, TIEMPOS.turno)
+    : quieto(ahora);
 
 function apuntar(e: EstadoPartida, j: Jugador, celda: Celda, fuego: boolean): Resultado {
   if (e.fase !== 'turno') return rechazo('fuera_de_fase');
   if (j.equipo !== e.turno) return rechazo('jugada_invalida');
   if (!Number.isInteger(celda) || celda < 0 || celda >= CELDAS) return rechazo('jugada_invalida');
   if (e.equipos[e.turno].tiros.includes(celda)) return rechazo('jugada_invalida');
-  const siguiente = cambiar(e, j.id, { mira: celda, fuego });
-  // Cuando confirmaron todas las personas del equipo no hay por qué esperar.
-  return tripulacion(siguiente, e.turno).every((x) => x.bot || x.fuego) ? disparar(siguiente) : quieto(siguiente);
+  const siguiente = cambiar(e, j.id, { mira: celda, fuego, dormido: 0 });
+  // Cuando confirmaron todas las personas despiertas del equipo no hay por qué esperar.
+  return tripulacion(siguiente, e.turno).every((x) => !despierto(x) || x.fuego) ? disparar(siguiente) : seguirTurno(e, siguiente);
 }
 
 /**
@@ -263,6 +295,9 @@ function disparar(e: EstadoPartida): Resultado {
     {
       ...e,
       fase: 'disparo',
+      jugadores: e.jugadores.map((j) =>
+        j.equipo === e.turno && !j.bot && j.mira === null ? { ...j, dormido: j.dormido + 1 } : j,
+      ),
       equipos,
       ultimo: { equipo: e.turno, celda, resultado },
       ganador: rival.barcos.every((b) => hundido(b, tiros)) ? e.turno : null,

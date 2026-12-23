@@ -17,6 +17,8 @@ export interface Jugador {
   /** Solo en `turno`: la casilla que marcó, y si ya la confirmó. */
   mira: Celda | null;
   fuego: boolean;
+  /** Cuántos turnos seguidos de su equipo lleva sin tocar el celu. */
+  dormido: number;
 }
 
 export interface Equipo {

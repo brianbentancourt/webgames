@@ -32,6 +32,8 @@ export const MensajeEntranteSchema = z.discriminatedUnion('t', [
   /** "mira" es "estoy pensando en esta"; "fuego" la confirma. */
   z.object({ t: z.literal('mira'), celda: z.number().int().min(0).max(63) }),
   z.object({ t: z.literal('fuego'), celda: z.number().int().min(0).max(63) }),
+  /** Seguían sin esperarme y volví a agarrar el celu. */
+  z.object({ t: z.literal('volvi') }),
   /** "Voy de nuevo". Con `forzar`, arrancar sin los que faltan. */
   z.object({ t: z.literal('revancha'), forzar: z.boolean().optional() }),
   /** Con la partida terminada: todos vuelven a la sala de espera. */

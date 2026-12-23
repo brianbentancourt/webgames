@@ -23,4 +23,6 @@ export const REGLAS = {
   lado: 8,
   /** Largo de cada barco. */
   flota: [4, 3, 3, 2, 2],
+  /** Turnos seguidos sin tocar el celu para que su equipo no lo espere más. */
+  dormidoTras: 2,
 } as const;

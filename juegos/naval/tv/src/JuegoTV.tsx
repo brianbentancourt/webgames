@@ -19,6 +19,7 @@ function Cartel({ vista, segundos }: { vista: VistaTV; segundos: number | null }
     texto = 'En el celu: miren su flota, elijan equipo y toquen “a zarpar”.';
   } else if (vista.fase === 'turno') {
     const equipo = vista.jugadores.filter((j) => j.equipo === vista.turno && !j.bot);
+    const atentos = equipo.filter((j) => !j.dormido);
     titulo = (
       <>
         Tira el equipo {NOMBRES_EQUIPO[vista.turno]}
@@ -28,7 +29,9 @@ function Cartel({ vista, segundos }: { vista: VistaTV; segundos: number | null }
     texto =
       equipo.length === 0
         ? 'El bot está apuntando…'
-        : `Pónganse de acuerdo · ${equipo.filter((j) => j.fuego).length} de ${equipo.length} dispararon`;
+        : atentos.length === 0
+          ? '💤 Nadie toca el celu: el barco tira solo'
+          : `Pónganse de acuerdo · ${atentos.filter((j) => j.fuego).length} de ${atentos.length} dispararon`;
   } else if (vista.fase === 'disparo') {
     const d = vista.ultimo!;
     titulo = `${RESULTADO[d.resultado]} en ${nombreCelda(d.celda)}`;
@@ -81,7 +84,7 @@ export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | nu
                   <span key={j.id}>
                     {j.bot && '🤖 '}
                     {j.nombre}
-                    {((vista.fase === 'armar' && j.listo) || j.fuego) && ' ✓'}
+                    {j.dormido ? ' 💤' : ((vista.fase === 'armar' && j.listo) || j.fuego) && ' ✓'}
                   </span>
                 ))}
             </p>

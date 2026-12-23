@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { REGLAS } from './config.js';
+import { REGLAS, TIEMPOS } from './config.js';
 import type { EstadoPartida } from './estado.js';
-import { reducir, tripulacion, type Comando, type Participante } from './maquina.js';
+import { reducir, tripulacion, type Comando, type Participante, type Resultado } from './maquina.js';
 import { crearRng } from './rng.js';
 import { CELDAS, sortearFlota, vecinas } from './tablero.js';
 import { proyectarJugador, proyectarTV } from './vistas.js';
@@ -99,6 +99,81 @@ describe('turnos', () => {
 
   it('sin votos igual tira', () => {
     expect(vencer(enTurno(2)).equipos.flatMap((x) => x.tiros).length).toBe(1);
+  });
+});
+
+describe('quien deja el celu', () => {
+  /** Un turno con su disparo: tiran todos al agua menos los ausentes. */
+  function turnoSin(e: EstadoPartida, ausentes: string[]) {
+    const { agua } = blancos(e);
+    let x = e;
+    for (const j of tripulacion(e, e.turno)) {
+      if (!ausentes.includes(j.id) && x.fase === 'turno') x = aplicar(x, { t: 'fuego', jugador: j.id, celda: agua });
+    }
+    const espero = x.fase === 'turno';
+    return { espero, e: vencer(espero ? vencer(x) : x) };
+  }
+  const dormir = (e: EstadoPartida, ...ids: string[]): EstadoPartida => ({
+    ...e,
+    jugadores: e.jugadores.map((j) => (ids.includes(j.id) ? { ...j, dormido: REGLAS.dormidoTras } : j)),
+  });
+  const duerme = (e: EstadoPartida, id: string) => proyectarTV(e, ctx).jugadores.find((j) => j.id === id)!.dormido;
+  const reloj = (r: Resultado) => (r.ok ? r.efectos.find((x) => x.t === 'agendar')?.enMs : undefined);
+  /** Deja la partida en el disparo previo a que le toque al equipo de `id`. */
+  function antesDeQueLeToque(e: EstadoPartida, id: string) {
+    const equipo = e.jugadores.find((j) => j.id === id)!.equipo;
+    let x = e;
+    while (x.turno === equipo) x = turnoSin(x, [id]).e;
+    return tirarTodos(x, blancos(x).agua);
+  }
+
+  it('tras dos turnos sin tocar nada no se lo espera, y con tocar algo vuelve', () => {
+    let e = enTurno(4);
+    const [ausente] = tripulacion(e, 0).map((j) => j.id);
+    const esperas: boolean[] = [];
+    while (esperas.length < 3) {
+      const leToca = e.turno === 0;
+      const r = turnoSin(e, [ausente!]);
+      if (leToca) esperas.push(r.espero);
+      e = r.e;
+    }
+    expect(esperas).toEqual([true, true, false]);
+    expect(duerme(e, ausente!)).toBe(true);
+
+    e = aplicar(e, { t: 'volvi', jugador: ausente! });
+    expect(duerme(e, ausente!)).toBe(false);
+    while (e.turno !== 0) e = turnoSin(e, []).e;
+    expect(turnoSin(e, [ausente!]).espero).toBe(true);
+  });
+
+  it('marcar una casilla sin confirmarla ya es estar', () => {
+    let e = enTurno(2);
+    const yo = tripulacion(e, e.turno)[0]!.id;
+    e = dormir(e, yo);
+    e = vencer(aplicar(e, { t: 'mira', jugador: yo, celda: blancos(e).agua }));
+    expect(duerme(e, yo)).toBe(false);
+  });
+
+  it('un equipo dormido entero tira solo y enseguida; si alguien vuelve, tiene su turno completo', () => {
+    const leToca = reducir(antesDeQueLeToque(dormir(enTurno(2), 'j0'), 'j0'), { t: 'vencio_fase' });
+    expect(reloj(leToca)).toBe(TIEMPOS.turnoBot);
+    if (!leToca.ok) throw new Error(leToca.motivo);
+    expect(reloj(reducir(leToca.estado, { t: 'volvi', jugador: 'j0' }))).toBe(TIEMPOS.turno);
+    const { agua } = blancos(leToca.estado);
+    expect(reloj(reducir(leToca.estado, { t: 'mira', jugador: 'j0', celda: agua }))).toBe(TIEMPOS.turno);
+  });
+
+  it('si no queda nadie despierto no hay apuro', () => {
+    const antes = antesDeQueLeToque(enTurno(2), 'j0');
+    expect(reloj(reducir(dormir(antes, 'j0', 'j1'), { t: 'vencio_fase' }))).toBe(TIEMPOS.turno);
+  });
+
+  it('la revancha arranca sin esperarlo', () => {
+    let e: EstadoPartida = { ...dormir(enTurno(2), 'j0'), fase: 'final', ganador: 0 };
+    e = aplicar(e, { t: 'revancha', jugador: 'j1', jugadores: mesa(2) });
+    expect(e.fase).toBe('armar');
+    e = aplicar(e, { t: 'zarpar', jugador: 'j1' });
+    expect(e.fase).toBe('turno');
   });
 });
 

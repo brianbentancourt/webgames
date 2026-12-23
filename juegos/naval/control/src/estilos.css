@@ -596,6 +596,20 @@ button:disabled {
   font-size: 15px;
 }
 
+/* Dejó el celu y la mesa sigue: no tapa el juego, se puede mirar sin volver. */
+.dormido {
+  border: 0;
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--oro);
+  color: #1a0d00;
+  font-size: 16px;
+}
+
+.dormido strong {
+  text-decoration: underline;
+}
+
 .rotulo-mar {
   text-align: center;
   font-weight: 800;
@@ -668,6 +682,14 @@ button:disabled {
   .marco .fila-botones .grande {
     padding: 10px 6px;
     font-size: 16px;
+  }
+
+  .dormido {
+    padding: 8px;
+  }
+
+  .dormido ~ .estado p:not(.estado-titulo) {
+    display: none;
   }
 }
 

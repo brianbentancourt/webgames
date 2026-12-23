@@ -145,7 +145,7 @@ export const MOTORES = {
     nombresBot: ['Almirante Tuerca'],
     leer: naval.leerEntrante,
     jugada: (m, jugador) => {
-      if (m.t === 'cambiar_equipo' || m.t === 'sortear' || m.t === 'zarpar') return { t: m.t, jugador } as Comando;
+      if (m.t === 'cambiar_equipo' || m.t === 'sortear' || m.t === 'zarpar' || m.t === 'volvi') return { t: m.t, jugador } as Comando;
       if (m.t === 'mira' || m.t === 'fuego') return { t: m.t, jugador, celda: m.celda } as Comando;
       return null;
     },

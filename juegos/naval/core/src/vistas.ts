@@ -4,7 +4,7 @@
  */
 
 import type { Barco, Celda, Disparo, EquipoId, EstadoPartida, Fase, JugadorId } from './estado.js';
-import { faltanVotar, otroEquipo } from './maquina.js';
+import { estaDormido, faltanVotar, otroEquipo } from './maquina.js';
 import { hundido } from './tablero.js';
 
 export interface Contexto {
@@ -20,6 +20,8 @@ export interface JugadorVista {
   listo: boolean;
   /** Ya confirmó el tiro. No dice dónde. */
   fuego: boolean;
+  /** Dejó el celu: su equipo no lo espera. */
+  dormido: boolean;
   conectado: boolean;
 }
 
@@ -83,6 +85,7 @@ export function proyectarTV(e: EstadoPartida, ctx: Contexto): VistaTV {
       equipo: j.equipo,
       listo: j.listo,
       fuego: j.fuego,
+      dormido: estaDormido(j),
       conectado: j.bot || (ctx.conectados?.has(j.id) ?? true),
     })),
     mares: [mar(e, 0), mar(e, 1)],

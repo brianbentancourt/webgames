@@ -24,7 +24,7 @@ function Tripulacion({ vista, equipo }: { vista: VistaJugador; equipo: EquipoId 
           <li key={j.id}>
             {j.bot ? '🤖 ' : ''}
             {j.id === vista.yo.id ? 'Vos' : j.nombre}
-            {((vista.fase === 'armar' && j.listo) || j.fuego) && ' ✓'}
+            {j.dormido ? ' 💤' : ((vista.fase === 'armar' && j.listo) || j.fuego) && ' ✓'}
           </li>
         ))}
     </ul>
@@ -223,6 +223,11 @@ export function JuegoControl({ vista, mandar }: Props) {
 
   return (
     <Marco ficha={ficha} derecha={marcador}>
+      {yo.dormido && (vista.fase === 'turno' || vista.fase === 'disparo') && (
+        <button type="button" className="dormido" onClick={() => mandar({ t: 'volvi' })}>
+          💤 Juegan sin esperarte · <strong>volver</strong>
+        </button>
+      )}
       {vista.fase === 'armar' ? (
         <Armar vista={vista} mandar={mandar} />
       ) : vista.fase === 'turno' ? (
