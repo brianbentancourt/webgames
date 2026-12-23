@@ -11,6 +11,26 @@
   --panel: rgba(10, 14, 28, 0.82);
 }
 
+/*
+ * La pantalla se piensa en 16:9. --v vale 1vh; en una más angosta (4:3 o
+ * vertical) se calcula con el ancho, así nada se sale por los costados.
+ */
+:root {
+  --v: 1vh;
+}
+
+@media (max-aspect-ratio: 16/10) {
+  :root {
+    --v: 0.5625vw;
+  }
+}
+
+@media (orientation: portrait) {
+  :root {
+    --v: 0.8vw;
+  }
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -28,7 +48,7 @@ body {
   background: var(--fondo);
   color: var(--tinta);
   font-family: ui-rounded, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-  font-size: 2.8vh;
+  font-size: calc(2.8 * var(--v));
 }
 
 ol,
@@ -41,11 +61,11 @@ ul {
   display: grid;
   place-content: center;
   text-align: center;
-  gap: 2vh;
+  gap: calc(2 * var(--v));
 }
 
 .aviso-titulo {
-  font-size: 7vh;
+  font-size: calc(7 * var(--v));
   font-weight: 900;
   color: var(--brasa);
 }
@@ -56,11 +76,11 @@ ul {
 
 .sala {
   height: 100%;
-  padding: 4vh 4vw;
+  padding: calc(4 * var(--v)) 4vw;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 2vh;
+  gap: calc(2 * var(--v));
   background: radial-gradient(circle at 30% 20%, #4a2a7a, var(--fondo) 70%);
 }
 
@@ -71,10 +91,10 @@ ul {
 }
 
 .sala-cabecera h1 {
-  font-size: 7vh;
+  font-size: calc(7 * var(--v));
   font-weight: 900;
   color: var(--oro);
-  text-shadow: 0 0.6vh 0 #000;
+  text-shadow: 0 calc(0.6 * var(--v)) 0 #000;
 }
 
 .sala-cabecera a {
@@ -84,25 +104,29 @@ ul {
 
 .sala-cuerpo {
   display: flex;
-  gap: 4vw;
+  gap: 3vw;
   align-items: center;
   flex: 1;
   min-height: 0;
 }
 
+/* Con ancho tope: si la dirección es larga, parte el renglón en vez de comerse la lista. */
 .sumate {
+  flex: none;
+  max-width: 24vw;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .sumate img {
-  height: 34vh;
-  border-radius: 2vh;
+  height: calc(34 * var(--v));
+  border-radius: calc(2 * var(--v));
   display: block;
-  margin: 0 auto 1vh;
+  margin: 0 auto calc(1 * var(--v));
 }
 
 .sumate-codigo {
-  font-size: 10vh;
+  font-size: calc(10 * var(--v));
   font-weight: 900;
   letter-spacing: 0.15em;
   color: var(--brasa);
@@ -111,29 +135,39 @@ ul {
 
 .sala-mesa {
   flex: 1;
+  min-width: 0;
 }
 
 .sala-jugadores {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5vh 1.5vw;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(1.2 * var(--v)) 1.5vw;
+}
+
+/* Un renglón por nombre: con dos, diez personas tapaban el título y las reglas. */
+.sala-nombre {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .sala-jugadores li {
   display: flex;
+  min-width: 0;
   align-items: center;
-  gap: 1vw;
-  padding: 1vh 1.2vw;
-  border-radius: 2vh;
+  gap: 0.8vw;
+  padding: calc(0.6 * var(--v)) 0.9vw;
+  border-radius: calc(2 * var(--v));
   background: var(--panel);
-  border-left: 1vh solid var(--color);
-  font-size: 4vh;
+  border-left: calc(1 * var(--v)) solid var(--color);
+  font-size: calc(3.6 * var(--v));
   font-weight: 800;
   animation: aparecer 0.35s ease-out;
 }
 
 .sala-emoji {
-  font-size: 5.5vh;
+  font-size: calc(4.6 * var(--v));
 }
 
 .sala-check {
@@ -145,14 +179,14 @@ ul {
   background: none;
   border: 0;
   color: var(--suave);
-  font-size: 3vh;
+  font-size: calc(3 * var(--v));
   cursor: pointer;
 }
 
 .sala-estado {
-  font-size: 4vh;
+  font-size: calc(4 * var(--v));
   font-weight: 800;
-  margin-top: 2.5vh;
+  margin-top: calc(2.5 * var(--v));
 }
 
 .sala-bots {
@@ -167,13 +201,13 @@ ul {
 .reglas li {
   flex: 1;
   background: var(--panel);
-  border-radius: 2vh;
-  padding: 1.6vh 1.4vw;
-  font-size: 3.2vh;
+  border-radius: calc(2 * var(--v));
+  padding: calc(1.6 * var(--v)) 1.4vw;
+  font-size: calc(3.2 * var(--v));
 }
 
 .reglas li span {
-  font-size: 5vh;
+  font-size: calc(5 * var(--v));
   margin-right: 0.8vw;
   vertical-align: middle;
 }
@@ -183,7 +217,7 @@ ul {
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: 50vh;
+  font-size: calc(50 * var(--v));
   font-weight: 900;
   color: var(--oro);
   background: rgba(10, 14, 28, 0.6);
@@ -196,16 +230,16 @@ ul {
 
 .juego {
   height: 100%;
-  padding: 2vh 2vw;
+  padding: calc(2 * var(--v)) 2vw;
   display: flex;
   flex-direction: column;
-  gap: 2vh;
+  gap: calc(2 * var(--v));
 }
 
 .juego-cabecera {
   display: flex;
   justify-content: space-between;
-  font-size: 4vh;
+  font-size: calc(4 * var(--v));
   color: var(--suave);
 }
 
@@ -227,8 +261,8 @@ ul {
   aspect-ratio: 1;
   max-width: 62vw;
   background: #0e0820;
-  border: 0.6vh solid rgba(255, 246, 224, 0.15);
-  border-radius: 3vh;
+  border: calc(0.6 * var(--v)) solid rgba(255, 246, 224, 0.15);
+  border-radius: calc(3 * var(--v));
 }
 
 .lienzo polyline {
@@ -245,23 +279,23 @@ ul {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1.5vh;
+  gap: calc(1.5 * var(--v));
 }
 
 .titulo {
-  font-size: 6vh;
+  font-size: calc(6 * var(--v));
   font-weight: 900;
 }
 
 .palabra {
-  font-size: 8vh;
+  font-size: calc(8 * var(--v));
   font-weight: 900;
   color: var(--brasa);
   text-transform: uppercase;
 }
 
 .segundos {
-  font-size: 9vh;
+  font-size: calc(9 * var(--v));
   font-weight: 900;
   color: var(--oro);
 }
@@ -273,7 +307,7 @@ ul {
 .fila {
   display: flex;
   flex-direction: column;
-  gap: 0.8vh;
+  gap: calc(0.8 * var(--v));
 }
 
 .fila.doble {
@@ -284,31 +318,87 @@ ul {
 .fila.doble li {
   min-width: 0;
   gap: 0.5vw;
-  padding: 0.6vh 0.5vw;
-  font-size: 2.5vh;
+  padding: calc(0.6 * var(--v)) 0.5vw;
+  font-size: calc(2.5 * var(--v));
 }
 
-.fila.doble li > span:nth-child(2) {
+.fila li > span:nth-child(2) {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* Con la mesa llena, una sola columna pero más juntos: se leen los diez. */
+.fila.apretada {
+  gap: calc(0.5 * var(--v));
+}
+
+.fila.apretada li {
+  padding-top: calc(0.25 * var(--v));
+  padding-bottom: calc(0.25 * var(--v));
+}
+
+/* Al revelar, "votó a" va al lado del nombre; si no entra, baja al renglón de abajo. */
+.fila.revelacion li > span:nth-child(2) {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.8vw;
+}
+
+.fila.revelacion small {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Intro y final: solos en la pantalla, se leen desde el sillón. */
+.intro-colado {
+  padding: 0 8vw;
+}
+
+.intro-colado p {
+  font-size: calc(5 * var(--v));
+}
+
+.intro-colado .intro-icono {
+  font-size: calc(18 * var(--v));
+  line-height: 1;
+}
+
+.intro-colado .aviso-titulo,
+.final-colado .aviso-titulo {
+  font-size: calc(11 * var(--v));
+}
+
+.final-colado {
+  gap: calc(4 * var(--v));
+  padding: 0 6vw;
+}
+
+.final-colado > p:last-child {
+  font-size: calc(4 * var(--v));
+  color: var(--suave);
+}
+
 .fila li {
   display: flex;
   align-items: center;
   gap: 1vw;
-  padding: 0.6vh 1vw;
-  border-radius: 1.5vh;
-  border-left: 1vh solid var(--color);
+  padding: calc(0.6 * var(--v)) 1vw;
+  border-radius: calc(1.5 * var(--v));
+  border-left: calc(1 * var(--v)) solid var(--color);
   background: var(--panel);
-  font-size: 3.2vh;
+  font-size: calc(3.2 * var(--v));
   font-weight: 800;
 }
 
 .fila li.activo {
-  outline: 0.5vh solid var(--oro);
+  outline: calc(0.5 * var(--v)) solid var(--oro);
 }
 
 .fila li.ausente {
@@ -317,7 +407,7 @@ ul {
 
 .fila small {
   display: block;
-  font-size: 2.2vh;
+  font-size: calc(2.2 * var(--v));
   font-weight: 400;
   color: var(--suave);
 }
@@ -328,23 +418,32 @@ ul {
 }
 
 .podio {
-  width: 50vw;
+  width: 64vw;
   margin: 0 auto;
   text-align: left;
+}
+
+.fila.podio li {
+  font-size: calc(4.6 * var(--v));
+  padding: calc(1 * var(--v)) 1.5vw;
+}
+
+.fila.podio.doble {
+  width: 84vw;
 }
 
 .opciones {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1.5vh 1vw;
+  gap: calc(1.5 * var(--v)) 1vw;
 }
 
 .opciones li {
-  padding: 2vh 1vw;
-  border-radius: 2vh;
+  padding: calc(2 * var(--v)) 1vw;
+  border-radius: calc(2 * var(--v));
   background: var(--panel);
   text-align: center;
-  font-size: 3.6vh;
+  font-size: calc(3.6 * var(--v));
   font-weight: 800;
 }
 
@@ -364,5 +463,69 @@ ul {
   from {
     opacity: 0;
     transform: scale(0.5);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Vertical (una tablet parada): lo que va al lado, va abajo           */
+/* ------------------------------------------------------------------ */
+
+@media (orientation: portrait) {
+  .sala-cabecera {
+    flex-wrap: wrap;
+  }
+
+  /* Si no entra, que sobre por abajo y no tape el título. */
+  .sala-cuerpo {
+    flex-direction: column;
+    justify-content: center;
+    justify-content: safe center;
+  }
+
+  .sumate {
+    max-width: 100%;
+  }
+
+  .sumate img {
+    height: min(34vw, 22vh);
+  }
+
+  .sala-mesa {
+    flex: none;
+    width: 100%;
+  }
+
+  .reglas {
+    flex-direction: column;
+  }
+
+  .juego-cuerpo {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .lienzo {
+    flex: none;
+    height: auto;
+    width: min(94vw, 50vh);
+    max-width: none;
+  }
+
+  .panel {
+    width: 100%;
+  }
+
+  .panel .fila {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .podio {
+    width: 90vw;
+  }
+
+  .fila.podio.doble {
+    width: 90vw;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

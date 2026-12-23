@@ -202,6 +202,13 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
 
   if (vista.fase === 'final' && vista.final) {
     const f = vista.final;
+    const salir = () => {
+      mandar({ t: 'salir' });
+      localStorage.removeItem('salvese.sesion');
+      localStorage.removeItem('salvese.sala');
+      // Un respiro para que el aviso salga antes de irse de la página.
+      setTimeout(() => location.assign('/'), 200);
+    };
     return (
       <Marco ficha={ficha} derecha={oro}>
         <div className="estado">
@@ -213,16 +220,24 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
             </p>
           ))}
         </div>
-        <button
-          type="button"
-          className="grande"
-          disabled={pidio}
-          onClick={() => {
-            setPidio(true);
-            mandar({ t: 'revancha' });
-          }}
-        >
-          {pidio ? 'arrancando…' : 'revancha'}
+        <div className="acciones">
+          <button
+            type="button"
+            className="grande"
+            disabled={pidio}
+            onClick={() => {
+              setPidio(true);
+              mandar({ t: 'revancha' });
+            }}
+          >
+            {pidio ? 'arrancando…' : 'revancha'}
+          </button>
+        </div>
+        <button type="button" className="grande secundario" onClick={() => mandar({ t: 'volver_sala' })}>
+          volver a la sala
+        </button>
+        <button type="button" className="salir" onClick={salir}>
+          salir del juego
         </button>
       </Marco>
     );

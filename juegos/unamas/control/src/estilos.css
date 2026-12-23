@@ -294,6 +294,24 @@ button:disabled {
   height: 22px;
 }
 
+/* Lo que hay que tocar queda siempre a la vista, por chica que sea la pantalla. */
+
+.acciones {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--fondo);
+  padding: 8px 0 max(4px, env(safe-area-inset-bottom));
+}
+
+.acciones .opcion-bots {
+  margin-top: 0;
+}
+
 /* Turno */
 
 .mano {
@@ -330,10 +348,15 @@ button:disabled {
 }
 
 .decidir {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
   margin-top: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  background: var(--fondo);
+  padding: 4px 0 max(4px, env(safe-area-inset-bottom));
 }
 
 .marco .decidir button {
@@ -520,12 +543,8 @@ button:disabled {
   font-size: 14px;
 }
 
-/* Con la mesa en pantalla, los botones quedan siempre a mano. */
+/* Con la mesa en pantalla, los botones se achican. */
 .sin-tele .decidir {
-  position: sticky;
-  bottom: 0;
-  background: var(--fondo);
-  padding-bottom: 8px;
   gap: 8px;
 }
 
@@ -640,6 +659,34 @@ button:disabled {
   color: var(--suave);
 }
 
+/* Con la mesa llena, de a dos: se ven todos juntos. */
+.blancos-muchos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.blancos-muchos li {
+  display: grid;
+}
+
+.blancos-muchos button {
+  min-width: 0;
+  padding: 8px 4px;
+  justify-content: center;
+}
+
+.blancos-muchos strong {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 17px;
+}
+
+.blancos-muchos small {
+  font-size: 13px;
+}
+
 .reglas-celu {
   list-style: none;
   display: flex;
@@ -696,13 +743,7 @@ button:disabled {
 }
 
 /* Qué sigue al terminar. */
-.despues {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.despues small,
+.secundario small,
 .voto small {
   display: block;
   font-size: 14px;
@@ -721,4 +762,88 @@ button:disabled {
   color: var(--suave);
   text-decoration: underline;
   padding: 10px;
+}
+
+/* El nombre largo se corta antes de empujar lo de la derecha. */
+.ficha {
+  min-width: 0;
+}
+
+.ficha-cara {
+  flex: none;
+}
+
+.ficha-nombre {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cabecera-derecha {
+  flex: none;
+}
+
+/* Celulares bajos, o con las barras del navegador: menos aire para que entre todo. */
+@media (max-height: 700px) {
+  .marco {
+    gap: 8px;
+  }
+
+  .contenido {
+    gap: 10px;
+  }
+
+  .estado {
+    padding: 2px 0;
+  }
+
+  .estado-icono {
+    font-size: 40px;
+  }
+
+  .estado-titulo {
+    font-size: 23px;
+  }
+
+  .grande {
+    padding: 14px;
+    font-size: 20px;
+  }
+
+  .estado-corto .estado-icono {
+    display: none;
+  }
+
+  .marco .decidir button {
+    padding: 12px;
+    font-size: 22px;
+  }
+
+  .segundos {
+    font-size: 30px;
+  }
+
+  .carta {
+    width: 48px;
+    height: 66px;
+  }
+
+  .carta strong {
+    font-size: 24px;
+  }
+}
+
+/* Con el celu acostado no entra nada: se pide girarlo. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 540px) and (pointer: coarse) {
+  body::after {
+    content: '📱 Girá el celu';
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-content: center;
+    background: var(--fondo);
+    font-size: 28px;
+    font-weight: 900;
+  }
 }

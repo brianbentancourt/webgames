@@ -16,6 +16,7 @@ import type { VistaTV } from '@avalancha/core';
 import { personaje } from '@avalancha/core';
 import { useConexion } from './conexion.js';
 import { JuegoTV } from './JuegoTV.js';
+import { activarSonido } from './sonido.js';
 
 interface JugadorEnSala {
   id: string;
@@ -84,7 +85,7 @@ function Sala({
         <div className="sumate">
           {qr && <img src={qr} alt="QR para entrar a la sala" />}
           <p className="sumate-url">
-            o entrá a <strong>{url.visible}</strong>
+            o entrá a <strong>{url.visible.replaceAll('/', '\u200B/')}</strong>
           </p>
           <p className="sumate-codigo">{codigo ?? '····'}</p>
         </div>
@@ -94,7 +95,7 @@ function Sala({
             {jugadores.map((j, i) => (
               <li key={j.id} style={{ '--color': personaje(i).color } as React.CSSProperties}>
                 <span className="sala-emoji">{personaje(i).emoji}</span>
-                <span>{j.nombre}</span>
+                <span className="sala-nombre">{j.nombre}</span>
                 <span className="sala-check">{j.listo ? '✓' : '…'}</span>
                 <button onClick={() => quitar(j.id)} title={`Sacar a ${j.nombre}`}>
                   ×
@@ -138,6 +139,17 @@ export function App() {
   const [cuentaRegresiva, setCuentaRegresiva] = useState<number | null>(null);
   const [vistaJuego, setVistaJuego] = useState<VistaTV | null>(null);
   const [bots, setBots] = useState(true);
+
+  // Los navegadores no dejan sonar nada hasta el primer toque o tecla.
+  useEffect(() => {
+    const activar = () => activarSonido();
+    window.addEventListener('pointerdown', activar);
+    window.addEventListener('keydown', activar);
+    return () => {
+      window.removeEventListener('pointerdown', activar);
+      window.removeEventListener('keydown', activar);
+    };
+  }, []);
 
   useEffect(() => {
     if (ultimo === null) return;

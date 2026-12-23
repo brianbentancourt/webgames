@@ -34,7 +34,8 @@ export type Comando =
   | { t: 'empezar'; semilla: string; jugadores: Participante[] }
   | { t: 'vencio_fase' }
   | { t: 'jugar'; jugador: JugadorId; ir: Pos; bomba: Pos | null }
-  | { t: 'revancha'; jugador: JugadorId; jugadores: Participante[] };
+  | { t: 'revancha'; jugador: JugadorId; jugadores: Participante[] }
+  | { t: 'se_fue'; jugador: JugadorId; jugadores: Participante[] };
 
 export type Efecto = { t: 'agendar'; enMs: number } | { t: 'publicar' };
 
@@ -84,6 +85,11 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
       if (comando.jugadores.length < 2) return rechazo('pocos_jugadores');
       return listo(partidaNueva(estado.semilla, comando.jugadores, estado.ronda + 1, estado.paso), TIEMPOS.intro);
     }
+    case 'se_fue':
+      // En el final no hay nada que recalcular: la revancha arma la mesa con los que estén.
+      return estado.fase === 'final'
+        ? { ok: true, estado, efectos: [{ t: 'publicar' }] }
+        : rechazo('fuera_de_fase');
   }
 }
 

@@ -1,0 +1,274 @@
+/*
+ * Papel recortado (.agents/rules/travesia-aesthetics.md), igual que la tele:
+ * cartulina con grano, tonos de tierra, sombras duras y bordes de tijera.
+ * Va después de estilos.css y solo cambia cómo se ve.
+ */
+
+:root {
+  --fondo: #221a14;
+  --tinta: #f2e6ca;
+  --suave: rgba(242, 230, 202, 0.72);
+  --oro: #e2ae40;
+  --brasa: #e46c33;
+  --panel: #3c2e22;
+  --papel: #e7d4ac;
+  --papel-tinta: #2c1e10;
+  --sombra: rgba(12, 6, 2, 0.55);
+
+  --tijera-a: polygon(0.6% 6%, 99% 0%, 100% 93%, 1.6% 100%);
+  --tijera-b: polygon(0% 0%, 99.4% 7%, 98.4% 100%, 1.2% 92%);
+  --redondo: polygon(50% 0%, 72% 4%, 90% 18%, 99% 39%, 98% 64%, 85% 85%, 65% 98%, 40% 100%, 18% 90%, 4% 71%, 0% 47%, 8% 24%, 26% 7%);
+
+  --grano: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  background: var(--grano);
+  opacity: 0.16;
+}
+
+.cabecera-marca,
+.portada-marca,
+.estado-titulo,
+.cuenta {
+  text-shadow: 0 3px 0 var(--sombra);
+}
+
+.portada-marca {
+  rotate: -1.5deg;
+}
+
+/* Botones: la cartulina va en ::after y su sombra dura en ::before. */
+
+.grande,
+.formulario button,
+.modal-contenido button,
+.modo,
+.premio-celu {
+  --pieza: var(--brasa);
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.grande::before,
+.grande::after,
+.formulario button::before,
+.formulario button::after,
+.modal-contenido button::before,
+.modal-contenido button::after,
+.modo::before,
+.modo::after,
+.premio-celu::before,
+.premio-celu::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--tijera-a);
+}
+
+.grande::before,
+.formulario button::before,
+.modal-contenido button::before,
+.modo::before,
+.premio-celu::before {
+  background: var(--sombra);
+  translate: 4px 5px;
+}
+
+.grande::after,
+.formulario button::after,
+.modal-contenido button::after,
+.modo::after,
+.premio-celu::after {
+  background: var(--pieza);
+}
+
+.grande:active:not(:disabled),
+.formulario button:active:not(:disabled),
+.modal-contenido button:active,
+.modo:active {
+  translate: 2px 3px;
+}
+
+.grande,
+.formulario button,
+.modal-contenido button {
+  color: #220d00;
+}
+
+.grande.secundario {
+  --pieza: var(--panel);
+  background: none;
+  color: var(--tinta);
+}
+
+.grande.secundario::after,
+.modo::after {
+  clip-path: var(--tijera-b);
+}
+
+.grande.secundario::before,
+.modo::before {
+  clip-path: var(--tijera-b);
+}
+
+.modo {
+  --pieza: var(--panel);
+  padding: 15px 6px;
+}
+
+.modo.activo {
+  --pieza: var(--oro);
+  background: none;
+  color: #2c1a00;
+}
+
+.modo-bomba.activo {
+  --pieza: var(--brasa);
+  background: none;
+}
+
+.premio-celu {
+  --pieza: var(--papel);
+  padding: 8px 16px;
+  color: var(--papel-tinta);
+  rotate: -1deg;
+}
+
+.acciones {
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+/* Entrada ----------------------------------------------------------- */
+
+.campo input {
+  border: 0;
+  border-radius: 0;
+  background: var(--papel);
+  color: var(--papel-tinta);
+  clip-path: var(--tijera-b);
+  caret-color: var(--papel-tinta);
+}
+
+.campo input::placeholder {
+  color: rgba(44, 30, 16, 0.45);
+}
+
+/* Hacia adentro: el clip-path recortaría un contorno exterior. */
+.campo input:focus {
+  outline: 3px solid #9a6510;
+  outline-offset: -8px;
+}
+
+/* Sala y cabecera --------------------------------------------------- */
+
+.ficha-cara {
+  border-radius: 0;
+  clip-path: var(--redondo);
+}
+
+.boton-ayuda {
+  border: 0;
+  border-radius: 0;
+  background: var(--papel);
+  color: var(--papel-tinta);
+  clip-path: var(--redondo);
+}
+
+.lista-jugadores {
+  filter: drop-shadow(3px 4px 0 var(--sombra));
+}
+
+.lista-jugadores li {
+  border-radius: 0;
+  background: var(--papel);
+  color: var(--papel-tinta);
+  clip-path: var(--tijera-a);
+  rotate: -0.7deg;
+}
+
+.lista-jugadores li:nth-child(even) {
+  clip-path: var(--tijera-b);
+  rotate: 0.7deg;
+}
+
+.lista-jugadores span {
+  color: #3d741f;
+}
+
+.estado {
+  animation: recorte 0.35s steps(4, end);
+}
+
+.cuenta {
+  animation: recorte 0.3s steps(3, end);
+}
+
+@keyframes recorte {
+  from {
+    opacity: 0;
+    scale: 0.85;
+    rotate: -3deg;
+  }
+}
+
+/* Mapa -------------------------------------------------------------- */
+
+.mapa {
+  border-radius: 0;
+  background: #5a3f26;
+  box-shadow: 4px 6px 0 var(--sombra);
+}
+
+.celda {
+  border-radius: 0;
+  background: #66703c;
+  clip-path: polygon(3% 4%, 98% 1%, 96% 97%, 1% 96%);
+}
+
+.celda:nth-child(even) {
+  clip-path: polygon(1% 1%, 97% 4%, 99% 96%, 4% 99%);
+}
+
+.celda-puedo {
+  background: #a7b268;
+}
+
+.mapa-apuntando .celda {
+  background: #ab9c6c;
+}
+
+.marco .celda-destino {
+  background: var(--oro);
+}
+
+.marco .celda-zona {
+  background: var(--brasa);
+}
+
+.peon,
+.moneda {
+  border-radius: 0;
+  clip-path: var(--redondo);
+}
+
+.moneda {
+  background: radial-gradient(closest-side, #e8b544 72%, #94640e 74%);
+}
+
+/* Ayuda ------------------------------------------------------------- */
+
+.modal-contenido {
+  border-radius: 0;
+  background: var(--panel);
+  clip-path: polygon(0% 0.8%, 99% 0%, 100% 99.2%, 1% 100%);
+}

@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import type { CodigoError, MensajeEntrante, VistaJugador } from '@colado/core';
 import { LIMITES, personaje } from '@colado/core';
 import { useConexion } from './conexion.js';
+import { useDespierto } from './despierto.js';
 import { Juego } from './Juego.js';
 import { Marco } from './Marco.js';
 import { Invitar } from './Invitar.js';
@@ -173,18 +174,20 @@ function SalaDeEspera({
             ))}
           </ul>
           {sinTele && <Invitar codigo={codigo} />}
-          {jugadores.length < LIMITES.jugadoresMin && (
-            <p className="faltan">
-              Hacen falta {LIMITES.jugadoresMin} personas: {LIMITES.jugadoresMin - jugadores.length === 1 ? 'falta una' : `faltan ${LIMITES.jugadoresMin - jugadores.length}`}.
-            </p>
-          )}
-          <button
-            type="button"
-            className={`grande ${listo ? 'secundario' : ''}`}
-            onClick={() => mandar({ t: 'listo', listo: !listo })}
-          >
-            {listo ? 'esperá, todavía no' : 'estoy listo'}
-          </button>
+          <div className="acciones">
+            {jugadores.length < LIMITES.jugadoresMin && (
+              <p className="faltan">
+                Hacen falta {LIMITES.jugadoresMin} personas: {LIMITES.jugadoresMin - jugadores.length === 1 ? 'falta una' : `faltan ${LIMITES.jugadoresMin - jugadores.length}`}.
+              </p>
+            )}
+            <button
+              type="button"
+              className={`grande ${listo ? 'secundario' : ''}`}
+              onClick={() => mandar({ t: 'listo', listo: !listo })}
+            >
+              {listo ? 'esperá, todavía no' : 'estoy listo'}
+            </button>
+          </div>
         </>
       )}
     </Marco>
@@ -192,6 +195,7 @@ function SalaDeEspera({
 }
 
 export function App() {
+  useDespierto();
   const [codigo, setCodigo] = useState('');
   const [nombre, setNombre] = useState('');
   const [dentro, setDentro] = useState(false);

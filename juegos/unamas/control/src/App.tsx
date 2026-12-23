@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import type { CodigoError, MensajeEntrante, VistaJugador } from '@unamas/core';
 import { LIMITES, personaje } from '@unamas/core';
 import { useConexion } from './conexion.js';
+import { useDespierto } from './despierto.js';
 import { JuegoControl } from './JuegoControl.js';
 import { Marco } from './Marco.js';
 import { Invitar } from './Invitar.js';
@@ -175,17 +176,21 @@ function SalaDeEspera({
             ))}
           </ul>
           {sinTele && <Invitar codigo={codigo} />}
-          <label className="opcion-bots">
-            <input type="checkbox" checked={bots} onChange={(e) => mandar({ t: 'bots', activos: e.target.checked })} />
-            completar con bots hasta {LIMITES.mesaConBots}
-          </label>
-          <button
-            type="button"
-            className={`grande ${listo ? 'secundario' : ''}`}
-            onClick={() => mandar({ t: 'listo', listo: !listo })}
-          >
-            {listo ? 'esperá, todavía no' : 'estoy listo'}
-          </button>
+          <div className="acciones">
+            {jugadores.length < LIMITES.mesaConBots && (
+              <label className="opcion-bots">
+                <input type="checkbox" checked={bots} onChange={(e) => mandar({ t: 'bots', activos: e.target.checked })} />
+                completar con bots hasta {LIMITES.mesaConBots}
+              </label>
+            )}
+            <button
+              type="button"
+              className={`grande ${listo ? 'secundario' : ''}`}
+              onClick={() => mandar({ t: 'listo', listo: !listo })}
+            >
+              {listo ? 'esperá, todavía no' : 'estoy listo'}
+            </button>
+          </div>
         </>
       )}
     </Marco>
@@ -193,6 +198,7 @@ function SalaDeEspera({
 }
 
 export function App() {
+  useDespierto();
   const [codigo, setCodigo] = useState('');
   const [nombre, setNombre] = useState('');
   const [dentro, setDentro] = useState(false);

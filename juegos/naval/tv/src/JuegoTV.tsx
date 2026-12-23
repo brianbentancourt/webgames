@@ -77,8 +77,13 @@ export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | nu
             <p className="lado-nombres">
               {vista.jugadores
                 .filter((j) => j.equipo === e)
-                .map((j) => `${j.bot ? '🤖 ' : ''}${j.nombre}${(vista.fase === 'armar' && j.listo) || j.fuego ? ' ✓' : ''}`)
-                .join(' · ')}
+                .map((j) => (
+                  <span key={j.id}>
+                    {j.bot && '🤖 '}
+                    {j.nombre}
+                    {((vista.fase === 'armar' && j.listo) || j.fuego) && ' ✓'}
+                  </span>
+                ))}
             </p>
             <Mar
               mar={vista.mares[e]}

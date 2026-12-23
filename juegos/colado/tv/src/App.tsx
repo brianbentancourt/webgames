@@ -8,6 +8,7 @@ import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { useConexion } from './conexion.js';
 import { JuegoTV } from './JuegoTV.js';
+import { activarSonido } from './sonido.js';
 
 interface JugadorEnSala {
   id: string;
@@ -56,7 +57,7 @@ function Sala({
     jugadores.length === 0
       ? 'Escaneen el código con el celu'
       : faltan > 0
-        ? `Faltan ${faltan} para empezar`
+        ? `${faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`} para empezar`
         : listos < jugadores.length
           ? `${listos} de ${jugadores.length} listos`
           : 'Todos listos';
@@ -73,7 +74,7 @@ function Sala({
         <div className="sumate">
           {qr && <img src={qr} alt="QR para entrar a la sala" />}
           <p>
-            o entrá a <strong>{url.visible}</strong>
+            o entrá a <strong>{url.visible.replaceAll('/', '\u200B/')}</strong>
           </p>
           <p className="sumate-codigo">{codigo ?? '····'}</p>
         </div>
@@ -83,7 +84,7 @@ function Sala({
             {jugadores.map((j, i) => (
               <li key={j.id} style={{ '--color': personaje(i).color } as React.CSSProperties}>
                 <span className="sala-emoji">{personaje(i).emoji}</span>
-                <span>{j.nombre}</span>
+                <span className="sala-nombre">{j.nombre}</span>
                 <span className="sala-check">{j.listo ? '✓' : '…'}</span>
                 <button onClick={() => quitar(j.id)} title={`Sacar a ${j.nombre}`}>
                   ×
@@ -125,6 +126,17 @@ export function App() {
   const [jugadores, setJugadores] = useState<JugadorEnSala[]>([]);
   const [cuentaRegresiva, setCuentaRegresiva] = useState<number | null>(null);
   const [vista, setVista] = useState<VistaTV | null>(null);
+
+  // Los navegadores no dejan sonar nada hasta el primer toque o tecla.
+  useEffect(() => {
+    const activar = () => activarSonido();
+    window.addEventListener('pointerdown', activar);
+    window.addEventListener('keydown', activar);
+    return () => {
+      window.removeEventListener('pointerdown', activar);
+      window.removeEventListener('keydown', activar);
+    };
+  }, []);
 
   useEffect(() => {
     if (ultimo === null) return;

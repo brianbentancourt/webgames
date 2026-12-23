@@ -41,11 +41,14 @@ function Lienzo({
   vista,
   borrador,
   dibujar,
+  tope,
 }: {
   vista: VistaJugador;
   borrador?: Punto[];
   /** Si está, se puede dibujar: recibe el trazo a medida que crece. */
   dibujar?: ((puntos: Punto[]) => void) | undefined;
+  /** Ancho máximo: es cuadrado, así que también le pone techo al alto. */
+  tope: string;
 }) {
   const trazando = useRef<Punto[] | null>(null);
   const punto = (e: PointerEvent<SVGSVGElement>): Punto => {
@@ -58,6 +61,7 @@ function Lienzo({
   return (
     <svg
       className={`lienzo ${dibujar ? 'activo' : ''}`}
+      style={{ maxWidth: tope }}
       viewBox="0 0 1000 1000"
       role="img"
       aria-label="El dibujo"
@@ -138,54 +142,66 @@ function Turno({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
   const puede = meToca && !mandado;
   return (
     <>
-      <p className="estado-titulo">{meToca ? '¡Te toca! Un solo trazo' : `Dibuja ${nombreDe(vista, vista.dibuja!)}`}</p>
-      <Segundos vista={vista} />
-      <div onPointerDownCapture={(e) => cerrado.current && e.stopPropagation()} onPointerUp={() => (cerrado.current = actual.current.length > 0)}>
-        <Lienzo vista={vista} borrador={borrador} dibujar={puede ? setBorrador : undefined} />
+      <div className="titulo-reloj">
+        <p className="estado-titulo">{meToca ? '¡Te toca! Un solo trazo' : `Dibuja ${nombreDe(vista, vista.dibuja!)}`}</p>
+        <Segundos vista={vista} />
       </div>
-      {meToca && (
-        <div className="botonera">
-          <button
-            type="button"
-            disabled={borrador.length === 0 || mandado}
-            onClick={() => {
-              setBorrador([]);
-              cerrado.current = false;
-            }}
-          >
-            borrar
-          </button>
-          <button type="button" className="elegido" disabled={borrador.length === 0 || mandado} onClick={enviar}>
-            mandar
-          </button>
-        </div>
-      )}
+      <div onPointerDownCapture={(e) => cerrado.current && e.stopPropagation()} onPointerUp={() => (cerrado.current = actual.current.length > 0)}>
+        <Lienzo
+          vista={vista}
+          borrador={borrador}
+          dibujar={puede ? setBorrador : undefined}
+          tope={`max(200px, calc(100dvh - ${meToca ? 300 : 240}px))`}
+        />
+      </div>
+      <div className="acciones">
+        <Secreto vista={vista} />
+        {meToca && (
+          <div className="botonera">
+            <button
+              type="button"
+              disabled={borrador.length === 0 || mandado}
+              onClick={() => {
+                setBorrador([]);
+                cerrado.current = false;
+              }}
+            >
+              borrar
+            </button>
+            <button type="button" className="elegido" disabled={borrador.length === 0 || mandado} onClick={enviar}>
+              mandar
+            </button>
+          </div>
+        )}
+      </div>
       <Leyenda vista={vista} />
-      <Secreto vista={vista} />
     </>
   );
 }
 
 function Votar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
+  const otros = vista.jugadores.filter((j) => j.id !== vista.yo.id);
   return (
     <>
-      <p className="estado-titulo">¿Quién es el colado?</p>
-      <Segundos vista={vista} />
-      <Lienzo vista={vista} />
-      <Leyenda vista={vista} />
-      <div className="botonera">
-        {vista.jugadores
-          .filter((j) => j.id !== vista.yo.id)
-          .map((j) => (
-            <button
-              key={j.id}
-              type="button"
-              className={vista.yo.voto === j.id ? 'elegido' : ''}
-              onClick={() => mandar({ t: 'votar', a: j.id })}
-            >
-              {personaje(j.asiento).emoji} {j.nombre}
-            </button>
-          ))}
+      <div className="titulo-reloj">
+        <p className="estado-titulo">¿Quién es el colado?</p>
+        <Segundos vista={vista} />
+      </div>
+      <Lienzo vista={vista} tope={`max(130px, calc(100dvh - ${270 + Math.ceil(otros.length / 2) * 52}px))`} />
+      {/* El borde de cada botón es el color de su trazo: hace de leyenda. */}
+      <div className="botonera votacion">
+        {otros.map((j) => (
+          <button
+            key={j.id}
+            type="button"
+            className={vista.yo.voto === j.id ? 'elegido' : ''}
+            style={{ borderLeftColor: personaje(j.asiento).color }}
+            onClick={() => mandar({ t: 'votar', a: j.id })}
+          >
+            {personaje(j.asiento).emoji} {j.nombre}
+            {j.listo && ' ✓'}
+          </button>
+        ))}
       </div>
       <Secreto vista={vista} />
     </>
@@ -195,11 +211,13 @@ function Votar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
 function Adivinar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
   return (
     <>
-      <p className="estado-titulo">
-        {vista.yo.soyColado ? 'Te agarraron. ¿Cuál era?' : `Era ${nombreDe(vista, vista.colado!)}. Ahora adivina…`}
-      </p>
-      <Segundos vista={vista} />
-      <Lienzo vista={vista} />
+      <div className="titulo-reloj">
+        <p className="estado-titulo">
+          {vista.yo.soyColado ? 'Te agarraron. ¿Cuál era?' : `Era ${nombreDe(vista, vista.colado!)}. Ahora adivina…`}
+        </p>
+        <Segundos vista={vista} />
+      </div>
+      <Lienzo vista={vista} tope={`max(170px, calc(100dvh - ${190 + Math.ceil(vista.opciones.length / 2) * 66}px))`} />
       {vista.yo.soyColado ? (
         <div className="botonera">
           {vista.opciones.map((p) => (
@@ -232,7 +250,7 @@ function Revelar({ vista }: { vista: VistaJugador }) {
           La palabra era <strong>{r.palabra}</strong>
         </p>
       </div>
-      <Lienzo vista={vista} />
+      <Lienzo vista={vista} tope="max(150px, 36dvh)" />
       <ul className="puntajes">
         {vista.jugadores.map((j) => (
           <li key={j.id} style={{ borderColor: personaje(j.asiento).color }}>
@@ -283,14 +301,16 @@ function Final({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
         <p className="faltan">Quieren otra: {f.otraVez.map((id) => nombreDe(vista, id)).join(', ')}</p>
       )}
       {f.quedan < 3 && <p className="faltan">Quedan menos de 3: volvé a la sala para sumar gente.</p>}
-      <button type="button" className="grande" disabled={yaVote} onClick={() => mandar({ t: 'revancha' })}>
-        {yaVote ? 'esperando a los demás…' : '🔁 revancha'}
-      </button>
-      {yaVote && f.sinEsperar && (
-        <button type="button" className="grande secundario" onClick={() => mandar({ t: 'revancha', forzar: true })}>
-          arrancar sin esperar
+      <div className="acciones">
+        <button type="button" className="grande" disabled={yaVote} onClick={() => mandar({ t: 'revancha' })}>
+          {yaVote ? 'esperando a los demás…' : '🔁 revancha'}
         </button>
-      )}
+        {yaVote && f.sinEsperar && (
+          <button type="button" className="grande secundario" onClick={() => mandar({ t: 'revancha', forzar: true })}>
+            arrancar sin esperar
+          </button>
+        )}
+      </div>
       <button type="button" className="grande secundario" onClick={() => mandar({ t: 'volver_sala' })}>
         volver a la sala
       </button>

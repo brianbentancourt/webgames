@@ -1,7 +1,8 @@
 /** La partida en la tele: los dos tableros, el reloj y cómo viene cada uno. */
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { REGLAS, TIEMPOS, personaje, type JugadorVista, type VistaTV } from '@avalancha/core';
+import { sonidos } from './sonido.js';
 import { Tablero } from './Tablero.js';
 
 const MOTIVOS = {
@@ -44,6 +45,28 @@ export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | nu
     document.title = codigo ? `Avalancha · ${codigo}` : 'Avalancha';
   }, [codigo]);
 
+  // Lo que pasa en los tableros suena cuando sube la cuenta, no en cada vista.
+  const golpes = jugadores.reduce((s, j) => s + j.golpes, 0);
+  const enCamino = jugadores.reduce((s, j) => s + j.enEspera, 0);
+  const mayor = Math.max(0, ...jugadores.flatMap((j) => j.celdas.map((c) => c?.nivel ?? 0)));
+  const antes = useRef({ golpes, enCamino, mayor });
+  useEffect(() => {
+    if (golpes > antes.current.golpes) sonidos.golpe();
+    else if (enCamino > antes.current.enCamino) sonidos.rocas();
+    else if (mayor > antes.current.mayor && mayor >= 5) sonidos.crece();
+    antes.current = { golpes, enCamino, mayor };
+  }, [golpes, enCamino, mayor]);
+
+  useEffect(() => {
+    if (fase === 'jugando') sonidos.largada();
+    if (fase === 'resumen') sonidos.ronda();
+    if (fase === 'final') sonidos.victoria();
+  }, [fase]);
+
+  useEffect(() => {
+    if (fase === 'jugando' && vista.quedan > 0 && vista.quedan <= 10) sonidos.tic();
+  }, [fase, vista.quedan]);
+
   return (
     <main className="juego">
       {jugadores[0] && <Lado j={jugadores[0]} />}
@@ -85,10 +108,10 @@ export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | nu
               <li key={j.id}>
                 <span>{personaje(j.asiento).emoji}</span>
                 <strong>{j.nombre}</strong>
-                <span>{j.rondas} rondas</span>
+                <span>{j.rondas === 1 ? '1 ronda' : `${j.rondas} rondas`}</span>
                 <span>{j.puntos} puntos</span>
                 <span>mejor bola {j.stats.mayor}</span>
-                <span>{j.stats.rocasTiradas} rocas tiradas</span>
+                <span>{j.stats.rocasTiradas === 1 ? '1 roca tirada' : `${j.stats.rocasTiradas} rocas tiradas`}</span>
               </li>
             ))}
           </ol>

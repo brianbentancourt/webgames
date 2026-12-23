@@ -45,6 +45,13 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
   if (final) {
     const voto = final.voto;
     const quiero = voto.otraVez.includes(miId);
+    const salir = () => {
+      mandar({ t: 'salir' });
+      localStorage.removeItem('avalancha.sesion');
+      localStorage.removeItem('avalancha.sala');
+      // Un respiro para que el aviso salga antes de irse de la página.
+      setTimeout(() => location.assign('/'), 200);
+    };
     return (
       <Marco ficha={ficha}>
         <div className="estado">
@@ -55,16 +62,21 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
             {yo.rondas} a {rival?.rondas ?? 0} · {yo.puntos} puntos
           </p>
         </div>
-        <button type="button" className="grande" disabled={quiero} onClick={() => mandar({ t: 'revancha' })}>
-          {quiero ? 'esperando al otro…' : 'revancha'}
-        </button>
-        {quiero && voto.sinEsperar && (
-          <button type="button" className="grande secundario" onClick={() => mandar({ t: 'revancha', forzar: true })}>
-            arrancar sin esperar
+        <div className="acciones">
+          <button type="button" className="grande" disabled={quiero} onClick={() => mandar({ t: 'revancha' })}>
+            {quiero ? 'esperando al otro…' : 'revancha'}
           </button>
-        )}
+          {quiero && voto.sinEsperar && (
+            <button type="button" className="grande secundario" onClick={() => mandar({ t: 'revancha', forzar: true })}>
+              arrancar sin esperar
+            </button>
+          )}
+        </div>
         <button type="button" className="grande secundario" onClick={() => mandar({ t: 'volver_sala' })}>
           volver a la sala
+        </button>
+        <button type="button" className="salir" onClick={salir}>
+          salir del juego
         </button>
       </Marco>
     );
@@ -84,7 +96,14 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
           : 'Deslizá';
 
   return (
-    <Marco ficha={ficha} derecha={<span className="mi-marcador">{yo.rondas} – {rival?.rondas ?? 0}</span>}>
+    <Marco
+      ficha={ficha}
+      derecha={
+        <span className="mi-marcador">
+          {yo.rondas} – {rival?.rondas ?? 0}
+        </span>
+      }
+    >
       <div
         className="pista"
         onPointerDown={(e) => {
@@ -104,7 +123,14 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
         onPointerUp={() => (inicio.current = null)}
         onPointerCancel={() => (inicio.current = null)}
       >
-        <p className="pista-aviso">{aviso}</p>
+        <div className="pista-arriba">
+          <p className="pista-aviso">{aviso}</p>
+          {fase === 'jugando' && (
+            <span className={`mi-reloj ${vista.quedan <= 15 ? 'urgente' : ''}`} aria-label="tiempo de la ronda">
+              ⏱ {Math.floor(vista.quedan / 60)}:{String(vista.quedan % 60).padStart(2, '0')}
+            </span>
+          )}
+        </div>
         <Tablero celdas={yo.celdas} golpes={yo.golpes} />
         <p className="pista-pie">
           meta: bola {REGLAS.meta}

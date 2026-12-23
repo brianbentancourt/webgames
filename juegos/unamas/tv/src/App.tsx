@@ -85,7 +85,7 @@ function Sala({
         <div className="sumate">
           {qr && <img src={qr} alt="QR para entrar a la sala" />}
           <p className="sumate-url">
-            o entrá a <strong>{url.visible}</strong>
+            o entrá a <strong>{url.visible.replaceAll('/', '\u200B/')}</strong>
           </p>
           <p className="sumate-codigo">{codigo ?? '····'}</p>
         </div>
@@ -95,7 +95,7 @@ function Sala({
             {jugadores.map((j, i) => (
               <li key={j.id} style={{ '--color': personaje(i).color } as React.CSSProperties}>
                 <span className="sala-emoji">{personaje(i).emoji}</span>
-                <span>{j.nombre}</span>
+                <span className="sala-nombre">{j.nombre}</span>
                 <span className="sala-check">{j.listo ? '✓' : '…'}</span>
                 <button onClick={() => quitar(j.id)} title={`Sacar a ${j.nombre}`}>
                   ×

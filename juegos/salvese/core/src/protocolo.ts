@@ -63,6 +63,10 @@ export const MensajeEntranteSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('jugar'), ir: Casilla, bomba: Casilla.nullable() }),
   /** Desde el final: otra partida con la misma mesa. */
   z.object({ t: z.literal('revancha') }),
+  /** Desde el final: todos vuelven a la sala de espera, para cambiar quiénes juegan. */
+  z.object({ t: z.literal('volver_sala') }),
+  /** Me voy del juego. A mitad de partida el servidor no lo atiende. */
+  z.object({ t: z.literal('salir') }),
   z.object({ t: z.literal('quitar_jugador'), jugador: z.string() }),
   z.object({ t: z.literal('ping') }),
 ]);

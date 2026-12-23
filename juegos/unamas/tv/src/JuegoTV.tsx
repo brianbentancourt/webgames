@@ -91,7 +91,9 @@ function Cartel({ vista, segundos, revelados }: { vista: VistaTV; segundos: numb
               ? vista.apuntando.map((p) => (p.tipo === 'hielo' ? '🧊' : '🌪️')).join(' ')
               : humanos.length === 0
                 ? 'deciden los demás'
-                : `falta ${lista(humanos.map((j) => j.nombre))}`}
+                : humanos.length > 2
+                  ? `faltan ${humanos.length}`
+                  : `falta${humanos.length > 1 ? 'n' : ''} ${lista(humanos.map((j) => j.nombre))}`}
           </p>
         </div>
       </div>
@@ -133,7 +135,8 @@ function Fila({ vista, j }: { vista: VistaTV; j: JugadorVista }) {
   const enRonda = useContado(quemado ? 0 : j.puntos);
   const primero = j.total > 0 && j.total === Math.max(...vista.jugadores.map((x) => x.total));
   const suma = cuentaDe(j.mano);
-  const conSuma = !quemado && suma.includes(' ') && vista.jugadores.length <= 5;
+  const apretada = vista.jugadores.length > 5;
+  const conSuma = !quemado && suma.includes(' ') && !apretada;
   const golpe =
     j.golpe &&
     (j.golpe.tipo === 'hielo'
@@ -156,24 +159,34 @@ function Fila({ vista, j }: { vista: VistaTV; j: JugadorVista }) {
         {j.nombre}
         {j.bot && <small> bot</small>}
         {vista.fase === 'elegir' && j.eligio && !j.bot && <em> ✓</em>}
+        {/* Abajo de las cartas no entra: se montaría sobre la fila siguiente. */}
+        {apretada && j.golpe && (
+          <small className="fila-golpe">
+            {' '}
+            {j.golpe.tipo === 'hielo' ? '🧊' : '🌪️'} {j.golpe.de === j.id ? 'propio' : `de ${nombreDe(vista, j.golpe.de)}`}
+          </small>
+        )}
       </span>
       <span className="fila-medio">
       <span className="fila-cartas">
-        {j.mano.map((c) => (
-          <Carta
-            key={c.id}
-            carta={c}
-            repetida={quemado && ultima?.tipo === 'numero' && c.tipo === 'numero' && c.n === ultima.n}
-            girando={j.golpe?.tipo === 'remolino'}
-          />
-        ))}
+        {/* Cuántas son, para que se solapen en abanico cuando no entran. */}
+        <span className="naipes" style={{ '--n': j.mano.length } as React.CSSProperties}>
+          {j.mano.map((c) => (
+            <Carta
+              key={c.id}
+              carta={c}
+              repetida={quemado && ultima?.tipo === 'numero' && c.tipo === 'numero' && c.n === ultima.n}
+              girando={j.golpe?.tipo === 'remolino'}
+            />
+          ))}
+        </span>
         {(quemado || plantado) && (
           <span key={j.situacion} className="sello">
             {quemado ? '🔥 afuera' : j.golpe?.tipo === 'hielo' ? `🧊 guarda ${j.puntos}` : `✋ guarda ${j.puntos}`}
           </span>
         )}
       </span>
-      {(conSuma || golpe) && (
+      {(conSuma || (golpe && !apretada)) && (
         <span className="fila-suma">
           {conSuma && (
             <>
@@ -181,7 +194,7 @@ function Fila({ vista, j }: { vista: VistaTV; j: JugadorVista }) {
             </>
           )}
           {conSuma && golpe && ' · '}
-          {golpe}
+          {!apretada && golpe}
         </span>
       )}
       </span>
@@ -243,7 +256,7 @@ function Final({ vista }: { vista: VistaTV }) {
         {f.voto.otraVez.length === 0
           ? '¿Otra? Elijan en el celu: revancha o volver a la sala.'
           : `Quieren otra: ${lista(f.voto.otraVez.map((id) => nombreDe(vista, id)))}${
-              f.voto.faltan.length > 0 ? ` · falta ${lista(f.voto.faltan.map((id) => nombreDe(vista, id)))}` : ''
+              f.voto.faltan.length > 0 ? ` · ${f.voto.faltan.length === 1 ? 'falta 1' : `faltan ${f.voto.faltan.length}`}` : ''
             }`}
       </p>
     </div>
@@ -291,7 +304,7 @@ export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | nu
       )}
       {vista.fase !== 'final' && vista.fase !== 'intro' && <Cartel vista={vista} segundos={segundos} revelados={revelados} />}
       <ul
-        className={`filas ${vista.jugadores.length > 5 ? 'filas-dos' : vista.jugadores.length <= 4 ? 'filas-grandes' : ''}`}
+        className={`filas ${vista.jugadores.length > 5 || matchMedia('(orientation: portrait)').matches ? 'filas-dos' : ''} ${vista.jugadores.length <= 4 ? 'filas-grandes' : ''}`}
       >
         {mesa.jugadores.map((j) => (
           <Fila key={j.id} vista={mesa} j={j} />

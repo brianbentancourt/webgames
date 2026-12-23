@@ -11,6 +11,26 @@
   --panel: rgba(10, 14, 28, 0.82);
 }
 
+/*
+ * La pantalla se piensa en 16:9. --v vale 1vh; en una más angosta (4:3 o
+ * vertical) se calcula con el ancho, así nada se sale por los costados.
+ */
+:root {
+  --v: 1vh;
+}
+
+@media (max-aspect-ratio: 16/10) {
+  :root {
+    --v: 0.5625vw;
+  }
+}
+
+@media (orientation: portrait) {
+  :root {
+    --v: 0.8vw;
+  }
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -28,7 +48,7 @@ body {
   background: var(--fondo);
   color: var(--tinta);
   font-family: ui-rounded, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-  font-size: 2.8vh;
+  font-size: calc(2.8 * var(--v));
 }
 
 ol,
@@ -41,11 +61,11 @@ ul {
   display: grid;
   place-content: center;
   text-align: center;
-  gap: 2vh;
+  gap: calc(2 * var(--v));
 }
 
 .aviso-titulo {
-  font-size: 7vh;
+  font-size: calc(7 * var(--v));
   font-weight: 900;
   color: var(--brasa);
 }
@@ -56,11 +76,11 @@ ul {
 
 .sala {
   height: 100%;
-  padding: 4vh 4vw;
+  padding: calc(4 * var(--v)) 4vw;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 2vh;
+  gap: calc(2 * var(--v));
   background: radial-gradient(circle at 30% 20%, #0f5a75, var(--fondo) 70%);
 }
 
@@ -71,10 +91,10 @@ ul {
 }
 
 .sala-cabecera h1 {
-  font-size: 7vh;
+  font-size: calc(7 * var(--v));
   font-weight: 900;
   color: var(--oro);
-  text-shadow: 0 0.6vh 0 #000;
+  text-shadow: 0 calc(0.6 * var(--v)) 0 #000;
 }
 
 .sala-cabecera a {
@@ -84,25 +104,29 @@ ul {
 
 .sala-cuerpo {
   display: flex;
-  gap: 4vw;
+  gap: 3vw;
   align-items: center;
   flex: 1;
   min-height: 0;
 }
 
+/* Con ancho tope: si la dirección es larga, parte el renglón en vez de comerse la lista. */
 .sumate {
+  flex: none;
+  max-width: 24vw;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .sumate img {
-  height: 34vh;
-  border-radius: 2vh;
+  height: calc(34 * var(--v));
+  border-radius: calc(2 * var(--v));
   display: block;
-  margin: 0 auto 1vh;
+  margin: 0 auto calc(1 * var(--v));
 }
 
 .sumate-codigo {
-  font-size: 10vh;
+  font-size: calc(10 * var(--v));
   font-weight: 900;
   letter-spacing: 0.15em;
   color: var(--brasa);
@@ -111,29 +135,46 @@ ul {
 
 .sala-mesa {
   flex: 1;
+  min-width: 0;
 }
 
 .sala-jugadores {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5vh 1.5vw;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(1.2 * var(--v)) 1.5vw;
+}
+
+/* Un renglón por nombre: con dos, diez personas tapaban el título y las reglas. */
+.sala-nombre {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sala-nombre small {
+  display: block;
+  font-size: calc(2.2 * var(--v));
+  line-height: 1;
+  color: var(--suave);
 }
 
 .sala-jugadores li {
   display: flex;
+  min-width: 0;
   align-items: center;
-  gap: 1vw;
-  padding: 1vh 1.2vw;
-  border-radius: 2vh;
+  gap: 0.8vw;
+  padding: calc(0.6 * var(--v)) 0.9vw;
+  border-radius: calc(2 * var(--v));
   background: var(--panel);
-  border-left: 1vh solid var(--color);
-  font-size: 4vh;
+  border-left: calc(1 * var(--v)) solid var(--color);
+  font-size: calc(3.6 * var(--v));
   font-weight: 800;
   animation: aparecer 0.35s ease-out;
 }
 
 .sala-emoji {
-  font-size: 5.5vh;
+  font-size: calc(4.6 * var(--v));
 }
 
 .sala-check {
@@ -145,14 +186,14 @@ ul {
   background: none;
   border: 0;
   color: var(--suave);
-  font-size: 3vh;
+  font-size: calc(3 * var(--v));
   cursor: pointer;
 }
 
 .sala-estado {
-  font-size: 4vh;
+  font-size: calc(4 * var(--v));
   font-weight: 800;
-  margin-top: 2.5vh;
+  margin-top: calc(2.5 * var(--v));
 }
 
 .sala-bots {
@@ -167,13 +208,13 @@ ul {
 .reglas li {
   flex: 1;
   background: var(--panel);
-  border-radius: 2vh;
-  padding: 1.6vh 1.4vw;
-  font-size: 3.2vh;
+  border-radius: calc(2 * var(--v));
+  padding: calc(1.6 * var(--v)) 1.4vw;
+  font-size: calc(3.2 * var(--v));
 }
 
 .reglas li span {
-  font-size: 5vh;
+  font-size: calc(5 * var(--v));
   margin-right: 0.8vw;
   vertical-align: middle;
 }
@@ -183,7 +224,7 @@ ul {
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: 50vh;
+  font-size: calc(50 * var(--v));
   font-weight: 900;
   color: var(--oro);
   background: rgba(10, 14, 28, 0.6);
@@ -197,15 +238,15 @@ ul {
 
 .juego {
   height: 100%;
-  padding: 2vh 2vw;
+  padding: calc(2 * var(--v)) 2vw;
   display: flex;
   flex-direction: column;
-  gap: 1.5vh;
+  gap: calc(1.5 * var(--v));
   background: radial-gradient(circle at 50% 0%, #0f5a75, var(--fondo) 75%);
 }
 
 .cartel {
-  height: 13vh;
+  height: calc(13 * var(--v));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -214,7 +255,7 @@ ul {
 }
 
 .cartel-titulo {
-  font-size: 5.5vh;
+  font-size: calc(5.5 * var(--v));
   font-weight: 900;
   line-height: 1.15;
 }
@@ -239,10 +280,10 @@ ul {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1vh;
-  padding: 1.2vh 1.5vw;
-  border-radius: 2vh;
-  border: 0.6vh solid transparent;
+  gap: calc(1 * var(--v));
+  padding: calc(1.2 * var(--v)) 1.5vw;
+  border-radius: calc(2 * var(--v));
+  border: calc(0.6 * var(--v)) solid transparent;
 }
 
 .lado-apuntado {
@@ -251,53 +292,64 @@ ul {
 }
 
 .lado h2 {
-  font-size: 4vh;
+  font-size: calc(4 * var(--v));
   color: var(--color);
 }
 
 .lado-nombres {
-  max-width: 52vh;
-  text-align: center;
+  max-width: calc(52 * var(--v));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.6vw;
+}
+
+.lado-nombres span {
+  white-space: nowrap;
+}
+
+.lado-nombres span:not(:last-child)::after {
+  content: ' ·';
 }
 
 .lado-aflote {
   display: flex;
   gap: 1vw;
   white-space: nowrap;
-  font-size: 2.2vh;
+  font-size: calc(2.2 * var(--v));
   color: var(--suave);
 }
 
 .mar {
   --casilla: min(6vh, 4.4vw);
   display: grid;
-  grid-template-columns: 3vh repeat(8, var(--casilla));
+  grid-template-columns: calc(3 * var(--v)) repeat(8, var(--casilla));
   grid-auto-rows: var(--casilla);
-  gap: 0.4vh;
+  gap: calc(0.4 * var(--v));
 }
 
 .mar > :nth-child(-n + 9) {
-  height: 3vh;
+  height: calc(3 * var(--v));
   align-self: end;
 }
 
 .mar {
-  grid-template-rows: 3vh;
+  grid-template-rows: calc(3 * var(--v));
 }
 
 .rotulo {
   display: grid;
   place-items: center;
   color: var(--suave);
-  font-size: 2.2vh;
+  font-size: calc(2.2 * var(--v));
 }
 
 .celda {
-  border: 0.4vh solid transparent;
-  border-radius: 0.8vh;
+  border: calc(0.4 * var(--v)) solid transparent;
+  border-radius: calc(0.8 * var(--v));
   background: #10607f;
   color: var(--tinta);
-  font-size: 3.4vh;
+  font-size: calc(3.4 * var(--v));
   font-weight: 900;
   line-height: 1;
 }
@@ -333,4 +385,57 @@ ul {
 .acciones-final {
   text-align: center;
   color: var(--suave);
+}
+
+/* ------------------------------------------------------------------ */
+/* Vertical (una tablet parada): lo que va al lado, va abajo           */
+/* ------------------------------------------------------------------ */
+
+@media (orientation: portrait) {
+  .sala-cabecera {
+    flex-wrap: wrap;
+  }
+
+  /* Si no entra, que sobre por abajo y no tape el título. */
+  .sala-cuerpo {
+    flex-direction: column;
+    justify-content: center;
+    justify-content: safe center;
+  }
+
+  .sumate {
+    max-width: 100%;
+  }
+
+  .sumate img {
+    height: min(34vw, 22vh);
+  }
+
+  .sala-mesa {
+    flex: none;
+    width: 100%;
+  }
+
+  .reglas {
+    flex-direction: column;
+  }
+
+  .mares {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-evenly;
+    gap: calc(1 * var(--v));
+  }
+
+  .lado {
+    gap: calc(0.5 * var(--v));
+    padding: calc(0.6 * var(--v)) 1.5vw;
+  }
+
+  .lado-nombres {
+    max-width: 94vw;
+  }
+
+  .mar {
+    --casilla: min(3.6vh, 9vw);
+  }
 }

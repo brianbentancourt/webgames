@@ -57,15 +57,16 @@ function Apuntar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
   const blancos = opciones
     .map((id) => vista.jugadores.find((x) => x.id === id)!)
     .sort((a, b) => Number(a.id === vista.yo.id) - Number(b.id === vista.yo.id) || b.total - a.total);
+  const muchos = blancos.length > 4;
   return (
     <>
-      <div className="estado">
+      <div className={`estado ${muchos ? 'estado-corto' : ''}`}>
         <span className="estado-icono">{tipo === 'hielo' ? '🧊' : '🌪️'}</span>
         <p className="estado-titulo">{tipo === 'hielo' ? '¿A quién congelás?' : '¿A quién le tirás el remolino?'}</p>
         <p>{tipo === 'hielo' ? 'Guarda lo que tiene y no suma más.' : 'Come 3 cartas seguidas.'}</p>
       </div>
       <Segundos vista={vista} />
-      <ul className="blancos">
+      <ul className={`blancos ${muchos ? 'blancos-muchos' : ''}`}>
         {blancos.map((j) => (
           <li key={j.id}>
             <button type="button" style={{ borderColor: personaje(j.asiento).color }} onClick={() => mandar({ t: 'apuntar', a: j.id })}>
@@ -102,31 +103,6 @@ function Cierre({ vista, total }: { vista: VistaJugador; total: number }) {
   );
 }
 
-/** Que no se apague la pantalla en medio de la partida (solo con HTTPS). */
-function useDespierto() {
-  useEffect(() => {
-    let traba: WakeLockSentinel | null = null;
-    let vivo = true;
-    const pedir = () => {
-      if (document.visibilityState !== 'visible') return;
-      navigator.wakeLock
-        ?.request('screen')
-        .then((t) => {
-          if (vivo) traba = t;
-          else void t.release();
-        })
-        .catch(() => {});
-    };
-    pedir();
-    document.addEventListener('visibilitychange', pedir);
-    return () => {
-      vivo = false;
-      document.removeEventListener('visibilitychange', pedir);
-      void traba?.release().catch(() => {});
-    };
-  }, []);
-}
-
 /** Qué sigue: otra, a la sala, o me voy. */
 function Despues({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
   const { voto } = vista.final!;
@@ -142,22 +118,25 @@ function Despues({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
     setTimeout(() => location.assign('/'), 200);
   };
 
+  // Sin un div que los agrupe: la barra de abajo se fija contra toda la pantalla.
   return (
-    <div className="despues">
+    <>
       {voto.otraVez.length > 0 && (
         <p className="voto">
           Quieren otra: {nombres(voto.otraVez)}
-          {voto.faltan.length > 0 && <small>falta {nombres(voto.faltan)}</small>}
+          {voto.faltan.length > 0 && <small>{voto.faltan.length === 1 ? 'falta 1' : `faltan ${voto.faltan.length}`}</small>}
         </p>
       )}
-      <button type="button" className="grande" disabled={yaVote} onClick={() => mandar({ t: 'revancha' })}>
-        {yaVote ? 'esperando a los demás…' : '🔁 revancha'}
-      </button>
-      {yaVote && voto.sinEsperar && (
-        <button type="button" className="grande secundario" onClick={() => mandar({ t: 'revancha', forzar: true })}>
-          arrancar sin esperar
+      <div className="acciones">
+        <button type="button" className="grande" disabled={yaVote} onClick={() => mandar({ t: 'revancha' })}>
+          {yaVote ? 'esperando a los demás…' : '🔁 revancha'}
         </button>
-      )}
+        {yaVote && voto.sinEsperar && (
+          <button type="button" className="grande secundario" onClick={() => mandar({ t: 'revancha', forzar: true })}>
+            arrancar sin esperar
+          </button>
+        )}
+      </div>
       <button type="button" className="grande secundario" onClick={() => mandar({ t: 'volver_sala' })}>
         volver a la sala
         <small>para cambiar jugadores o bots</small>
@@ -165,7 +144,7 @@ function Despues({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
       <button type="button" className="salir" onClick={salir}>
         salir del juego
       </button>
-    </div>
+    </>
   );
 }
 
@@ -235,8 +214,6 @@ function Turno({ vista, mandar, sinTele }: { vista: VistaJugador; mandar: Mandar
 }
 
 export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; mandar: Mandar; sinTele: boolean }) {
-  useDespierto();
-
   // Que el teléfono avise cuando hay que decidir algo.
   const meToca =
     vista.yo.apuntar !== null ||

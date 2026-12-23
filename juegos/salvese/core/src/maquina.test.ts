@@ -105,6 +105,16 @@ describe('oro, choques y bombas', () => {
   });
 });
 
+describe('salir', () => {
+  it('en el final no cambia nada; a mitad de partida no se puede', () => {
+    let e = aplicar(null, { t: 'empezar', semilla: 'salir', jugadores: mesa(2, true) });
+    const seFue: Comando = { t: 'se_fue', jugador: jugadorId('j0'), jugadores: mesa(2, true).slice(1) };
+    expect(reducir(e, seFue).ok).toBe(false);
+    while (e.fase !== 'final') e = vencer(e);
+    expect(aplicar(e, seFue)).toEqual(e);
+  });
+});
+
 describe('partidas enteras de bots', () => {
   it('terminan, con oro, golpes y choques', () => {
     let golpes = 0;

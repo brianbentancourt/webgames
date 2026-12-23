@@ -46,13 +46,8 @@ function titulares(vista: VistaTV, escena: Escena): string[] {
 }
 
 function Cartel({ vista, escena, segundos }: { vista: VistaTV; escena: Escena; segundos: number | null }) {
-  if (vista.fase === 'intro') {
-    return (
-      <div className="cartel">
-        <p className="cartel-titulo">¡A juntar oro! Miren su celu.</p>
-      </div>
-    );
-  }
+  // El título de la intro va en el velo de las reglas; acá solo se guarda el lugar.
+  if (vista.fase === 'intro') return <div className="cartel" />;
   if (vista.fase === 'elegir') {
     const faltan = vista.jugadores.filter((j) => !j.bot && !j.eligio);
     return (
@@ -63,7 +58,11 @@ function Cartel({ vista, escena, segundos }: { vista: VistaTV; escena: Escena; s
         <div>
           <p className="cartel-titulo">{vista.cofre ? `🎁 ¡Cae un cofre de ${vista.cofre.v}!` : '¿Adónde van?'}</p>
           <p className="cartel-texto">
-            {faltan.length === 0 ? 'ya está' : `falta ${faltan.map((j) => j.nombre).join(', ')}`}
+            {faltan.length === 0
+              ? 'ya está'
+              : faltan.length > 2
+                ? `faltan ${faltan.length}`
+                : `falta${faltan.length > 1 ? 'n' : ''} ${faltan.map((j) => j.nombre).join(' y ')}`}
           </p>
         </div>
       </div>
@@ -110,6 +109,8 @@ function Marcador({ vista, escena }: { vista: VistaTV; escena: Escena }) {
 function Intro() {
   return (
     <div className="velo">
+      <h2 className="final-titulo">¡A juntar oro!</h2>
+      <p className="intro-bajada">Miren su celu.</p>
       <ol className="reglas reglas-intro">
         <li>
           <span>🏃</span>

@@ -15,26 +15,6 @@ const EMOJI_EQUIPO = ['🔴', '🔵'] as const;
 const otro = (e: EquipoId): EquipoId => (e === 0 ? 1 : 0);
 const RESULTADO = { agua: '💧 Agua', tocado: '💥 ¡Tocado!', hundido: '🔥 ¡Hundido!' } as const;
 
-/** Que el teléfono no se apague mientras se juega. */
-function useDespierto() {
-  useEffect(() => {
-    let candado: { release(): Promise<void> } | null = null;
-    const pedir = () => {
-      if (document.visibilityState !== 'visible') return;
-      navigator.wakeLock
-        ?.request('screen')
-        .then((c) => (candado = c))
-        .catch(() => {});
-    };
-    pedir();
-    document.addEventListener('visibilitychange', pedir);
-    return () => {
-      document.removeEventListener('visibilitychange', pedir);
-      void candado?.release().catch(() => {});
-    };
-  }, []);
-}
-
 function Tripulacion({ vista, equipo }: { vista: VistaJugador; equipo: EquipoId }) {
   return (
     <ul className="tripulacion" style={{ '--color': COLOR_EQUIPO[equipo] } as React.CSSProperties}>
@@ -65,22 +45,24 @@ function Armar({ vista, mandar }: Props) {
       </div>
       <Mar mar={vista.mares[equipo]} barcos={barcos} />
       <Tripulacion vista={vista} equipo={equipo} />
-      <div className="fila-botones">
-        <button type="button" className="grande secundario" onClick={() => mandar({ t: 'sortear' })}>
-          🔀 otra flota
-        </button>
-        <button
-          type="button"
-          className="grande secundario"
-          disabled={!puedeCambiar}
-          onClick={() => mandar({ t: 'cambiar_equipo' })}
-        >
-          ⇄ cambiar equipo
+      <div className="acciones">
+        <div className="fila-botones">
+          <button type="button" className="grande secundario" onClick={() => mandar({ t: 'sortear' })}>
+            🔀 otra flota
+          </button>
+          <button
+            type="button"
+            className="grande secundario"
+            disabled={!puedeCambiar}
+            onClick={() => mandar({ t: 'cambiar_equipo' })}
+          >
+            ⇄ cambiar equipo
+          </button>
+        </div>
+        <button type="button" className="grande" disabled={yo.listo} onClick={() => mandar({ t: 'zarpar' })}>
+          {yo.listo ? 'esperando a los demás…' : '⚓ ¡a zarpar!'}
         </button>
       </div>
-      <button type="button" className="grande" disabled={yo.listo} onClick={() => mandar({ t: 'zarpar' })}>
-        {yo.listo ? 'esperando a los demás…' : '⚓ ¡a zarpar!'}
-      </button>
     </>
   );
 }
@@ -135,14 +117,16 @@ function Turno({ vista, mandar, segundos }: Props & { segundos: number | null })
             .join(' · ')}
         </p>
       )}
-      <button
-        type="button"
-        className="grande fuego"
-        disabled={!mia || mia.fuego}
-        onClick={() => mia && mandar({ t: 'fuego', celda: mia.celda })}
-      >
-        {!mia ? 'elegí una casilla' : mia.fuego ? `${nombreCelda(mia.celda)} · esperando al equipo…` : `🎯 ¡Fuego en ${nombreCelda(mia.celda)}!`}
-      </button>
+      <div className="acciones">
+        <button
+          type="button"
+          className="grande fuego"
+          disabled={!mia || mia.fuego}
+          onClick={() => mia && mandar({ t: 'fuego', celda: mia.celda })}
+        >
+          {!mia ? 'elegí una casilla' : mia.fuego ? `${nombreCelda(mia.celda)} · esperando al equipo…` : `🎯 ¡Fuego en ${nombreCelda(mia.celda)}!`}
+        </button>
+      </div>
     </>
   );
 }
@@ -172,7 +156,7 @@ function Final({ vista, mandar }: Props) {
   const { equipo, id } = vista.yo;
   const gane = vista.ganador === equipo;
   const yaVote = f.otraVez.includes(id);
-  const faltan = f.faltan.map((x) => vista.jugadores.find((j) => j.id === x)?.nombre ?? '?');
+  const faltan = f.faltan.length;
   const salir = () => {
     mandar({ t: 'salir' });
     localStorage.removeItem('naval.sesion');
@@ -185,19 +169,27 @@ function Final({ vista, mandar }: Props) {
         <span className="estado-icono">{gane ? '🏆' : '🌊'}</span>
         <p className="estado-titulo">{gane ? '¡Ganaron!' : `Ganó el equipo ${NOMBRES_EQUIPO[vista.ganador!]}`}</p>
       </div>
-      <p className="rotulo-mar">El mar de ellos</p>
-      <Mar mar={vista.mares[otro(equipo)]} barcos={vista.flotas![otro(equipo)]} chico />
-      <p className="rotulo-mar">El de ustedes</p>
-      <Mar mar={vista.mares[equipo]} barcos={vista.flotas![equipo]} chico />
-      {f.otraVez.length > 0 && faltan.length > 0 && <p className="votos">Falta {faltan.join(', ')}</p>}
-      <button type="button" className="grande" disabled={yaVote} onClick={() => mandar({ t: 'revancha' })}>
-        {yaVote ? 'esperando a los demás…' : '🔁 revancha'}
-      </button>
-      {yaVote && f.sinEsperar && (
-        <button type="button" className="grande secundario" onClick={() => mandar({ t: 'revancha', forzar: true })}>
-          arrancar sin esperar
+      <div className="mares-finales">
+        <div>
+          <p className="rotulo-mar">El mar de ellos</p>
+          <Mar mar={vista.mares[otro(equipo)]} barcos={vista.flotas![otro(equipo)]} chico />
+        </div>
+        <div>
+          <p className="rotulo-mar">El de ustedes</p>
+          <Mar mar={vista.mares[equipo]} barcos={vista.flotas![equipo]} chico />
+        </div>
+      </div>
+      {f.otraVez.length > 0 && faltan > 0 && <p className="votos">{faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`}</p>}
+      <div className="acciones">
+        <button type="button" className="grande" disabled={yaVote} onClick={() => mandar({ t: 'revancha' })}>
+          {yaVote ? 'esperando a los demás…' : '🔁 revancha'}
         </button>
-      )}
+        {yaVote && f.sinEsperar && (
+          <button type="button" className="grande secundario" onClick={() => mandar({ t: 'revancha', forzar: true })}>
+            arrancar sin esperar
+          </button>
+        )}
+      </div>
       <button type="button" className="grande secundario" onClick={() => mandar({ t: 'volver_sala' })}>
         volver a la sala
       </button>
@@ -209,7 +201,6 @@ function Final({ vista, mandar }: Props) {
 }
 
 export function JuegoControl({ vista, mandar }: Props) {
-  useDespierto();
   const segundos = useRestante(vista.restanteMs, vista.paso);
   const { equipo, id } = vista.yo;
 

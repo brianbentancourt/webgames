@@ -53,7 +53,7 @@ body::before {
 
 .pantalla {
   min-height: 100dvh;
-  max-width: 1800px;
+  max-width: max(1800px, 160vh);
   margin: 0 auto;
   padding: max(var(--overscan), 24px) max(calc(var(--overscan) * 1.2), 20px);
   display: flex;
@@ -238,9 +238,60 @@ body::before {
   color: var(--papel);
 }
 
-@media (max-width: 1000px) {
+/* Dos columnas solo si la pantalla es angosta de verdad: una tele de 960×540 lleva tres. */
+@media (max-width: 1000px) and (max-aspect-ratio: 3/2), (max-width: 800px) {
   .lista {
     --columnas: 2;
+  }
+}
+
+/* Tele o compu apaisada: la portada de cada tarjeta se queda con lo que sobra. */
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 601px) {
+  .pantalla {
+    padding-block: max(2vh, 16px);
+    gap: max(2vh, 16px);
+  }
+
+  .tarjeta-portada {
+    height: clamp(80px, calc(22vh - 78px), 17vh);
+  }
+}
+
+/* Baja y ancha (tele chica): se recorta lo accesorio para que entren las dos filas. */
+@media (max-height: 600px) and (min-width: 800px) and (orientation: landscape) {
+  .pantalla {
+    padding-block: 16px;
+    gap: 12px;
+    justify-content: flex-start;
+  }
+
+  .marca {
+    font-size: 40px;
+  }
+
+  .cabecera {
+    align-items: center;
+  }
+
+  .bajada,
+  .tarjeta-resumen {
+    display: none;
+  }
+
+  .lista {
+    --hueco: 14px;
+  }
+
+  .tarjeta-portada {
+    height: 72px;
+  }
+
+  .tarjeta-cuerpo {
+    padding-block: 8px 12px;
+  }
+
+  .boton {
+    min-height: 44px;
   }
 }
 

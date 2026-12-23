@@ -1,0 +1,291 @@
+/*
+ * Papel recortado (.agents/rules/travesia-aesthetics.md): cartulina con grano,
+ * tonos de tierra, sombras duras, bordes de tijera y movimiento a saltos.
+ * Va después de estilos.css y solo cambia cómo se ve, no dónde está cada cosa.
+ */
+
+:root {
+  --fondo: #221a14;
+  --tinta: #f2e6ca;
+  --suave: rgba(242, 230, 202, 0.72);
+  --oro: #e2ae40;
+  --brasa: #e46c33;
+  --panel: #3c2e22;
+  --papel: #e7d4ac;
+  --papel-tinta: #2c1e10;
+  --papel-suave: rgba(44, 30, 16, 0.66);
+  --sombra: rgba(12, 6, 2, 0.5);
+
+  /* Tijeretazos: ningún borde queda del todo derecho. */
+  --tijera-a: polygon(0.4% 7%, 99.2% 0%, 100% 92%, 1.4% 100%);
+  --tijera-b: polygon(0% 0%, 99.6% 6%, 98.6% 100%, 1% 93%);
+  --redondo: polygon(50% 0%, 72% 4%, 90% 18%, 99% 39%, 98% 64%, 85% 85%, 65% 98%, 40% 100%, 18% 90%, 4% 71%, 0% 47%, 8% 24%, 26% 7%);
+
+  --grano: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* El grano de la cartulina, por encima de todo. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background: var(--grano);
+  opacity: 0.16;
+}
+
+/* Fondos ------------------------------------------------------------ */
+
+.sala {
+  background:
+    linear-gradient(rgba(34, 24, 16, 0.6), rgba(34, 24, 16, 0.9)),
+    url('/fondos/amanecer-sierra.jpg') center / cover;
+}
+
+.juego {
+  background:
+    linear-gradient(rgba(34, 24, 16, 0.74), rgba(34, 24, 16, 0.88)),
+    url('/fondos/filo-noche.jpg') center / cover;
+}
+
+.juego-dorado {
+  background:
+    linear-gradient(rgba(92, 58, 4, 0.66), rgba(52, 28, 2, 0.88)),
+    url('/fondos/filo-noche.jpg') center / cover;
+}
+
+.velo {
+  background: rgba(30, 20, 12, 0.87);
+}
+
+.velo-final {
+  background:
+    linear-gradient(rgba(30, 20, 12, 0.82), rgba(30, 20, 12, 0.94)),
+    url('/fondos/fogata-cerro.jpg') center / cover;
+}
+
+.cuenta {
+  background: rgba(30, 20, 12, 0.66);
+  text-shadow: 0 calc(1.5 * var(--v)) 0 var(--sombra);
+}
+
+.sala-cabecera h1,
+.barra h1,
+.final-titulo,
+.cartel {
+  text-shadow: 0 calc(0.5 * var(--v)) 0 var(--sombra);
+}
+
+/* Papeles ----------------------------------------------------------- */
+
+/* La sombra va en el contenedor: el clip-path recortaría la del propio papel. */
+.sala-jugadores,
+.reglas,
+.marcador,
+.podio,
+.premios {
+  filter: drop-shadow(calc(0.5 * var(--v)) calc(0.8 * var(--v)) 0 var(--sombra));
+}
+
+.sala-jugadores li,
+.reglas li,
+.marcador li,
+.podio li,
+.premios li {
+  background: var(--papel);
+  color: var(--papel-tinta);
+  border-radius: 0;
+  clip-path: var(--tijera-a);
+  rotate: -0.5deg;
+}
+
+.sala-jugadores li:nth-child(even),
+.reglas li:nth-child(even),
+.marcador li:nth-child(even),
+.podio li:nth-child(even),
+.premios li:nth-child(even) {
+  clip-path: var(--tijera-b);
+  rotate: 0.5deg;
+}
+
+.marcador li {
+  rotate: -0.3deg;
+}
+
+.marcador li:nth-child(even) {
+  rotate: 0.3deg;
+}
+
+.podio li.primero {
+  background: var(--oro);
+  color: #2c1a00;
+}
+
+.sala-jugadores button,
+.marcador-nombre small,
+.premios small {
+  color: var(--papel-suave);
+}
+
+.marcador-oro {
+  color: #855106;
+}
+
+.sala-check {
+  color: #3d741f;
+}
+
+.dorado {
+  border-radius: 0;
+  clip-path: var(--tijera-a);
+  color: #2c1a00;
+}
+
+/* El recorte es mínimo para no morder el código QR. */
+.sumate img {
+  border-radius: 0;
+  padding: calc(0.6 * var(--v));
+  background: #fff6e0;
+  clip-path: polygon(0% 0.8%, 100% 0%, 99.2% 100%, 0.8% 99.2%);
+  rotate: -0.8deg;
+}
+
+.reloj {
+  border: 0;
+  border-radius: 0;
+  background: var(--papel);
+  color: var(--papel-tinta);
+  clip-path: var(--redondo);
+  text-shadow: none;
+}
+
+.reloj-urgente {
+  background: var(--brasa);
+  color: #200b00;
+}
+
+/* Tablero ----------------------------------------------------------- */
+
+.tablero {
+  border-color: #6b4a2c;
+  border-radius: 0;
+  background: #5a3f26;
+  box-shadow: calc(0.8 * var(--v)) calc(1.3 * var(--v)) 0 var(--sombra);
+  rotate: -0.3deg;
+}
+
+.casilla {
+  background: #8a9156;
+  clip-path: polygon(2% 3%, 99% 1%, 97% 98%, 1% 97%);
+}
+
+.casilla-b {
+  background: #7b834c;
+  clip-path: polygon(1% 1%, 98% 3%, 99% 97%, 3% 99%);
+}
+
+.pieza.oro,
+.ficha-pos {
+  filter: drop-shadow(calc(var(--celda) * 0.05) calc(var(--celda) * 0.08) 0 var(--sombra));
+}
+
+.oro-moneda,
+.oro-grande .oro-moneda {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: radial-gradient(closest-side, #e8b544 74%, #94640e 76%);
+  clip-path: var(--redondo);
+}
+
+.oro-grande .oro-moneda {
+  background: radial-gradient(closest-side, #f6cd62 58%, #94640e 60%, #94640e 66%, #e8b544 68%, #e8b544 80%, #94640e 82%);
+}
+
+.cofre-marca {
+  border-radius: 0;
+  clip-path: var(--tijera-a);
+}
+
+/* La ficha es un redondel de tijera: el disco va detrás, así el nombre no se recorta. */
+.ficha {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  isolation: isolate;
+}
+
+.ficha::before,
+.ficha::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--redondo);
+  background: var(--papel-tinta);
+}
+
+.ficha::after {
+  inset: calc(var(--celda) * 0.05);
+  background: var(--color);
+}
+
+.ficha-nombre {
+  border-radius: 0;
+  padding: 0 0.6vw;
+  background: var(--papel);
+  color: var(--papel-tinta);
+  clip-path: var(--tijera-a);
+}
+
+.ficha-lista {
+  border-radius: 0;
+  background: #578a2f;
+  clip-path: var(--redondo);
+}
+
+.ficha-perdida {
+  text-shadow: 0 calc(0.45 * var(--v)) 0 #150b04;
+}
+
+/* Stop-motion ------------------------------------------------------- */
+
+/* Todo se mueve a saltos, como sacado foto por foto. */
+.sala-jugadores li,
+.reglas-intro li,
+.podio li,
+.oro-moneda {
+  animation-timing-function: steps(4, end);
+}
+
+.cartel-noticias .noticia,
+.ficha-golpeada,
+.fuego span,
+.reloj-urgente,
+.cuenta {
+  animation-timing-function: steps(3, end);
+}
+
+.cofre-marca > *,
+.tablero-sacude,
+.marcador-oro {
+  animation-timing-function: steps(2, end);
+}
+
+.ficha-perdida {
+  animation-timing-function: steps(5, end);
+}
+
+.fuego {
+  animation-timing-function: steps(6, end);
+}
+
+.bomba {
+  animation-timing-function: steps(5, end), steps(2, end);
+}
+
+.ficha-pos {
+  transition-timing-function: steps(3, end);
+}

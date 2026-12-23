@@ -5,6 +5,7 @@
 
 import { personaje, type JugadorVista, type VistaTV } from '@colado/core';
 import { useEffect, useState } from 'react';
+import { sonidos } from './sonido.js';
 
 const enLista = new Intl.ListFormat('es');
 
@@ -24,8 +25,11 @@ function Segundos({ vista }: { vista: VistaTV }) {
     const id = setInterval(() => setAhora(Date.now()), 250);
     return () => clearInterval(id);
   }, []);
-  if (vence === null) return null;
-  const s = Math.max(0, Math.ceil((vence - ahora) / 1000));
+  const s = vence === null ? null : Math.max(0, Math.ceil((vence - ahora) / 1000));
+  useEffect(() => {
+    if (s !== null && s > 0 && s <= 4) sonidos.tic();
+  }, [s]);
+  if (s === null) return null;
   return <p className={`segundos ${s <= 4 ? 'urgente' : ''}`}>{s}</p>;
 }
 
@@ -48,7 +52,7 @@ function Lienzo({ vista }: { vista: VistaTV }) {
 /** La fila de jugadores, en el orden de la ronda. */
 function Fila({ vista }: { vista: VistaTV }) {
   return (
-    <ul className={`fila ${vista.orden.length > 6 ? 'doble' : ''}`}>
+    <ul className={`fila ${vista.orden.length > 7 ? 'apretada' : ''}`}>
       {vista.orden.map((id) => {
         const j = jugador(vista, id);
         const marca = vista.fase === 'votar' || vista.fase === 'ver' ? (j.listo ? '✓' : '…') : '';
@@ -119,7 +123,7 @@ function Panel({ vista }: { vista: VistaTV }) {
             {r.que === 'zafa' ? `¡Zafó ${colado}!` : r.que === 'adivina' ? `${colado} adivinó` : `¡Agarraron a ${colado}!`}
           </p>
           <p className="palabra">{r.palabra}</p>
-          <ul className={`fila ${vista.jugadores.length > 6 ? 'doble' : ''}`}>
+          <ul className={`fila revelacion ${vista.jugadores.length > 7 ? 'apretada' : ''}`}>
             {vista.jugadores.map((j) => (
               <li key={j.id} className={j.id === vista.colado ? 'activo' : ''} style={estiloDe(j)}>
                 <span>{j.id === vista.colado ? '🕵️' : personaje(j.asiento).emoji}</span>
@@ -142,9 +146,24 @@ function Panel({ vista }: { vista: VistaTV }) {
 }
 
 export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | null }) {
+  useEffect(() => {
+    if (vista.fase === 'dibujar') sonidos.turno();
+    if (vista.fase === 'votar') sonidos.votar();
+    if (vista.fase === 'adivinar') sonidos.suspenso();
+    if (vista.fase === 'revelar') sonidos.revelar();
+    if (vista.fase === 'final') sonidos.victoria();
+  }, [vista.fase, vista.ronda, vista.turno]);
+
+  useEffect(() => {
+    if (vista.trazos.length > 0) sonidos.trazo();
+  }, [vista.trazos.length]);
+
   if (vista.fase === 'intro') {
     return (
-      <main className="aviso-pantalla">
+      <main className="aviso-pantalla intro-colado">
+        <p className="intro-icono" aria-hidden>
+          🕵️
+        </p>
         <p className="aviso-titulo">Hay un colado</p>
         <p>Todos van a ver la misma palabra en el celu. Menos uno.</p>
         <p>Dibujen de a un trazo: lo justo para que les crean, sin regalar la palabra.</p>
@@ -155,7 +174,7 @@ export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | nu
   if (vista.fase === 'final' && vista.final) {
     const ganadores = vista.final.ranking.filter((p) => p.puesto === 1);
     return (
-      <main className="aviso-pantalla">
+      <main className="aviso-pantalla final-colado">
         <p className="aviso-titulo">
           {ganadores.length > 1 ? 'Empate: ' : '🏆 Ganó '}
           {enLista.format(ganadores.map((p) => nombre(vista, p.jugador)))}
