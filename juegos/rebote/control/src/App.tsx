@@ -57,6 +57,7 @@ function Entrada({
       }
     >
       <div className="portada">
+        <img className="portada-arte" src="/rebote/portada.svg" alt="" />
         <p className="portada-marca">Rebote</p>
         <p className="portada-bajada">Tanques en un laberinto y balas que vuelven.</p>
       </div>

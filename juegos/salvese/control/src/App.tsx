@@ -60,6 +60,7 @@ function Entrada({
       }
     >
       <div className="portada">
+        <img className="portada-arte" src="/salvese/portada.svg" alt="" />
         <p className="portada-marca">Sálvese quien pueda</p>
         <p className="portada-bajada">Corran por el oro. Bombardeen a sus amigos.</p>
       </div>

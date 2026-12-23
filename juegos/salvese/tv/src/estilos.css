@@ -857,3 +857,19 @@ ul {
     max-width: 44vw;
   }
 }
+
+.sala-mesa {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.sala-portada {
+  flex: 0 1 calc(42 * var(--v));
+  width: 100%;
+  min-height: 0;
+  margin-bottom: calc(2 * var(--v));
+  border-radius: calc(2 * var(--v));
+  box-shadow: 0 calc(1 * var(--v)) 0 rgba(0, 0, 0, 0.4);
+}

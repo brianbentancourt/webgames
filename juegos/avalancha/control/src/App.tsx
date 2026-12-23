@@ -60,6 +60,7 @@ function Entrada({
       }
     >
       <div className="portada">
+        <img className="portada-arte" src="/avalancha/portada.svg" alt="" />
         <p className="portada-marca">Avalancha</p>
         <p className="portada-bajada">Juntá nieve. Tirale rocas al otro.</p>
       </div>

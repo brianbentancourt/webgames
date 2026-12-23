@@ -60,6 +60,7 @@ function Entrada({
       }
     >
       <div className="portada">
+        <img className="portada-arte" src="/carpinchos/portada.svg" alt="" />
         <p className="portada-marca">Gran Premio Carpincho</p>
         <p className="portada-bajada">Cinco carpinchos, una meta y todas tus monedas.</p>
       </div>

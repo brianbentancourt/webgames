@@ -60,6 +60,7 @@ function Entrada({
       }
     >
       <div className="portada">
+        <img className="portada-arte" src="/bondi/portada.svg" alt="" />
         <p className="portada-marca">Se llenó el bondi</p>
         <p className="portada-bajada">Mandá a tu gente antes de que se llene.</p>
       </div>

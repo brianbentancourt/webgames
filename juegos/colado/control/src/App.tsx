@@ -60,6 +60,7 @@ function Entrada({
       }
     >
       <div className="portada">
+        <img className="portada-arte" src="/colado/portada.svg" alt="" />
         <p className="portada-marca">El Colado</p>
         <p className="portada-bajada">Todos saben la palabra. Menos uno.</p>
       </div>

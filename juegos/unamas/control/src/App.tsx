@@ -60,6 +60,7 @@ function Entrada({
       }
     >
       <div className="portada">
+        <img className="portada-arte" src="/unamas/portada.svg" alt="" />
         <p className="portada-marca">¡Una más!</p>
         <p className="portada-bajada">Pedí otra. Total, ¿qué puede pasar?</p>
       </div>

@@ -100,6 +100,8 @@ function Sala({
         </div>
 
         <div className="sala-mesa">
+          {/* Mientras hay poca gente sobra lugar: va el dibujo del juego. */}
+          {jugadores.length <= 4 && <img className="sala-portada" src="/naval/portada.svg" alt="" />}
           <ul className="sala-jugadores">
             {jugadores.map((j, i) => (
               <li key={j.id} style={{ '--color': i % 2 === 0 ? '#ff6b57' : '#4db5ff' } as React.CSSProperties}>

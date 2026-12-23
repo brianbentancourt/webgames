@@ -60,6 +60,7 @@ function Entrada({
       }
     >
       <div className="portada">
+        <img className="portada-arte" src="/naval/portada.svg" alt="" />
         <p className="portada-marca">Batalla Naval</p>
         <p className="portada-bajada">Dos equipos, dos flotas. Hundí la de ellos.</p>
       </div>
