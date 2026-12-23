@@ -75,6 +75,33 @@ export const JUEGOS: readonly FichaJuego[] = [
     estado: 'jugable',
     carpeta: 'colado',
   },
+  {
+    id: 'carpinchos',
+    nombre: 'Gran Premio Carpincho',
+    resumen: 'Apostá en plena carrera. Los carpinchos se trepan unos a otros y el último puede ganar.',
+    jugadores: '1 a 10',
+    minutos: 6,
+    estado: 'jugable',
+    carpeta: 'carpinchos',
+  },
+  {
+    id: 'rebote',
+    nombre: 'Rebote',
+    resumen: 'Tanques en un laberinto y balas que rebotan. El celu es el joystick; la tele, la pista.',
+    jugadores: '1 a 10',
+    minutos: 5,
+    estado: 'jugable',
+    carpeta: 'rebote',
+  },
+  {
+    id: 'bondi',
+    nombre: 'Se llenó el bondi',
+    resumen: 'Mandá a tu gente a la parada. El sexto no entra y se come las quejas de todos.',
+    jugadores: '1 a 10',
+    minutos: 6,
+    estado: 'jugable',
+    carpeta: 'bondi',
+  },
 ];
 
 /**

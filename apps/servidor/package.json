@@ -11,7 +11,10 @@
   },
   "dependencies": {
     "@avalancha/core": "workspace:*",
+    "@rebote/core": "workspace:*",
     "@salvese/core": "workspace:*",
+    "@bondi/core": "workspace:*",
+    "@carpinchos/core": "workspace:*",
     "@colado/core": "workspace:*",
     "@naval/core": "workspace:*",
     "@unamas/core": "workspace:*",

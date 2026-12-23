@@ -411,3 +411,39 @@ con Sálvese, no lo reemplaza.
 **Lo que resultó común (ver D17).** Salas, lobby y reconexión. El servidor enchufa cada juego por
 `apps/servidor/src/motores.ts` y la ruta del socket dice cuál es (`/ws` Sálvese, `/ws/unamas`), así
 el protocolo de Sálvese no cambió. Los clientes se copiaron: con dos casos todavía no se abstrae.
+
+---
+
+### D27 — Tres juegos nuevos de una vez: Gran Premio Carpincho, Rebote y Se llenó el bondi
+
+Una carrera con apuestas (`juegos/carpinchos`), un shooter de tanques (`juegos/rebote`) y uno de
+cartas (`juegos/bondi`). Las reglas están en el `docs/diseno.md` de cada uno. Qué otros juegos se
+miraron, en `docs/juegos-candidatos.md`.
+
+**Por qué estos.** En los tres juegan todos a la vez, se le puede arruinar algo a otro y los bots
+completan la mesa. Cubren tres ganas distintas: gritar, apuntar y pensar un poco.
+
+**Rebote necesita la tele.** No tiene modo «solo celulares»: la pista no entra en un celu que además
+es el joystick.
+
+**Quien deja el celu no frena la mesa.** En los juegos por turnos, tras dos o tres turnos sin tocar
+nada, nadie lo espera más: elige el juego. Con tocar algo, vuelve. Batalla Naval, que era la que más
+lo sufría, tomó la misma regla: con jugadores simulados, una partida con un ausente bajó de 20
+minutos o más a unos 7. Sálvese, ¡Una más! y El Colado siguen esperando a que venza el reloj.
+
+---
+
+### D28 — El servidor también sirve para un juego en tiempo real
+
+El motor de Rebote es el mismo tipo de función pura que los demás (D4): el reloj de fase vence 30
+veces por segundo y cada vencimiento es un pulso del mundo. Se agregaron dos cosas a los efectos, y
+los juegos que no las usan siguen igual:
+
+- `agendar` con `compas: true` cuenta desde cuándo *tenía* que vencer el reloj anterior, no desde
+  ahora. Sin eso cada pulso suma su demora y la partida va en cámara lenta. Si la máquina se cuelga
+  más de 250 ms no intenta recuperar lo perdido.
+- `publicar` con `a: 'tv'` manda el cuadro solo a la tele. Los celulares reciben algo únicamente
+  cuando les pasa algo.
+
+**Descartado.** Simular en la tele y usar el servidor de pasamanos: la partida moriría con una
+recarga de la tele, y las reglas vivirían en un cliente (D4).

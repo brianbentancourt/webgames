@@ -4,8 +4,11 @@
  */
 
 import * as avalancha from '@avalancha/core';
+import * as bondi from '@bondi/core';
+import * as carpinchos from '@carpinchos/core';
 import * as colado from '@colado/core';
 import * as naval from '@naval/core';
+import * as rebote from '@rebote/core';
 import * as salvese from '@salvese/core';
 import * as unamas from '@unamas/core';
 
@@ -18,9 +21,12 @@ export interface Participante {
 /** Los mensajes de sala, iguales en todos los juegos, más las jugadas de cada uno. */
 export type Entrante =
   | Exclude<salvese.MensajeEntrante, { t: 'jugar' }>
+  | rebote.MensajeEntrante
   | salvese.MensajeEntrante
   | unamas.MensajeEntrante
   | avalancha.MensajeEntrante
+  | bondi.MensajeEntrante
+  | carpinchos.MensajeEntrante
   | colado.MensajeEntrante
   | naval.MensajeEntrante;
 
@@ -30,7 +36,12 @@ export type Comando =
   | { t: 'revancha'; jugador: string; jugadores: Participante[] }
   | { t: string; jugador: string };
 
-export type Efecto = { t: 'agendar'; enMs: number } | { t: 'publicar' };
+/**
+ * `a: 'tv'` es para lo que pasa seguido y los celulares no muestran: no se los despierta.
+ * `compas` es para un pulso que se repite: cuenta desde que tenía que vencer el anterior
+ * y no desde ahora, así los atrasos no se acumulan.
+ */
+export type Efecto = { t: 'agendar'; enMs: number; compas?: true } | { t: 'publicar'; a?: 'tv' };
 
 /** El estado de la partida es cosa del motor: para el servidor es una caja cerrada. */
 export type Estado = unknown;
@@ -161,6 +172,64 @@ export const MOTORES = {
     },
     proyectarTV: (e, ctx) => naval.proyectarTV(e as naval.EstadoPartida, ctx),
     proyectarJugador: (e, id, ctx) => naval.proyectarJugador(e as naval.EstadoPartida, id, ctx),
+  },
+  carpinchos: {
+    ruta: '/ws/carpinchos',
+    version: carpinchos.VERSION_PROTOCOLO,
+    limites: carpinchos.LIMITES,
+    nombresBot: ['Tuerca', 'Chispa', 'Pampa'],
+    leer: carpinchos.leerEntrante,
+    jugada: (m, jugador) => {
+      if (m.t === 'favorito' || m.t === 'apostar') return { t: m.t, jugador, carpincho: m.carpincho } as Comando;
+      if (m.t === 'trampa') return { t: 'trampa', jugador, casilla: m.casilla, tipo: m.tipo } as Comando;
+      if (m.t === 'alentar') return { t: 'alentar', jugador } as Comando;
+      return null;
+    },
+    reducir: (e, c) => carpinchos.reducir(e as carpinchos.EstadoPartida | null, c as carpinchos.Comando),
+    marcador: (e) => {
+      const p = e as carpinchos.EstadoPartida;
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: j.monedas })) };
+    },
+    proyectarTV: (e, ctx) => carpinchos.proyectarTV(e as carpinchos.EstadoPartida, ctx),
+    proyectarJugador: (e, id, ctx) => carpinchos.proyectarJugador(e as carpinchos.EstadoPartida, id, ctx),
+  },
+  rebote: {
+    ruta: '/ws/rebote',
+    version: rebote.VERSION_PROTOCOLO,
+    limites: rebote.LIMITES,
+    nombresBot: ['Tuerca', 'Chispa', 'Pampa'],
+    leer: rebote.leerEntrante,
+    jugada: (m, jugador) => {
+      if (m.t === 'palanca') return { t: 'palanca', jugador, x: m.x, y: m.y } as Comando;
+      if (m.t === 'gatillo') return { t: 'gatillo', jugador, v: m.v } as Comando;
+      return null;
+    },
+    reducir: (e, c) => rebote.reducir(e as rebote.EstadoPartida | null, c as rebote.Comando),
+    marcador: (e) => {
+      const p = e as rebote.EstadoPartida;
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: j.puntos })) };
+    },
+    proyectarTV: (e, ctx) => rebote.proyectarTV(e as rebote.EstadoPartida, ctx),
+    proyectarJugador: (e, id, ctx) => rebote.proyectarJugador(e as rebote.EstadoPartida, id, ctx),
+  },
+  bondi: {
+    ruta: '/ws/bondi',
+    version: bondi.VERSION_PROTOCOLO,
+    limites: bondi.LIMITES,
+    nombresBot: ['Tuerca', 'Chispa', 'Pampa'],
+    leer: bondi.leerEntrante,
+    jugada: (m, jugador) => {
+      if (m.t === 'pasajero') return { t: 'pasajero', jugador, carta: m.carta, firme: m.firme } as Comando;
+      if (m.t === 'vaciar') return { t: 'vaciar', jugador, bondi: m.bondi } as Comando;
+      return null;
+    },
+    reducir: (e, c) => bondi.reducir(e as bondi.EstadoPartida | null, c as bondi.Comando),
+    marcador: (e) => {
+      const p = e as bondi.EstadoPartida;
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: j.quejas })) };
+    },
+    proyectarTV: (e, ctx) => bondi.proyectarTV(e as bondi.EstadoPartida, ctx),
+    proyectarJugador: (e, id, ctx) => bondi.proyectarJugador(e as bondi.EstadoPartida, id, ctx),
   },
 } satisfies Record<string, Motor>;
 

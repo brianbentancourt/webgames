@@ -1,0 +1,1279 @@
+/*
+ * Se mira desde el sillón: todo grande, todo en una pantalla, sin scroll.
+ */
+
+:root {
+  --fondo: #0e4452;
+  --tinta: #fff6e0;
+  --suave: rgba(255, 246, 224, 0.65);
+  --oro: #ffcb3d;
+  --brasa: #ff7a3c;
+  --panel: rgba(6, 38, 47, 0.86);
+}
+
+/*
+ * La pantalla se piensa en 16:9. --v vale 1vh; en una más angosta (4:3 o
+ * vertical) se calcula con el ancho, así nada se sale por los costados.
+ */
+:root {
+  --v: 1vh;
+}
+
+@media (max-aspect-ratio: 16/10) {
+  :root {
+    --v: 0.5625vw;
+  }
+}
+
+@media (orientation: portrait) {
+  :root {
+    --v: 0.8vw;
+  }
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#raiz {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: ui-rounded, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  font-size: calc(2.8 * var(--v));
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+.aviso-pantalla {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: calc(2 * var(--v));
+}
+
+.aviso-titulo {
+  font-size: calc(7 * var(--v));
+  font-weight: 900;
+  color: var(--brasa);
+}
+
+/* ------------------------------------------------------------------ */
+/* Sala                                                                */
+/* ------------------------------------------------------------------ */
+
+.sala {
+  position: relative;
+  height: 100%;
+  padding: calc(4 * var(--v)) 4vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(2 * var(--v));
+  background: linear-gradient(#0e4452, #1f6674 55%, #4d9aa3 76%, #6fae5a 76.2%, #4f8f43);
+}
+
+.sala-cabecera {
+  display: flex;
+  align-items: baseline;
+  gap: 2vw;
+}
+
+.sala-cabecera h1 {
+  font-size: calc(7 * var(--v));
+  font-weight: 900;
+  color: var(--oro);
+  text-shadow: 0 calc(0.6 * var(--v)) 0 #000;
+}
+
+.sala-cabecera a {
+  margin-left: auto;
+  color: var(--suave);
+}
+
+/* Si no entra todo, el que se parte es el lema: ni el título ni los botones. */
+.sala-cabecera h1,
+.sala-botones {
+  white-space: nowrap;
+}
+
+.sala-botones {
+  display: flex;
+  align-items: center;
+  gap: 2vw;
+  margin-left: auto;
+}
+
+/* Solo aparece mientras el navegador no deja sonar. */
+.activar-sonido {
+  padding: calc(1 * var(--v)) calc(2.4 * var(--v));
+  border: 0;
+  border-radius: 999px;
+  background: var(--brasa);
+  color: #2a0f00;
+  font: inherit;
+  font-size: calc(2.6 * var(--v));
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sala-cuerpo {
+  display: flex;
+  gap: 3vw;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Con ancho tope: si la dirección es larga, parte el renglón en vez de comerse la lista. */
+.sumate {
+  flex: none;
+  max-width: 24vw;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.sumate img {
+  height: calc(34 * var(--v));
+  border-radius: calc(2 * var(--v));
+  display: block;
+  margin: 0 auto calc(1 * var(--v));
+}
+
+.sumate-codigo {
+  font-size: calc(10 * var(--v));
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  color: var(--brasa);
+  line-height: 1;
+}
+
+.sala-cuerpo,
+.reglas {
+  position: relative;
+  z-index: 1;
+}
+
+.sala-mesa {
+  flex: 1;
+  min-width: 0;
+}
+
+.sala-jugadores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(1.2 * var(--v)) 1.5vw;
+}
+
+/* Un renglón por nombre: con dos, diez personas tapaban el título y las reglas. */
+.sala-nombre {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sala-jugadores li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.8vw;
+  padding: calc(0.6 * var(--v)) 0.9vw;
+  border-radius: calc(2 * var(--v));
+  background: var(--panel);
+  border-left: calc(1 * var(--v)) solid var(--color);
+  font-size: calc(3.6 * var(--v));
+  font-weight: 800;
+  animation: aparecer 0.35s ease-out;
+}
+
+.sala-emoji {
+  font-size: calc(4.6 * var(--v));
+}
+
+.sala-check {
+  margin-left: auto;
+  color: #7fe07a;
+}
+
+.sala-jugadores button {
+  background: none;
+  border: 0;
+  color: var(--suave);
+  font-size: calc(3 * var(--v));
+  cursor: pointer;
+}
+
+.sala-estado {
+  font-size: calc(4 * var(--v));
+  font-weight: 800;
+  margin-top: calc(2.5 * var(--v));
+}
+
+.sala-bots {
+  color: var(--suave);
+}
+
+.reglas {
+  display: flex;
+  gap: 2vw;
+}
+
+.reglas li {
+  flex: 1;
+  background: var(--panel);
+  border-radius: calc(2 * var(--v));
+  padding: calc(1.6 * var(--v)) 1.4vw;
+  font-size: calc(3.2 * var(--v));
+}
+
+.reglas li {
+  display: flex;
+  align-items: center;
+  gap: 1.2vw;
+  line-height: 1.2;
+}
+
+/* Que no quede una palabra sola en el segundo renglón. */
+.reglas li p {
+  text-wrap: balance;
+}
+
+.reglas li > span {
+  flex: none;
+  width: calc(9 * var(--v));
+  text-align: center;
+  font-size: calc(5.4 * var(--v));
+  line-height: 1.1;
+}
+
+/* El de arriba se dibuja después, pero va arriba. */
+.torre {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.torre .carpincho {
+  width: calc(8 * var(--v));
+}
+
+.torre .carpincho:first-child {
+  margin-top: calc(-3.1 * var(--v));
+}
+
+.regla-charco svg {
+  display: block;
+  width: 100%;
+}
+
+/* Los cinco, esperando en el pasto mientras llega la gente. */
+.paddock {
+  position: absolute;
+  right: 4vw;
+  bottom: calc(24 * var(--v));
+  z-index: 0;
+  display: flex;
+  gap: 1vw;
+}
+
+.paddock .carpincho {
+  width: calc(13 * var(--v));
+}
+
+.cuenta {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(50 * var(--v));
+  font-weight: 900;
+  color: var(--oro);
+  background: rgba(10, 14, 28, 0.6);
+  animation: latido 0.9s ease-out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Partida                                                             */
+/* ------------------------------------------------------------------ */
+
+.juego {
+  position: relative;
+  height: 100%;
+  padding: calc(1.6 * var(--v)) 2vw calc(2 * var(--v));
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.2 * var(--v));
+  overflow: hidden;
+  background: linear-gradient(#0e4452, #2d8090 30%, #cdeadb 54%, #6fae5a 60%, #3f7d3a);
+}
+
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(4.4 * var(--v));
+}
+
+.barra h1 {
+  font-size: calc(3.4 * var(--v));
+  color: var(--oro);
+  font-weight: 900;
+}
+
+.turno {
+  font-weight: 800;
+}
+
+.turno small {
+  color: var(--suave);
+  font-weight: 400;
+}
+
+.cartel {
+  position: relative;
+  z-index: 2;
+  height: calc(13 * var(--v));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.cartel-titulo {
+  font-size: calc(5.6 * var(--v));
+  font-weight: 900;
+  line-height: 1.08;
+  text-shadow: 0 calc(0.4 * var(--v)) 0 rgba(0, 0, 0, 0.45);
+}
+
+.cartel-texto {
+  font-size: calc(3.1 * var(--v));
+}
+
+.cartel-elegir {
+  flex-direction: row;
+  gap: 2vw;
+}
+
+/* Con ancho fijo, el reloj no se corre cuando cambia la lista de los que faltan. */
+.cartel-elegir > div {
+  min-width: 44vw;
+  text-align: left;
+}
+
+.cartel-relato {
+  flex-direction: row;
+  gap: 2vw;
+}
+
+.cartel-relato .cartel-titulo {
+  animation: aparecer 0.25s ease-out;
+}
+
+.reloj {
+  flex: none;
+  width: calc(11 * var(--v));
+  height: calc(11 * var(--v));
+  border-radius: 50%;
+  border: calc(0.8 * var(--v)) solid var(--oro);
+  background: var(--panel);
+  display: grid;
+  place-items: center;
+  font-size: calc(6 * var(--v));
+  font-weight: 900;
+}
+
+.reloj-urgente {
+  border-color: #ff6a4d;
+  color: #ff8a70;
+  animation: latido 1s infinite;
+}
+
+.dado {
+  flex: none;
+  width: calc(10.5 * var(--v));
+  height: calc(10.5 * var(--v));
+  display: grid;
+  place-items: center;
+  border-radius: calc(2 * var(--v));
+  color: #fff;
+  font-size: calc(7 * var(--v));
+  font-weight: 900;
+  text-shadow: 0 calc(0.4 * var(--v)) 0 rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 calc(-0.9 * var(--v)) 0 rgba(0, 0, 0, 0.25), 0 calc(0.8 * var(--v)) 0 rgba(0, 0, 0, 0.35);
+}
+
+.dado-rueda {
+  animation: rodar 0.42s linear infinite;
+}
+
+.dado-quieto {
+  animation: caer-dado 0.35s ease-out;
+}
+
+/* ------------------------------------------------------------------ */
+/* La pista                                                            */
+/* ------------------------------------------------------------------ */
+
+/* --col es una casilla. La 0 queda afuera, a la izquierda; la 17 es la meta. */
+.pista {
+  --col: calc(96vw / 18.3);
+  --suelo: calc(8.4 * var(--v));
+  --ancho: calc(var(--col) * 1.42);
+  --alto: calc(var(--ancho) * 0.766);
+  position: relative;
+  /* Los corredores se ordenan entre ellos, no contra los carteles de arriba. */
+  isolation: isolate;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Del cartel para abajo: sol, laguna y juncos. */
+.lomas {
+  position: absolute;
+  inset: calc(-12 * var(--v)) -2vw calc(var(--suelo) * 0.75);
+  background: url('./paisaje.svg') center bottom / cover no-repeat;
+}
+
+.casillas {
+  position: absolute;
+  left: calc(var(--col) * 0.9);
+  bottom: 0;
+  height: var(--suelo);
+  width: calc(var(--col) * 16);
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  border-radius: calc(1 * var(--v));
+  overflow: hidden;
+  box-shadow: 0 calc(0.7 * var(--v)) 0 rgba(0, 0, 0, 0.25);
+}
+
+.casillas li {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  background: #e2b677;
+  color: rgba(88, 52, 16, 0.75);
+  font-size: calc(2.6 * var(--v));
+  font-weight: 900;
+}
+
+.casillas li:nth-child(even) {
+  background: #d8a763;
+}
+
+.arco {
+  position: absolute;
+  left: calc(var(--casilla) * var(--col) - var(--col) * 0.1);
+  bottom: 0;
+  width: calc(var(--col) * 1.2);
+  height: calc(100% - 1 * var(--v));
+  max-height: calc(40 * var(--v));
+  border-left: calc(0.9 * var(--v)) solid #fff6e0;
+  background: repeating-conic-gradient(#fff6e0 0 25%, #20303a 0 50%) 0 100% / calc(3 * var(--v)) calc(3 * var(--v));
+  -webkit-mask: linear-gradient(#000, #000) 0 100% / 100% var(--suelo) no-repeat, linear-gradient(#000, #000) 0 0 / calc(0.9 * var(--v)) 100% no-repeat, linear-gradient(#000, #000) 0 0 / 100% calc(5 * var(--v)) no-repeat;
+  mask: linear-gradient(#000, #000) 0 100% / 100% var(--suelo) no-repeat, linear-gradient(#000, #000) 0 0 / calc(0.9 * var(--v)) 100% no-repeat, linear-gradient(#000, #000) 0 0 / 100% calc(5 * var(--v)) no-repeat;
+}
+
+.arco span {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(5 * var(--v));
+  display: grid;
+  place-items: center;
+  background: #d8412f;
+  color: #fff;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.corredor {
+  position: absolute;
+  left: calc((var(--casilla) + 0.4) * var(--col) - var(--ancho) * 0.5);
+  bottom: calc(var(--suelo) * 0.42 + var(--altura) * var(--alto) * 0.62);
+  width: var(--ancho);
+  transition:
+    left 0.34s ease-in-out,
+    bottom 0.34s ease-in-out;
+}
+
+/* Todavía no largó: espera afuera de la pantalla. */
+.corredor.afuera {
+  left: calc(var(--ancho) * -1.6);
+}
+
+.carpincho {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.corredor .carpincho {
+  filter: drop-shadow(0 calc(0.3 * var(--v)) 0 rgba(0, 0, 0, 0.28));
+}
+
+.salta .brinco {
+  animation: brincar 0.34s ease-in-out;
+}
+
+.salta .patas {
+  animation: patear 0.17s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+.salta .patas-lejos {
+  animation-direction: alternate-reverse;
+}
+
+.trampa {
+  position: absolute;
+  left: calc((var(--casilla) + 0.4) * var(--col) - var(--col) * 0.46);
+  bottom: calc(var(--suelo) * 0.36);
+  width: calc(var(--col) * 0.92);
+  z-index: 1;
+  text-align: center;
+  animation: plaf 0.4s ease-out;
+}
+
+.trampa svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.trampa-de {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 0 0.4vw;
+  border-radius: calc(2 * var(--v));
+  background: var(--panel);
+  font-size: calc(2.5 * var(--v));
+  font-weight: 900;
+}
+
+.trampa-barro .trampa-de {
+  color: #ffb38a;
+}
+
+.trampa-pasto .trampa-de {
+  color: #9bf0a0;
+}
+
+.trampa.pisada {
+  z-index: 20;
+  animation: pisar 0.5s ease-out 2;
+}
+
+/* ------------------------------------------------------------------ */
+/* Las apuestas                                                        */
+/* ------------------------------------------------------------------ */
+
+.tablero {
+  position: relative;
+  height: calc(20.5 * var(--v));
+  margin-top: calc(1 * var(--v));
+}
+
+/* Van por lugar en la carrera: cuando alguien pasa, la tarjeta se corre. */
+.apuesta {
+  position: absolute;
+  top: 0;
+  left: calc(var(--lugar) * 20%);
+  width: calc(20% - 0.8vw);
+  height: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas:
+    'cara nombre dado'
+    'cara paga paga'
+    'fichas fichas fichas';
+  align-items: center;
+  column-gap: 0.7vw;
+  padding: calc(0.9 * var(--v)) 0.9vw calc(0.7 * var(--v));
+  background: var(--panel);
+  border-top: calc(0.9 * var(--v)) solid var(--color);
+  border-radius: calc(1.4 * var(--v));
+  transition:
+    left 0.5s ease-in-out,
+    opacity 0.4s;
+}
+
+.apuesta-puesto {
+  position: absolute;
+  top: calc(-2.4 * var(--v));
+  left: 0.7vw;
+  padding: 0 0.6vw;
+  border-radius: calc(1 * var(--v));
+  background: var(--color);
+  color: #fff;
+  font-size: calc(2.7 * var(--v));
+  font-weight: 900;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.apuesta-cara {
+  grid-area: cara;
+  width: calc(8.4 * var(--v));
+}
+
+.apuesta-nombre {
+  grid-area: nombre;
+  font-weight: 900;
+  font-size: calc(3.1 * var(--v));
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.apuesta-dado {
+  grid-area: dado;
+  min-width: calc(4 * var(--v));
+  height: calc(4 * var(--v));
+  display: grid;
+  place-items: center;
+  border-radius: calc(0.8 * var(--v));
+  background: rgba(255, 246, 224, 0.16);
+  color: var(--suave);
+  font-size: calc(2.8 * var(--v));
+  font-weight: 900;
+}
+
+/* Al que le falta tirar todavía puede moverse solo. */
+.apuesta-dado.pendiente {
+  background: none;
+}
+
+.apuesta-paga {
+  grid-area: paga;
+  color: var(--oro);
+  font-size: calc(5.4 * var(--v));
+  font-weight: 900;
+  line-height: 1;
+  transition: opacity 0.3s;
+}
+
+.apuesta-paga small {
+  color: var(--suave);
+  font-size: calc(2.6 * var(--v));
+  font-weight: 400;
+}
+
+.apuesta-paga.cerrada {
+  opacity: 0.35;
+}
+
+.apuesta-fichas {
+  grid-area: fichas;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.4 * var(--v)) 0.3vw;
+  max-height: 100%;
+  overflow: hidden;
+  padding-top: calc(0.5 * var(--v));
+}
+
+.ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15vw;
+  padding: 0 0.45vw 0 0.2vw;
+  border-radius: calc(3 * var(--v));
+  background: var(--color);
+  color: #1d130a;
+  font-size: calc(2.6 * var(--v));
+  line-height: 1.25;
+  animation: aparecer 0.35s ease-out;
+}
+
+/* Media mesa le puso fichas al mismo: se achican antes que cortarse. */
+.fichas-muchas .ficha {
+  gap: 0;
+  padding: 0 0.3vw 0 0.1vw;
+  font-size: calc(2.05 * var(--v));
+}
+
+.fichas-montones .ficha {
+  padding: 0;
+  background: none;
+  font-size: calc(2.3 * var(--v));
+}
+
+.fichas-montones .ficha b {
+  display: none;
+}
+
+.apuesta-gana {
+  box-shadow: 0 0 0 calc(0.6 * var(--v)) var(--oro), 0 0 calc(4 * var(--v)) var(--oro);
+}
+
+.apuesta-gana .ficha {
+  animation: latido 0.7s ease-in-out 3;
+}
+
+.apuesta-pierde {
+  opacity: 0.45;
+}
+
+/* ------------------------------------------------------------------ */
+/* La tribuna                                                          */
+/* ------------------------------------------------------------------ */
+
+.tribuna {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  justify-content: center;
+  gap: 0.6vw;
+  height: calc(12.6 * var(--v));
+}
+
+.hincha {
+  position: relative;
+  max-width: 24vw;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto;
+  grid-template-areas:
+    'emoji monedas'
+    'nombre nombre'
+    'fichas fichas';
+  align-items: center;
+  padding: calc(0.3 * var(--v)) 0.7vw;
+  background: var(--panel);
+  border-bottom: calc(0.8 * var(--v)) solid var(--color);
+  border-radius: calc(1.4 * var(--v));
+}
+
+.hincha.ausente {
+  opacity: 0.5;
+}
+
+.hincha-emoji {
+  grid-area: emoji;
+  font-size: calc(5 * var(--v));
+  line-height: 1;
+}
+
+.hincha.alienta .hincha-emoji {
+  animation: alentar 0.34s ease-in-out infinite;
+}
+
+/* La banderita con el carpincho por el que hincha. */
+.hincha-favorito {
+  position: absolute;
+  top: calc(-1.8 * var(--v));
+  left: calc(0.5vw + 3.6 * var(--v));
+  width: calc(4.6 * var(--v));
+}
+
+.hincha-nombre {
+  grid-area: nombre;
+  font-size: calc(2.7 * var(--v));
+  font-weight: 800;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hincha-monedas {
+  grid-area: monedas;
+  justify-self: end;
+  color: var(--oro);
+  font-size: calc(5 * var(--v));
+  font-weight: 900;
+  line-height: 1;
+}
+
+.hincha-fichas {
+  grid-area: fichas;
+  display: flex;
+  align-items: center;
+  gap: 0.3vw;
+  height: calc(2.2 * var(--v));
+}
+
+.hincha-fichas i {
+  width: calc(1.7 * var(--v));
+  height: calc(1.7 * var(--v));
+  border-radius: 50%;
+  border: calc(0.3 * var(--v)) solid var(--oro);
+  opacity: 0.4;
+}
+
+.hincha-fichas i.llena {
+  background: var(--oro);
+  opacity: 1;
+}
+
+.hincha-fichas em {
+  margin-left: auto;
+  color: #7fe07a;
+  font-style: normal;
+  font-weight: 900;
+}
+
+/* Un grito: la cara de su carpincho sube y se va. */
+.grito {
+  position: absolute;
+  left: calc(var(--x) * 75%);
+  bottom: 60%;
+  z-index: 6;
+  width: calc(6 * var(--v));
+  pointer-events: none;
+  animation: gritar 1.3s ease-out both;
+}
+
+@keyframes gritar {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(calc(-6 * var(--v))) scale(1.15) rotate(-8deg);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(calc(-15 * var(--v))) scale(0.7) rotate(14deg);
+  }
+}
+
+.hincha-gana {
+  position: absolute;
+  right: 0.6vw;
+  top: calc(-5 * var(--v));
+  z-index: 5;
+  color: var(--oro);
+  font-size: calc(6 * var(--v));
+  font-weight: 900;
+  text-shadow: 0 calc(0.5 * var(--v)) 0 #000;
+  animation: volar 1.6s ease-in both;
+}
+
+/* ------------------------------------------------------------------ */
+/* Intro, desfile y final                                              */
+/* ------------------------------------------------------------------ */
+
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(2.2 * var(--v));
+  background: linear-gradient(rgba(8, 44, 54, 0.98), rgba(14, 68, 82, 0.96));
+}
+
+.intro-titulo {
+  font-size: calc(6 * var(--v));
+  color: var(--oro);
+}
+
+.intro-pie {
+  font-size: calc(3.2 * var(--v));
+  color: var(--suave);
+}
+
+.reglas-intro {
+  flex-direction: column;
+  gap: calc(1.4 * var(--v));
+  width: 80vw;
+}
+
+.reglas-intro li {
+  font-size: calc(4 * var(--v));
+  animation: aparecer 0.4s ease-out both;
+}
+
+.reglas-intro li:nth-child(2) {
+  animation-delay: 1.2s;
+}
+
+.reglas-intro li:nth-child(3) {
+  animation-delay: 2.4s;
+}
+
+.reglas-intro li:nth-child(4) {
+  animation-delay: 3.6s;
+}
+
+.reglas-intro li:nth-child(5) {
+  animation-delay: 4.8s;
+}
+
+.velo-desfile {
+  background: linear-gradient(#0e4452, #2d8090 45%, #cdeadb 70%, #6fae5a 70.2%, #3f7d3a);
+}
+
+.desfile {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1.4vw;
+  width: 92vw;
+}
+
+.desfile li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1 * var(--v));
+  padding: calc(4.5 * var(--v)) 1vw calc(3 * var(--v));
+  background: var(--panel);
+  border-bottom: calc(1.2 * var(--v)) solid var(--color);
+  border-radius: calc(2 * var(--v));
+  text-align: center;
+  animation: aparecer 0.4s ease-out both;
+  animation-delay: calc(var(--i) * 0.15s);
+}
+
+.desfile .carpincho {
+  width: 96%;
+  margin-bottom: calc(2 * var(--v));
+}
+
+.desfile strong {
+  font-size: calc(5.8 * var(--v));
+  line-height: 1;
+}
+
+.desfile small {
+  min-height: 2.4em;
+  color: var(--suave);
+  font-size: calc(3.1 * var(--v));
+  line-height: 1.2;
+}
+
+.desfile-pie {
+  font-size: calc(3.4 * var(--v));
+  font-weight: 800;
+  padding: calc(0.6 * var(--v)) 2vw;
+  border-radius: calc(3 * var(--v));
+  background: var(--panel);
+}
+
+.final-titulo {
+  font-size: calc(8 * var(--v));
+  color: var(--oro);
+  font-weight: 900;
+}
+
+.final-carrera {
+  display: flex;
+  gap: 2vw;
+  font-weight: 800;
+}
+
+.final-carrera span {
+  display: flex;
+  align-items: center;
+  gap: 0.5vw;
+}
+
+.final-carrera .carpincho {
+  width: calc(5 * var(--v));
+}
+
+.podio {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(5, auto);
+  gap: calc(0.8 * var(--v)) 2vw;
+}
+
+.podio li {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  min-width: 30vw;
+  padding: calc(0.6 * var(--v)) 1.2vw;
+  background: var(--panel);
+  border-radius: calc(1.5 * var(--v));
+  font-size: calc(3.6 * var(--v));
+  font-weight: 800;
+  animation: aparecer 0.4s ease-out both;
+}
+
+.podio li.primero {
+  background: var(--oro);
+  color: #3a2500;
+}
+
+.podio-nombre {
+  flex: 1;
+}
+
+.premios {
+  display: flex;
+  gap: 1.5vw;
+}
+
+.premios li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--panel);
+  border-radius: calc(1.5 * var(--v));
+  padding: calc(1.2 * var(--v)) 1.4vw;
+  max-width: 23vw;
+  text-align: center;
+}
+
+.premios small {
+  color: var(--suave);
+}
+
+.final-pie {
+  color: var(--suave);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes latido {
+  50% {
+    scale: 1.12;
+  }
+}
+
+@keyframes brincar {
+  50% {
+    transform: translateY(calc(-5 * var(--v))) rotate(-5deg);
+  }
+}
+
+@keyframes patear {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes alentar {
+  50% {
+    transform: translateY(calc(-2 * var(--v))) scale(1.15);
+  }
+}
+
+@keyframes rodar {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes caer-dado {
+  from {
+    scale: 1.7;
+  }
+  60% {
+    scale: 0.9;
+  }
+}
+
+@keyframes plaf {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-22 * var(--v))) scale(1.6);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(0) scaleY(0.6) scaleX(1.25);
+  }
+}
+
+@keyframes pisar {
+  50% {
+    transform: scaleY(1.7) scaleX(1.15);
+  }
+}
+
+@keyframes volar {
+  from {
+    opacity: 0;
+    translate: 0 calc(3 * var(--v));
+    scale: 0.6;
+  }
+  25%,
+  70% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1.1;
+  }
+  to {
+    translate: 0 calc(6 * var(--v));
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Confeti                                                             */
+/* ------------------------------------------------------------------ */
+
+.confeti {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confeti span {
+  position: absolute;
+  top: calc(-4 * var(--v));
+  width: calc(1.2 * var(--v));
+  height: calc(2.4 * var(--v));
+  animation-name: caer;
+  animation-timing-function: linear;
+  animation-iteration-count: 3;
+  animation-fill-mode: both;
+}
+
+@keyframes caer {
+  to {
+    translate: 6vw 110vh;
+    rotate: 900deg;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Mucha gente: la tribuna se aprieta                                  */
+/* ------------------------------------------------------------------ */
+
+.tribuna:has(> :nth-child(8)) .hincha-emoji,
+.tribuna:has(> :nth-child(8)) .hincha-monedas {
+  font-size: calc(4.2 * var(--v));
+}
+
+/* ------------------------------------------------------------------ */
+/* Vertical (una tablet parada): lo que va al lado, va abajo           */
+/* ------------------------------------------------------------------ */
+
+@media (orientation: portrait) {
+  .sala-cabecera {
+    flex-wrap: wrap;
+  }
+
+  /* Si no entra, que sobre por abajo y no tape el título. */
+  .sala-cuerpo {
+    flex-direction: column;
+    justify-content: center;
+    justify-content: safe center;
+  }
+
+  .sumate {
+    max-width: 100%;
+  }
+
+  .sumate img {
+    height: min(34vw, 22vh);
+  }
+
+  .sala-mesa {
+    flex: none;
+    width: 100%;
+  }
+
+  .reglas {
+    flex-direction: column;
+  }
+
+  .barra {
+    flex-wrap: wrap;
+    height: auto;
+  }
+
+  .cartel-titulo {
+    font-size: calc(4.4 * var(--v));
+  }
+
+  .cartel-elegir > div {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .paddock {
+    display: none;
+  }
+
+  .pista {
+    flex: none;
+    height: calc(44 * var(--v));
+  }
+
+  .tablero {
+    height: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(3.4 * var(--v)) 2vw;
+    margin-top: calc(2 * var(--v));
+  }
+
+  .apuesta {
+    position: relative;
+    left: 0;
+    order: var(--lugar);
+    width: auto;
+    min-height: calc(18 * var(--v));
+  }
+
+  .tribuna {
+    height: auto;
+    grid-template-columns: repeat(auto-fit, minmax(17vw, 1fr));
+    gap: calc(2.4 * var(--v)) 1.4vw;
+    margin-top: calc(2 * var(--v));
+  }
+
+  .hincha {
+    max-width: none;
+  }
+
+  .desfile {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .final-carrera {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .podio {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+  }
+
+  .podio li {
+    min-width: 70vw;
+  }
+
+  .premios {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .premios li {
+    max-width: 44vw;
+  }
+}

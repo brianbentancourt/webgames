@@ -1,0 +1,680 @@
+/* El celular: casi siempre, un joystick. */
+
+:root {
+  --fondo: #171a2b;
+  --tinta: #fff6e0;
+  --suave: rgba(255, 246, 224, 0.65);
+  --oro: #ffcb3d;
+  --brasa: #ff7a3c;
+  --panel: rgba(255, 255, 255, 0.08);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#raiz {
+  min-height: 100%;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: ui-rounded, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 18px;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+.marco {
+  min-height: 100dvh;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+}
+
+.contenido {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.cabecera-marca {
+  color: var(--oro);
+  font-weight: 900;
+}
+
+.cabecera-derecha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ficha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+}
+
+.ficha-cara {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+
+.mi-oro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: var(--oro);
+  font-weight: 900;
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.mi-oro small {
+  color: var(--suave);
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.boton-ayuda {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--suave);
+  background: none;
+  font-weight: 800;
+}
+
+.enlace-volver,
+.sala-codigo {
+  color: var(--suave);
+  text-decoration: none;
+  letter-spacing: 0.08em;
+}
+
+/* Entrada */
+
+.portada {
+  text-align: center;
+  padding: 3vh 0 1vh;
+}
+
+.portada-marca {
+  font-size: 34px;
+  font-weight: 900;
+  color: var(--oro);
+  line-height: 1.1;
+}
+
+.portada-bajada {
+  color: var(--suave);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo-etiqueta,
+.campo-ayuda {
+  color: var(--suave);
+  font-size: 14px;
+}
+
+.campo input {
+  background: var(--panel);
+  border: 2px solid transparent;
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 22px;
+  width: 100%;
+}
+
+.campo input:focus {
+  border-color: var(--oro);
+  outline: none;
+}
+
+.campo .campo-codigo {
+  text-align: center;
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: 0.3em;
+}
+
+.error {
+  color: #ff8a75;
+  font-weight: 700;
+}
+
+.formulario button,
+.grande,
+.modal-contenido button {
+  border: 0;
+  border-radius: 16px;
+  padding: 18px;
+  background: var(--brasa);
+  color: #1a0d00;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.grande.secundario {
+  background: var(--panel);
+  color: var(--tinta);
+}
+
+button:disabled {
+  opacity: 0.45;
+}
+
+/* Estados */
+
+.estado {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+}
+
+.estado-icono {
+  font-size: 56px;
+  line-height: 1.1;
+}
+
+.estado-titulo {
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.estado-etiqueta {
+  color: var(--suave);
+  font-size: 14px;
+}
+
+.premio-celu {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 6px 14px;
+  font-weight: 800;
+}
+
+.cuenta {
+  font-size: 40vw;
+  font-weight: 900;
+  color: var(--oro);
+}
+
+.lista-jugadores {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.lista-jugadores li {
+  display: flex;
+  gap: 6px;
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.lista-jugadores span {
+  margin-left: auto;
+  color: #7fe07a;
+}
+
+.opcion-bots {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: auto;
+}
+
+.opcion-bots input {
+  width: 22px;
+  height: 22px;
+}
+
+/* Lo que hay que tocar queda siempre a la vista, por chica que sea la pantalla. */
+
+.acciones {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--fondo);
+  padding: 8px 0 max(4px, env(safe-area-inset-bottom));
+}
+
+.acciones .opcion-bots {
+  margin-top: 0;
+}
+
+.mesa {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mesa li {
+  display: grid;
+  grid-template-columns: 1fr auto 2.5em;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-left: 5px solid;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+.mesa-total {
+  text-align: right;
+  color: var(--oro);
+  font-size: 20px;
+}
+
+.mesa-nombre small {
+  margin-left: 8px;
+  color: var(--suave);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* Ayuda */
+
+.modal-contenido h3 {
+  margin-top: 10px;
+  color: var(--oro);
+  font-size: 18px;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 10;
+}
+
+.modal-contenido {
+  background: #14586a;
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100dvh - 32px);
+}
+
+/* Se desliza el texto; "Entendido" queda siempre a la vista. */
+.modal-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.modal-lista-ayuda {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.posiciones {
+  list-style: none;
+}
+
+.mesa.posiciones li {
+  grid-template-columns: 2em 1fr auto;
+  font-size: 18px;
+}
+
+.premios-celu {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+
+.premios-celu small {
+  display: block;
+  font-weight: 400;
+  color: var(--suave);
+}
+
+/* Qué sigue al terminar. */
+.secundario small,
+.voto small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--suave);
+}
+
+.voto {
+  text-align: center;
+  font-weight: 800;
+}
+
+.salir {
+  border: 0;
+  background: none;
+  color: var(--suave);
+  text-decoration: underline;
+  padding: 10px;
+}
+
+/* El nombre largo se corta antes de empujar lo de la derecha. */
+.ficha {
+  min-width: 0;
+}
+
+.ficha-cara {
+  flex: none;
+}
+
+.ficha-nombre {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cabecera-derecha {
+  flex: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* El joystick                                                         */
+/* ------------------------------------------------------------------ */
+
+/* Toda la pantalla y nada que se deslice: un dedo que arrastra no puede mover la página. */
+.jugar {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.jugar-barra {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 6px max(14px, env(safe-area-inset-left));
+}
+
+.jugar-barra .ficha {
+  flex: 1 1 0;
+}
+
+.jugar-puntos {
+  flex: 1 1 0;
+  text-align: right;
+  color: var(--oro);
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.jugar-puntos small {
+  margin-left: 5px;
+  color: var(--suave);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.cartel {
+  flex: none;
+  max-width: 60vw;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 16px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.cartel.rompi {
+  background: #5fc45a;
+  color: #0c1f0b;
+}
+
+.cartel.me_rompieron,
+.cartel.solo {
+  background: #ff5a4d;
+  color: #260500;
+}
+
+.mando {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.zona {
+  position: relative;
+  touch-action: none;
+}
+
+.zona-palanca {
+  border-right: 2px dashed rgba(255, 246, 224, 0.12);
+}
+
+.zona-nombre {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  text-align: center;
+  color: var(--suave);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+/* Descansa donde cae el pulgar; al apoyarlo, salta abajo del dedo. */
+.palanca,
+.gatillo {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.palanca {
+  width: 150px;
+  height: 150px;
+  border: 3px solid rgba(255, 246, 224, 0.28);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.palanca.activa {
+  border-color: var(--color);
+}
+
+.perilla {
+  position: absolute;
+  inset: 39px;
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+}
+
+.gatillo {
+  width: min(170px, 40vw, 58vh);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: #ff5a4d;
+  box-shadow: 0 9px 0 #9c241b;
+  color: #fff6e0;
+  font-size: 27px;
+  font-weight: 900;
+}
+
+.gatillo.apretado {
+  margin-top: 6px;
+  box-shadow: 0 3px 0 #9c241b;
+  filter: brightness(1.15);
+}
+
+/* Roto: en vez de tirar, cuánto falta para volver. */
+.gatillo.espera {
+  background: #3a405c;
+  box-shadow: 0 9px 0 #23273b;
+  font-size: 70px;
+}
+
+.dormido {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background: rgba(23, 26, 43, 0.9);
+  font-size: 24px;
+  font-weight: 900;
+  /* El toque pasa al joystick, que es lo que lo despierta. */
+  pointer-events: none;
+}
+
+.dormido span {
+  font-size: 60px;
+}
+
+/* Con el celu parado los pulgares llegan más abajo, y el cartel va en su renglón. */
+@media (orientation: portrait) {
+  .jugar-barra {
+    flex-wrap: wrap;
+  }
+
+  .cartel {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: none;
+    padding: 10px 14px;
+    font-size: 19px;
+  }
+
+  .palanca,
+  .gatillo {
+    top: 68%;
+  }
+}
+
+/* Celulares bajos, o con las barras del navegador: menos aire para que entre todo. */
+@media (max-height: 700px) {
+  .marco {
+    gap: 8px;
+  }
+
+  .contenido {
+    gap: 10px;
+  }
+
+  .estado {
+    padding: 2px 0;
+  }
+
+  .estado-icono {
+    font-size: 40px;
+  }
+
+  .estado-titulo {
+    font-size: 23px;
+  }
+
+  .grande {
+    padding: 14px;
+    font-size: 20px;
+  }
+}
+
+/* Acostado: se juega así. El resto de las pantallas aprovecha el ancho. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .jugar .zona-nombre {
+    font-size: 12px;
+    bottom: 6px;
+  }
+
+  .jugar .palanca,
+  .jugar .gatillo {
+    top: 47%;
+  }
+
+  .gatillo {
+    font-size: 24px;
+  }
+
+  .marco {
+    max-width: 720px;
+  }
+
+  .acciones {
+    flex-direction: row;
+  }
+
+  .acciones .grande {
+    flex: 1;
+    padding: 10px;
+  }
+}

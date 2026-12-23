@@ -102,17 +102,19 @@ function restanteMs(sala: Sala): number | null {
   return Math.max(0, sala.venceEn - Date.now());
 }
 
-function publicarVistasPartida(sala: Sala, a: 'todos' | { jugador: string } = 'todos'): void {
+function publicarVistasPartida(sala: Sala, a: 'todos' | 'tv' | { jugador: string } = 'todos'): void {
   if (!sala.partida) return;
   const motor: Motor = MOTORES[sala.juego];
   const restante = restanteMs(sala);
 
-  if (a === 'todos') {
+  if (a === 'todos' || a === 'tv') {
     const conectados = new Set(
       [...sala.asientos.values()].filter((x) => x.socket !== null).map((x) => x.id),
     );
     enviar(sala.tv, { t: 'tv', vista: motor.proyectarTV(sala.partida, { restanteMs: restante, conectados }) });
   }
+
+  if (a === 'tv') return;
 
   for (const asiento of sala.asientos.values()) {
     if (asiento.socket === null) continue;
@@ -147,18 +149,25 @@ function anotarCambio(sala: Sala, antes: string | null, ahora: Marcador): void {
   }
 }
 
+/** Un pulso más atrasado que esto (la máquina se colgó) no se recupera: se sigue desde ahora. */
+const ATRASO_MAX_MS = 250;
+
 function aplicarEfectos(sala: Sala, efectos: Efecto[]): void {
   for (const ef of efectos) {
     if (ef.t === 'agendar') {
       if (sala.faseTimerId) clearTimeout(sala.faseTimerId);
-      sala.venceEn = Date.now() + ef.enMs;
+      const ahora = Date.now();
+      const conCompas = ef.compas && sala.vencio !== undefined && ahora - sala.vencio < ATRASO_MAX_MS;
+      const venceEn = (conCompas ? sala.vencio! : ahora) + ef.enMs;
+      sala.venceEn = venceEn;
       sala.faseTimerId = setTimeout(() => {
         delete sala.faseTimerId;
         delete sala.venceEn;
+        sala.vencio = venceEn;
         if (sala.partida) correr(sala, { t: 'vencio_fase' });
-      }, ef.enMs);
+      }, Math.max(0, venceEn - ahora));
     } else if (ef.t === 'publicar') {
-      publicarVistasPartida(sala);
+      publicarVistasPartida(sala, ef.a ?? 'todos');
     }
   }
 }

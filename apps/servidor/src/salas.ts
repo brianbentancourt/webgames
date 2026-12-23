@@ -43,6 +43,8 @@ export interface Sala {
   faseTimerId?: NodeJS.Timeout;
   /** Cuándo vence `faseTimerId`, en reloj del servidor. */
   venceEn?: number;
+  /** Cuándo tenía que vencer el reloj anterior. Con esto un pulso repetido no se atrasa. */
+  vencio?: number;
   /** Sin tele: cuánto aguanta la sala sin nadie conectado. */
   vacioTimerId?: NodeJS.Timeout;
 }

@@ -15,6 +15,12 @@ su ruta.
 | [¡Una más!](juegos/unamas/) — pedir otra carta o plantarse, sin repetir número | 1 a 10 | 7 min | jugable, falta playtest con gente |
 | [Avalancha](juegos/avalancha/) — duelo de tableros: juntar bolas de nieve y tirarle rocas al otro | 1 a 2 | 6 min | jugable, falta playtest con gente |
 | [Batalla Naval](juegos/naval/) — dos equipos, cada uno vota dónde disparar | 1 a 10 | 10 min | jugable, falta playtest con gente |
+| [El Colado](juegos/colado/) — dibujar juntos una palabra, y uno no sabe cuál es | 3 a 10 | 10 min | jugable, falta playtest con gente |
+| [Gran Premio Carpincho](juegos/carpinchos/) — apostar en plena carrera; los que corren se trepan unos a otros | 1 a 10 | 6 min | jugable, falta playtest con gente |
+| [Rebote](juegos/rebote/) — tanques y balas que rebotan; el celu es el joystick | 1 a 10 | 5 min | jugable, falta playtest con gente |
+| [Se llenó el bondi](juegos/bondi/) — cartas de números; el sexto no entra y se come las quejas | 1 a 10 | 6 min | jugable, falta playtest con gente |
+
+Qué otros se podrían sumar, y por qué: [`docs/juegos-candidatos.md`](docs/juegos-candidatos.md).
 
 ## Estructura
 
@@ -30,6 +36,7 @@ su ruta.
     /docs        diseño y specs de este juego
 /docs
   decisiones.md  por qué las cosas son como son, con lo que se descartó
+  juegos-candidatos.md  qué juegos de mesa darían para esto, en orden
   deploy.md      dónde corre esto
 /deploy
   /cloudflared   publicar el repo en un dominio propio

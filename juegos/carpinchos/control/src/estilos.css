@@ -1,0 +1,993 @@
+/* El celular: cinco botones grandes, uno por carpincho. */
+
+:root {
+  --fondo: #0e4452;
+  --tinta: #fff6e0;
+  --suave: rgba(255, 246, 224, 0.65);
+  --oro: #ffcb3d;
+  --brasa: #ff7a3c;
+  --panel: rgba(255, 255, 255, 0.08);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#raiz {
+  min-height: 100%;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: ui-rounded, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 18px;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+.marco {
+  min-height: 100dvh;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+}
+
+.contenido {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.cabecera-marca {
+  color: var(--oro);
+  font-weight: 900;
+}
+
+.cabecera-derecha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ficha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+}
+
+.ficha-cara {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+
+.mi-oro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: var(--oro);
+  font-weight: 900;
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.mi-oro small {
+  color: var(--suave);
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.boton-ayuda {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--suave);
+  background: none;
+  font-weight: 800;
+}
+
+.enlace-volver,
+.sala-codigo {
+  color: var(--suave);
+  text-decoration: none;
+  letter-spacing: 0.08em;
+}
+
+.boton-cast {
+  width: 28px;
+  height: 28px;
+  --connected-color: var(--brasa);
+  --disconnected-color: var(--tinta);
+}
+
+/* Entrada */
+
+.portada {
+  text-align: center;
+  padding: 3vh 0 1vh;
+}
+
+.portada-marca {
+  font-size: 34px;
+  font-weight: 900;
+  color: var(--oro);
+  line-height: 1.1;
+}
+
+.portada-bajada {
+  color: var(--suave);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo-etiqueta,
+.campo-ayuda {
+  color: var(--suave);
+  font-size: 14px;
+}
+
+.campo input {
+  background: var(--panel);
+  border: 2px solid transparent;
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 22px;
+  width: 100%;
+}
+
+.campo input:focus {
+  border-color: var(--oro);
+  outline: none;
+}
+
+.campo .campo-codigo {
+  text-align: center;
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: 0.3em;
+}
+
+.error {
+  color: #ff8a75;
+  font-weight: 700;
+}
+
+.formulario button,
+.grande,
+.modal-contenido button {
+  border: 0;
+  border-radius: 16px;
+  padding: 18px;
+  background: var(--brasa);
+  color: #1a0d00;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.grande.secundario {
+  background: var(--panel);
+  color: var(--tinta);
+}
+
+button:disabled {
+  opacity: 0.45;
+}
+
+.marco button.celda:disabled {
+  opacity: 1;
+}
+
+/* Estados */
+
+.estado {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+}
+
+.estado-icono {
+  font-size: 56px;
+  line-height: 1.1;
+}
+
+.estado-titulo {
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.estado-etiqueta {
+  color: var(--suave);
+  font-size: 14px;
+}
+
+.estado-bien .estado-titulo {
+  color: var(--oro);
+}
+
+.estado-mal .estado-titulo {
+  color: #ff6a52;
+}
+
+.premio-celu {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 6px 14px;
+  font-weight: 800;
+}
+
+.cuenta {
+  font-size: 40vw;
+  font-weight: 900;
+  color: var(--oro);
+}
+
+.lista-jugadores {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.lista-jugadores li {
+  display: flex;
+  gap: 6px;
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.lista-jugadores span {
+  margin-left: auto;
+  color: #7fe07a;
+}
+
+.opcion-bots {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: auto;
+}
+
+.opcion-bots input {
+  width: 22px;
+  height: 22px;
+}
+
+/* Lo que hay que tocar queda siempre a la vista, por chica que sea la pantalla. */
+
+.acciones {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--fondo);
+  padding: 8px 0 max(4px, env(safe-area-inset-bottom));
+}
+
+.acciones .opcion-bots {
+  margin-top: 0;
+}
+
+/* La carrera */
+
+.pregunta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.pregunta p {
+  color: var(--suave);
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.pregunta strong {
+  display: block;
+  color: var(--tinta);
+  font-size: 23px;
+  line-height: 1.15;
+}
+
+.opciones {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.opcion {
+  width: 100%;
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 10px;
+  border: 0;
+  border-left: 10px solid var(--color);
+  border-radius: 14px;
+  background: var(--panel);
+  text-align: left;
+  transition: opacity 0.2s;
+}
+
+.opcion-puesto {
+  flex: none;
+  width: 26px;
+  font-weight: 900;
+  color: var(--suave);
+}
+
+.opcion-cara {
+  flex: none;
+  width: 50px;
+}
+
+.carpincho {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.opcion-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.opcion-texto strong {
+  display: block;
+  font-size: 19px;
+  line-height: 1.15;
+}
+
+.opcion-texto small {
+  display: block;
+  color: var(--suave);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.opcion-paga {
+  flex: none;
+  min-width: 40px;
+  text-align: right;
+  color: var(--oro);
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.opcion-paga small {
+  display: block;
+  color: var(--suave);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.opcion-tilde {
+  font-size: 28px;
+  color: #7fe07a;
+}
+
+/* Mis fichas ya puestas, con lo que van a cobrar. */
+.mi-ficha {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 3px dashed #8a5a00;
+  background: var(--oro);
+  color: #3a2500;
+  font-style: normal;
+  font-weight: 900;
+  font-size: 15px;
+}
+
+.mi-ficha + .mi-ficha {
+  margin-left: -4px;
+}
+
+.opcion.elegida {
+  background: var(--color);
+  box-shadow: 0 0 0 4px var(--tinta);
+}
+
+.opcion.elegida small,
+.opcion.elegida .opcion-puesto,
+.opcion.elegida .opcion-paga {
+  color: #fff;
+}
+
+.opcion.descartada {
+  opacity: 0.5;
+}
+
+/* Mientras corre no se toca, pero se tiene que poder leer. */
+.opciones-cerradas .opcion:disabled {
+  opacity: 0.85;
+}
+
+.opcion.gano:disabled {
+  opacity: 1;
+  box-shadow: 0 0 0 4px var(--oro);
+}
+
+.opcion.perdio:disabled {
+  opacity: 0.45;
+}
+
+.acciones .elegida {
+  box-shadow: inset 0 0 0 3px var(--tinta);
+}
+
+.alentar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 96px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--color);
+  color: #fff;
+  font-size: 27px;
+  font-weight: 900;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: 0 7px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Sobre un círculo claro: la cara y el botón son del mismo color. */
+.alentar .carpincho {
+  width: 72px;
+  height: 72px;
+  padding: 10px;
+  border-radius: 50%;
+  background: rgba(255, 246, 224, 0.92);
+}
+
+.alentar:active {
+  transform: translateY(5px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.trampa-boton {
+  border: 2px solid rgba(255, 246, 224, 0.35);
+  border-radius: 14px;
+  background: none;
+  padding: 11px;
+  font-weight: 800;
+}
+
+.tipos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.modal-contenido .tipos button {
+  background: var(--panel);
+  color: var(--tinta);
+  padding: 12px;
+  font-size: 20px;
+}
+
+.modal-contenido .tipos button.elegida {
+  background: var(--tinta);
+  color: #20140a;
+}
+
+.tipos small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.modal-contenido .secundario {
+  background: none;
+  color: var(--suave);
+  padding: 6px;
+  font-size: 18px;
+}
+
+.trampa-ayuda {
+  font-size: 15px;
+  color: var(--suave);
+}
+
+/* La pista chiquita: dos renglones, así cada casilla se puede tocar. */
+.pistita {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 6px 3px;
+}
+
+.pistita li {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 78px;
+  border-radius: 8px;
+  background: rgba(255, 246, 224, 0.08);
+}
+
+.pistita button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  border: 0;
+  border-radius: 8px;
+  padding: 0;
+  background: none;
+}
+
+.modal-contenido .pistita button {
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+
+.pistita .puede {
+  background: rgba(255, 203, 61, 0.35);
+  box-shadow: inset 0 0 0 2px var(--oro);
+}
+
+.pistita-pila {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1px;
+  padding: 0 3px;
+}
+
+.pistita-pila i {
+  height: 11px;
+  border-radius: 4px;
+}
+
+.pistita-pila b {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 17px;
+  line-height: 1.1;
+}
+
+.pistita-pila small {
+  font-size: 13px;
+}
+
+.pistita-numero {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--suave);
+}
+
+.mesa-nombre {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mesa-ficha {
+  min-width: 22px;
+  border-radius: 11px;
+  text-align: center;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 900;
+  color: #1d130a;
+}
+
+/* Sin tele: todo un poco más chico, para que entren la pista y las opciones. */
+.sin-tele .opciones .opcion {
+  min-height: 50px;
+  padding-block: 3px;
+}
+
+.sin-tele .opcion-cara {
+  width: 40px;
+}
+
+.sin-tele .pistita li {
+  min-height: 74px;
+}
+
+.suma {
+  text-align: center;
+  color: var(--suave);
+}
+
+.suma strong {
+  color: var(--oro);
+  font-size: 22px;
+}
+
+.modal-contenido h3 {
+  font-size: 16px;
+  color: var(--oro);
+}
+
+.segundos {
+  text-align: center;
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 900;
+}
+
+.urgente {
+  color: #ff5a43;
+}
+
+@media (min-width: 520px) {
+  .cuenta {
+    font-size: 200px;
+  }
+}
+
+/* Sin tele */
+
+.separador {
+  text-align: center;
+  font-weight: 800;
+  margin-top: 8px;
+}
+
+.quitar {
+  border: 0;
+  background: none;
+  font-size: 22px;
+  padding: 0 4px;
+}
+
+.invitar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.invitar-codigo {
+  font-size: 48px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  color: var(--brasa);
+  line-height: 1;
+}
+
+.invitar img {
+  width: 180px;
+  border-radius: 12px;
+}
+
+.mesa {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mesa .noticia {
+  text-align: center;
+  font-weight: 800;
+}
+
+.mesa ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mesa li {
+  display: grid;
+  grid-template-columns: 1fr auto 2.5em;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-left: 5px solid;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+.mesa-total {
+  text-align: right;
+  color: var(--oro);
+  font-size: 20px;
+}
+
+/* Ayuda */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 10;
+}
+
+.modal-contenido {
+  background: #14586a;
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100dvh - 32px);
+}
+
+/* Se desliza el texto; "Entendido" queda siempre a la vista. */
+.modal-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.modal-lista-ayuda {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Te toca: un destello, porque el iPhone no vibra. */
+.destello {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  box-shadow: inset 0 0 60px 18px var(--oro);
+  opacity: 0;
+  animation: destellar 0.6s ease-out 2;
+}
+
+@keyframes destellar {
+  30% {
+    opacity: 1;
+  }
+}
+
+.reglas-celu {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.reglas-celu li {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.mesa .mesa-encabezado,
+.mesa ul li {
+  grid-template-columns: 1fr 5.5em 2.5em;
+}
+
+.mesa-encabezado {
+  display: grid;
+  gap: 10px;
+  padding: 0 10px 0 15px;
+  font-size: 13px;
+  color: var(--suave);
+}
+
+.mesa-encabezado span:not(:first-child),
+.mesa-ronda {
+  text-align: right;
+}
+
+.posiciones {
+  list-style: none;
+}
+
+.mesa.posiciones li {
+  grid-template-columns: 2em 1fr auto;
+  font-size: 18px;
+}
+
+.premios-celu {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+
+.premios-celu small {
+  display: block;
+  font-weight: 400;
+  color: var(--suave);
+}
+
+/* Qué sigue al terminar. */
+.secundario small,
+.voto small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--suave);
+}
+
+.voto {
+  text-align: center;
+  font-weight: 800;
+}
+
+.salir {
+  border: 0;
+  background: none;
+  color: var(--suave);
+  text-decoration: underline;
+  padding: 10px;
+}
+
+/* El nombre largo se corta antes de empujar lo de la derecha. */
+.ficha {
+  min-width: 0;
+}
+
+.ficha-cara {
+  flex: none;
+}
+
+.ficha-nombre {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cabecera-derecha {
+  flex: none;
+}
+
+/* Celulares bajos, o con las barras del navegador: menos aire para que entre todo. */
+@media (max-height: 700px) {
+  .marco {
+    gap: 8px;
+  }
+
+  .contenido {
+    gap: 10px;
+  }
+
+  .estado {
+    padding: 2px 0;
+  }
+
+  .estado-icono {
+    font-size: 40px;
+  }
+
+  .estado-titulo {
+    font-size: 23px;
+  }
+
+  .grande {
+    padding: 14px;
+    font-size: 20px;
+  }
+
+  .segundos {
+    font-size: 30px;
+  }
+
+  .marco .opcion {
+    min-height: 54px;
+    padding: 4px 10px;
+  }
+
+  .opcion .opcion-cara {
+    width: 42px;
+  }
+}
+
+/* Los más chicos de todos. */
+@media (max-height: 600px) {
+  .opciones {
+    gap: 5px;
+  }
+
+  .acciones {
+    gap: 6px;
+  }
+
+  .marco .opcion {
+    min-height: 45px;
+    padding: 1px 10px;
+  }
+
+  .alentar {
+    min-height: 66px;
+    font-size: 22px;
+  }
+
+  .alentar .carpincho {
+    width: 52px;
+    height: 52px;
+    padding: 6px;
+  }
+
+  .grande {
+    padding: 9px;
+    font-size: 18px;
+  }
+
+  .trampa-boton {
+    padding: 8px;
+  }
+}
+
+/* Con el celu acostado no entra nada: se pide girarlo. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 540px) and (pointer: coarse) {
+  body::after {
+    content: '📱 Girá el celu';
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-content: center;
+    background: var(--fondo);
+    font-size: 28px;
+    font-weight: 900;
+  }
+}

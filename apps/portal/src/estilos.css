@@ -295,6 +295,39 @@ body::before {
   }
 }
 
+/* Más de seis juegos en la tele: de a cuatro, para que sigan entrando en dos filas sin bajar. */
+@media (orientation: landscape) and (min-width: 1000px), (max-height: 600px) and (min-width: 800px) and (orientation: landscape) {
+  .lista:has(> :nth-child(7)) {
+    --columnas: 4;
+  }
+
+  .lista:has(> :nth-child(7)) .boton {
+    padding: 0 4px;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 601px) {
+  .lista:has(> :nth-child(7)) .tarjeta-portada {
+    height: clamp(72px, calc(22vh - 106px), 17vh);
+  }
+}
+
+@media (max-width: 1100px) and (orientation: landscape) {
+  .lista:has(> :nth-child(7)) .boton span {
+    display: none;
+  }
+}
+
+@media (max-height: 600px) and (min-width: 800px) and (orientation: landscape) {
+  .lista:has(> :nth-child(7)) .tarjeta-portada {
+    height: 58px;
+  }
+
+  .lista:has(> :nth-child(7)) .tarjeta-nombre {
+    font-size: 20px;
+  }
+}
+
 /* En un celular, lo que se quiere casi siempre es sumarse: ese botón va primero
    y se pinta de brasa. En la tele, abrir el tablero. */
 @media (hover: none) and (max-width: 700px) {
