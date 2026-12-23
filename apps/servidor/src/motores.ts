@@ -86,7 +86,7 @@ export const MOTORES = {
     reducir: (e, c) => salvese.reducir(e as salvese.EstadoPartida | null, c as salvese.Comando),
     marcador: (e) => {
       const p = e as salvese.EstadoPartida;
-      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: j.oro })) };
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: salvese.total(j) })) };
     },
     proyectarTV: (e, ctx) => salvese.proyectarTV(e as salvese.EstadoPartida, ctx as salvese.Contexto),
     proyectarJugador: (e, id, ctx) =>

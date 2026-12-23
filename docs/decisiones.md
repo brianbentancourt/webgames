@@ -447,3 +447,16 @@ los juegos que no las usan siguen igual:
 
 **Descartado.** Simular en la tele y usar el servidor de pasamanos: la partida moriría con una
 recarga de la tele, y las reglas vivirían en un cliente (D4).
+
+---
+
+### D29 — Sálvese: bombas con dueño, una carpa para guardar y el agua al final
+
+La bomba le deja a quien la tiró una parte de lo que voló y la tele dice quién fue. El oro se puede
+guardar en una carpa que se muda. En los últimos tres turnos el tablero se inunda desde el borde. Se
+fue el oro doble. Reglas y números en `juegos/salvese/docs/diseno.md`.
+
+**Por qué.** Las bombas eran anónimas y no daban nada, lo juntado en los primeros turnos casi no
+decidía, y el final no tenía nada de «sálvese quien pueda».
+
+**Qué cambió en el protocolo.** Las vistas (versión 6): una pantalla abierta de antes se recarga sola.

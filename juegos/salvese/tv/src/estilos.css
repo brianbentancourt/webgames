@@ -264,9 +264,9 @@ ul {
   background: linear-gradient(rgba(10, 14, 28, 0.7), rgba(10, 14, 28, 0.85)), url('/fondos/filo-noche.jpg') center / cover;
 }
 
-.juego-dorado {
+.juego-agua {
   background:
-    linear-gradient(rgba(70, 45, 0, 0.6), rgba(40, 20, 0, 0.85)),
+    linear-gradient(rgba(8, 40, 60, 0.6), rgba(4, 22, 40, 0.85)),
     url('/fondos/filo-noche.jpg') center / cover;
 }
 
@@ -283,9 +283,9 @@ ul {
   font-weight: 900;
 }
 
-.dorado {
-  background: var(--oro);
-  color: #3a2500;
+.alarma {
+  background: #7fb6c9;
+  color: #0e2530;
   border-radius: calc(5 * var(--v));
   padding: calc(0.4 * var(--v)) 1.4vw;
   font-weight: 900;
@@ -403,6 +403,21 @@ ul {
   background: #648d49;
 }
 
+.casilla-peligro {
+  animation: latido-agua 1.2s infinite;
+}
+
+.casilla-agua,
+.casilla-peligro {
+  background: #3d7f9c;
+}
+
+.carpa {
+  z-index: 1;
+  font-size: calc(var(--celda) * 0.72);
+  line-height: 1;
+}
+
 .roca {
   font-size: calc(var(--celda) * 0.75);
 }
@@ -482,6 +497,22 @@ ul {
   font-weight: 800;
 }
 
+/* Lo que lleva encima: a quién conviene volar. */
+.ficha-bolsa {
+  position: absolute;
+  top: -10%;
+  left: -12%;
+  min-width: 42%;
+  height: 40%;
+  padding: 0 calc(var(--celda) * 0.05);
+  display: grid;
+  place-items: center;
+  background: var(--oro);
+  color: #3a2500;
+  font-size: calc(var(--celda) * 0.24);
+  font-weight: 900;
+}
+
 .ficha-lista {
   position: absolute;
   top: -8%;
@@ -514,6 +545,29 @@ ul {
   animation: subir 1.6s ease-out forwards;
 }
 
+.ficha-suma {
+  color: var(--oro);
+  white-space: nowrap;
+}
+
+/* Si voló a otro y también lo volaron, se leen los dos. */
+.ficha-perdida + .ficha-suma {
+  top: calc(var(--celda) * -0.85);
+}
+
+/* De quién es la bomba: queda a la vista también después de explotar. */
+.bomba-autor {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 46%;
+  height: 46%;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--celda) * 0.3);
+  line-height: 1;
+}
+
 .bomba {
   font-size: calc(var(--celda) * 0.7);
   z-index: 4;
@@ -524,7 +578,7 @@ ul {
   display: none;
 }
 
-.pieza:has(.bomba) {
+.pieza-bomba {
   z-index: 4;
 }
 
@@ -579,6 +633,12 @@ ul {
   font-weight: 400;
 }
 
+.marcador-guardado {
+  color: var(--suave);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
 .marcador-bomba.apagada {
   opacity: 0.18;
   filter: grayscale(1);
@@ -610,11 +670,12 @@ ul {
 
 .reglas-intro {
   flex-direction: column;
-  width: 62vw;
+  gap: calc(1.6 * var(--v));
+  width: 66vw;
 }
 
 .reglas-intro li {
-  font-size: calc(4.2 * var(--v));
+  font-size: calc(3.6 * var(--v));
   animation: aparecer 0.4s ease-out both;
 }
 
@@ -624,6 +685,14 @@ ul {
 
 .reglas-intro li:nth-child(3) {
   animation-delay: 2s;
+}
+
+.reglas-intro li:nth-child(4) {
+  animation-delay: 3s;
+}
+
+.reglas-intro li:nth-child(5) {
+  animation-delay: 4s;
 }
 
 .velo-final {
@@ -702,6 +771,12 @@ ul {
 @keyframes latido {
   50% {
     scale: 1.12;
+  }
+}
+
+@keyframes latido-agua {
+  50% {
+    background: #6fa7a0;
   }
 }
 

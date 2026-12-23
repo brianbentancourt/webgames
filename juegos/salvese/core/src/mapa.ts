@@ -7,13 +7,23 @@ export interface Mapa {
   ancho: number;
   alto: number;
   rocas: Pos[];
+  /** Anillos del borde bajo el agua. */
+  nivel: number;
 }
 
 export const clave = (p: Pos) => `${p.x},${p.y}`;
 export const igual = (a: Pos, b: Pos) => a.x === b.x && a.y === b.y;
 export const distancia = (a: Pos, b: Pos) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
-export const adentro = (m: Mapa, p: Pos) => p.x >= 0 && p.y >= 0 && p.x < m.ancho && p.y < m.alto;
+/**
+ * Tierra firme del tablero: lo que está bajo el agua no se pisa ni se bombardea.
+ * El último anillo come solo los costados, así queda una isla donde entran todos.
+ */
+export const adentro = (m: Mapa, p: Pos, nivel = m.nivel) => {
+  const mx = nivel;
+  const my = Math.min(nivel, 2);
+  return p.x >= mx && p.y >= my && p.x < m.ancho - mx && p.y < m.alto - my;
+};
 
 const DIRECCIONES = [
   { x: 1, y: 0 },
@@ -47,6 +57,33 @@ export function alcance(m: Mapa, desde: Pos, pasos: number): Map<string, Pos[]> 
 
 export const casillasAlcanzables = (m: Mapa, desde: Pos, conBomba: boolean): Pos[] =>
   [...alcance(m, desde, conBomba ? REGLAS.pasosConBomba : REGLAS.pasosCorriendo).values()].map((r) => r.at(-1)!);
+
+/** Todas las casillas secas y sin roca. */
+export function pisables(m: Mapa, nivel = m.nivel): Pos[] {
+  const rocas = new Set(m.rocas.map(clave));
+  const lista: Pos[] = [];
+  for (let y = 0; y < m.alto; y++) {
+    for (let x = 0; x < m.ancho; x++) if (adentro(m, { x, y }, nivel) && !rocas.has(clave({ x, y }))) lista.push({ x, y });
+  }
+  return lista;
+}
+
+/**
+ * Que las rocas no arruinen el final: en cada nivel la tierra queda unida y,
+ * desde cualquier casilla que se va a inundar, corriendo se llega a una seca.
+ */
+export function seSalvaDelAgua(m: Mapa): boolean {
+  for (let nivel = 0; nivel <= REGLAS.turnosAgua; nivel++) {
+    const seco = { ...m, nivel };
+    const tierra = pisables(seco);
+    if (alcance(seco, tierra[0]!, tierra.length).size !== tierra.length) return false;
+    if (nivel === REGLAS.turnosAgua) break;
+    for (const p of tierra) {
+      if (!casillasAlcanzables(seco, p, false).some((q) => adentro(m, q, nivel + 1))) return false;
+    }
+  }
+  return true;
+}
 
 /** La bomba agarra la casilla y las cuatro de al lado. */
 export const explosion = (m: Mapa, p: Pos): Pos[] => [p, ...vecinos(m, p)];

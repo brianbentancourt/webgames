@@ -5,7 +5,7 @@
 
 import { useEffect } from 'react';
 import type { JugadorId, VistaTV } from '@salvese/core';
-import { personaje } from '@salvese/core';
+import { personaje, REGLAS, total } from '@salvese/core';
 import { useEscena, type Escena } from './escena.js';
 import { useRestante } from './reloj.js';
 import { sonidos } from './sonido.js';
@@ -22,9 +22,27 @@ function titulares(vista: VistaTV, escena: Escena): string[] {
   if (!r || !escena.llegaron) return ['¡Allá van!'];
   const lineas: string[] = [];
 
+  // Lo último que pasó va primero.
+  if (escena.subio) {
+    const mojados = r.agua!.mojados;
+    for (const m of [...mojados].sort((a, b) => b.cuanto - a.cuanto)) {
+      lineas.push(`🌊 ¡El agua agarró a ${nombres(vista, [m.jugador])}!${m.cuanto > 0 ? ` −${m.cuanto}` : ''}`);
+    }
+    if (mojados.length === 0) lineas.push('🌊 Subió el agua y se salvaron todos');
+  }
+  if (escena.guardaron) {
+    for (const g of r.guardados) lineas.push(`⛺ ${nombres(vista, [g.jugador])} guardó ${g.cuanto}`);
+  }
   if (escena.explotaron) {
     for (const g of [...r.golpeados].sort((a, b) => b.cuanto - a.cuanto)) {
-      lineas.push(`💥 ¡${nombres(vista, [g.jugador])} voló! −${g.cuanto}`);
+      const otros = g.por.filter((id) => id !== g.jugador);
+      const victima = nombres(vista, [g.jugador]);
+      const menos = g.cuanto > 0 ? ` −${g.cuanto}` : '';
+      lineas.push(
+        otros.length === 0
+          ? `🤡 ¡${victima} se voló solo!${menos}`
+          : `💥 ¡${nombres(vista, otros)} ${otros.length > 1 ? 'volaron' : 'voló'} a ${victima}!${menos}`,
+      );
     }
     if (r.bombas.length > 0 && r.golpeados.length === 0) lineas.push('💨 Las bombas no agarraron a nadie');
   }
@@ -49,6 +67,13 @@ function Cartel({ vista, escena, segundos }: { vista: VistaTV; escena: Escena; s
   // El título de la intro va en el velo de las reglas; acá solo se guarda el lugar.
   if (vista.fase === 'intro') return <div className="cartel" />;
   if (vista.fase === 'elegir') {
+    const titulo = vista.subeAgua
+      ? '🌊 ¡Salgan de lo azul: sube el agua!'
+      : vista.cofre
+        ? `🎁 ¡Cae un cofre de ${vista.cofre.v}!`
+        : vista.turno === vista.turnos - REGLAS.turnosAgua
+          ? '🌊 En el próximo turno sube el agua'
+          : '¿Adónde van?';
     const faltan = vista.jugadores.filter((j) => !j.bot && !j.eligio);
     return (
       <div className="cartel cartel-elegir">
@@ -56,7 +81,7 @@ function Cartel({ vista, escena, segundos }: { vista: VistaTV; escena: Escena; s
           {segundos === null ? '' : Math.ceil(segundos)}
         </span>
         <div>
-          <p className="cartel-titulo">{vista.cofre ? `🎁 ¡Cae un cofre de ${vista.cofre.v}!` : '¿Adónde van?'}</p>
+          <p className="cartel-titulo">{titulo}</p>
           <p className="cartel-texto">
             {faltan.length === 0
               ? 'ya está'
@@ -80,13 +105,15 @@ function Cartel({ vista, escena, segundos }: { vista: VistaTV; escena: Escena; s
 }
 
 function Marcador({ vista, escena }: { vista: VistaTV; escena: Escena }) {
-  const orden = [...vista.jugadores].sort((a, b) => escena.puntos.get(b.id)! - escena.puntos.get(a.id)!);
-  const punta = escena.puntos.get(orden[0]!.id)!;
+  const suma = (id: JugadorId) => total(escena.puntos.get(id)!);
+  const orden = [...vista.jugadores].sort((a, b) => suma(b.id) - suma(a.id));
+  const punta = suma(orden[0]!.id);
   return (
     <ol className="marcador">
       {orden.map((j) => {
         const p = personaje(j.asiento);
-        const oro = escena.puntos.get(j.id)!;
+        const oro = suma(j.id);
+        const guardado = escena.puntos.get(j.id)!.guardado;
         return (
           <li key={j.id} style={{ '--color': p.color } as React.CSSProperties}>
             <span className="marcador-emoji">{p.emoji}</span>
@@ -95,6 +122,7 @@ function Marcador({ vista, escena }: { vista: VistaTV; escena: Escena }) {
               {j.nombre}
               {j.bot && <small> bot</small>}
             </span>
+            {guardado > 0 && <span className="marcador-guardado">⛺{guardado}</span>}
             <span className={j.bombaLista ? 'marcador-bomba' : 'marcador-bomba apagada'}>💣</span>
             <strong key={oro} className="marcador-oro">
               {oro}
@@ -118,11 +146,19 @@ function Intro() {
         </li>
         <li>
           <span>💣</span>
-          <strong>O tirá una bomba</strong> donde creas que va a estar otro. Vuela la mitad de su oro.
+          <strong>O tirá una bomba</strong> donde creas que va a estar otro. Le volás la mitad del oro y te quedás una parte.
         </li>
         <li>
           <span>🤜</span>
-          <strong>Si chocan</strong>, al más rico le roban.
+          <strong>Si chocan</strong>, al que más lleva le roban.
+        </li>
+        <li>
+          <span>⛺</span>
+          <strong>Guardá</strong> tu oro en la carpa: ahí no te lo saca nadie.
+        </li>
+        <li>
+          <span>🌊</span>
+          <strong>Al final sube el agua.</strong> Al que agarra, le saca la mitad.
         </li>
       </ol>
     </div>
@@ -171,6 +207,7 @@ function Final({ vista }: { vista: VistaTV }) {
 export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | null }) {
   const escena = useEscena(vista);
   const segundos = useRestante(vista.restanteMs, vista.paso);
+  const sube = vista.fase !== 'final' && vista.turno > vista.turnos - REGLAS.turnosAgua;
   const entero = segundos === null ? null : Math.ceil(segundos);
 
   useEffect(() => {
@@ -183,10 +220,10 @@ export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | nu
   }, [vista.fase, entero]);
 
   return (
-    <div className={`juego ${vista.dorado ? 'juego-dorado' : ''}`}>
+    <div className={`juego ${sube ? 'juego-agua' : ''}`}>
       <header className="barra">
         <h1>Sálvese quien pueda</h1>
-        {vista.dorado && vista.fase !== 'final' && <span className="dorado">⭐ hora dorada: el oro vale doble</span>}
+        {sube && <span className="alarma">🌊 ¡sálvese quien pueda!</span>}
         <span className="turno">
           {vista.turno > 0 && vista.fase !== 'final' ? `turno ${vista.turno} de ${vista.turnos}` : ''}
           {codigo && <small> · sala {codigo}</small>}

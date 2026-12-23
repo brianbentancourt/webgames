@@ -4,6 +4,7 @@ Party game web para jugar en el living. **La TV es el tablero, los celulares son
 
 Un tablero con oro, rocas y amigos. Doce turnos. En cada uno, todos eligen a la vez en el
 celular adónde correr o dónde tirar una bomba, y la tele lo resuelve de un saque.
+Lo que se guarda en la carpa queda a salvo, y en los últimos turnos sube el agua.
 Gana el que junta más oro.
 
 De 1 a 10 personas (los bots completan la mesa hasta 4). Unos 3 a 5 minutos.

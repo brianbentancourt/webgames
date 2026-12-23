@@ -134,8 +134,12 @@ function Sala({
           <strong>Tirá bombas</strong> adivinando
         </li>
         <li>
-          <span>🤜</span>
-          <strong>Chocá</strong> al más rico y robale
+          <span>⛺</span>
+          <strong>Guardá</strong> en la carpa
+        </li>
+        <li>
+          <span>🌊</span>
+          <strong>Escapá</strong> del agua
         </li>
       </ol>
 

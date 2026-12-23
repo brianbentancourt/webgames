@@ -243,6 +243,18 @@ body::before {
   background: #a7b268;
 }
 
+.marco .celda-peligro {
+  background: #55808a;
+}
+
+.marco .celda-peligro.celda-puedo {
+  background: #86b3b6;
+}
+
+.marco .mapa .celda-agua {
+  background: #28505f;
+}
+
 .mapa-apuntando .celda {
   background: #ab9c6c;
 }

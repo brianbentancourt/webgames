@@ -10,8 +10,11 @@
 
 import { jugadaBot } from './bots.js';
 import { REGLAS, TIEMPOS } from './config.js';
+import { momentos } from './momentos.js';
 import type {
+  Agua,
   Choque,
+  Golpe,
   EstadoPartida,
   Jugador,
   Jugada,
@@ -21,7 +24,7 @@ import type {
   Resolucion,
 } from './estado.js';
 import type { JugadorId } from './ids.js';
-import { adentro, alcance, clave, distancia, explosion, igual, type Mapa } from './mapa.js';
+import { adentro, alcance, clave, distancia, explosion, igual, pisables, seSalvaDelAgua, type Mapa } from './mapa.js';
 import { crearRng, type Rng } from './rng.js';
 
 export interface Participante {
@@ -58,7 +61,8 @@ const listo = (estado: EstadoPartida, enMs?: number): Resultado => ({
   efectos: enMs === undefined ? [{ t: 'publicar' }] : [{ t: 'agendar', enMs }, { t: 'publicar' }],
 });
 
-export const esDorado = (turno: number) => turno > REGLAS.turnos - REGLAS.turnosDorados;
+/** Los turnos en los que, al final, se inunda un anillo más. */
+export const subeElAgua = (turno: number) => turno > REGLAS.turnos - REGLAS.turnosAgua;
 
 export function reducir(estado: EstadoPartida | null, comando: Comando): Resultado {
   if (comando.t === 'empezar') {
@@ -100,7 +104,7 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
 /** Más gente, tablero más grande. */
 const medidas = (n: number) => (n <= 5 ? { ancho: 9, alto: 7 } : { ancho: 11, alto: 8 });
 
-/** Rocas en espejo, sin dejar ninguna casilla encerrada. */
+/** Rocas en espejo, sin dejar ninguna casilla encerrada ni una en la isla del final. */
 function armarRocas(ancho: number, alto: number, rng: Rng, ocupadas: Pos[]): Pos[] {
   const pares = Math.round((ancho * alto) / 20);
   const rocas: Pos[] = [];
@@ -109,9 +113,9 @@ function armarRocas(ancho: number, alto: number, rng: Rng, ocupadas: Pos[]): Pos
     const b = { x: ancho - 1 - a.x, y: alto - 1 - a.y };
     if (igual(a, b)) continue;
     if ([a, b].some((p) => [...ocupadas, ...rocas].some((o) => igual(o, p)))) continue;
+    if (adentro({ ancho, alto, rocas, nivel: REGLAS.turnosAgua }, a)) continue;
     const prueba = [...rocas, a, b];
-    const libres = ancho * alto - prueba.length;
-    if (alcance({ ancho, alto, rocas: prueba }, ocupadas[0]!, libres).size === libres) rocas.push(a, b);
+    if (seSalvaDelAgua({ ancho, alto, rocas: prueba, nivel: 0 })) rocas.push(a, b);
   }
   return rocas;
 }
@@ -148,18 +152,21 @@ function partidaNueva(semilla: string, participantes: Participante[], ronda: num
     ancho,
     alto,
     rocas,
+    nivel: 0,
     oro: [],
     cofre: null,
+    carpa: null,
     resolucion: null,
     jugadores: participantes.map((p, i): Jugador => ({
       id: p.id,
       nombre: p.nombre,
       bot: p.bot,
       oro: 0,
+      guardado: 0,
       pos: lugares[i % lugares.length]!,
       bombaDesde: 2,
       jugada: null,
-      stats: { golpes: 0, robado: 0, volado: 0, autogoles: 0, bombas: 0 },
+      stats: { golpes: 0, robado: 0, volado: 0, autogoles: 0, bombas: 0, botin: 0, mojado: 0 },
     })),
   };
   return { ...base, oro: sembrar(base, participantes.length + 4, rng) };
@@ -174,25 +181,39 @@ function apilar(oro: Pila[], p: Pos, v: number): Pila[] {
 }
 
 function libres(m: Mapa, ocupadas: Pos[]): Pos[] {
-  const no = new Set([...m.rocas, ...ocupadas].map(clave));
-  const lista: Pos[] = [];
-  for (let y = 0; y < m.alto; y++) {
-    for (let x = 0; x < m.ancho; x++) if (!no.has(clave({ x, y }))) lista.push({ x, y });
-  }
-  return lista;
+  const no = new Set(ocupadas.map(clave));
+  return pisables(m).filter((p) => !no.has(clave(p)));
+}
+
+/**
+ * Dónde se guarda. Se queda quieta hasta que alguien la usa, así nadie se instala
+ * a vivir ahí. Siempre en una casilla que este turno no se inunda.
+ */
+function ponerCarpa(estado: EstadoPartida, anterior: Pos | null, rng: Rng): Pos | null {
+  if (estado.turno < REGLAS.primeraCarpa) return null;
+  const nivel = estado.nivel + (subeElAgua(estado.turno) ? 1 : 0);
+  if (estado.carpa && adentro(estado, estado.carpa, nivel)) return estado.carpa;
+  const ocupadas = [...estado.jugadores.map((j) => j.pos), ...estado.oro];
+  const candidatas = libres(estado, ocupadas).filter((p) => adentro(estado, p, nivel));
+  const lejos = candidatas.filter(
+    (p) => (!anterior || distancia(p, anterior) >= 3) && estado.jugadores.every((j) => distancia(p, j.pos) >= 2),
+  );
+  const donde = lejos.length > 0 ? lejos : candidatas.length > 0 ? candidatas : pisables(estado, nivel);
+  return rng.elegir(donde);
 }
 
 function sembrar(estado: EstadoPartida, cuantas: number, rng: Rng): Pila[] {
-  const doble = esDorado(estado.turno) ? 2 : 1;
   let oro = estado.oro;
-  const candidatas = rng.barajar(libres(estado, [...estado.jugadores.map((j) => j.pos), ...oro]));
-  for (const p of candidatas.slice(0, cuantas)) oro = apilar(oro, p, rng.entero(1, 3) * doble);
+  const candidatas = rng.barajar(
+    libres(estado, [...estado.jugadores.map((j) => j.pos), ...oro, ...(estado.carpa ? [estado.carpa] : [])]),
+  );
+  for (const p of candidatas.slice(0, cuantas)) oro = apilar(oro, p, rng.entero(1, 3));
   return oro;
 }
 
 function abrirTurno(estado: EstadoPartida, turno: number): Resultado {
   const rng = crearRng(`${estado.semilla}:${estado.ronda}:turno:${turno}`);
-  const base: EstadoPartida = {
+  const sinCarpa: EstadoPartida = {
     ...estado,
     turno,
     fase: 'elegir',
@@ -200,14 +221,16 @@ function abrirTurno(estado: EstadoPartida, turno: number): Resultado {
     cofre: null,
     jugadores: estado.jugadores.map((j) => ({ ...j, jugada: null })),
   };
+  const base = { ...sinCarpa, carpa: ponerCarpa(sinCarpa, estado.resolucion?.carpa ?? null, rng) };
   const oro = sembrar(base, Math.ceil(estado.jugadores.length / 2) + 2, rng);
   let cofre: Pila | null = null;
   if (turno % REGLAS.cadaCofre === 2 % REGLAS.cadaCofre) {
     // Cae lejos de las paredes: tiene que haber pelea desde todos lados.
-    const centro = libres(base, base.jugadores.map((j) => j.pos)).filter(
-      (p) => p.x > 1 && p.x < base.ancho - 2 && p.y > 0 && p.y < base.alto - 1,
+    const nivel = base.nivel + (subeElAgua(turno) ? 1 : 0);
+    const centro = libres(base, [...base.jugadores.map((j) => j.pos), ...(base.carpa ? [base.carpa] : [])]).filter(
+      (p) => p.x > 1 && p.x < base.ancho - 2 && p.y > 0 && p.y < base.alto - 1 && adentro(base, p, nivel),
     );
-    if (centro.length > 0) cofre = { ...rng.elegir(centro), v: REGLAS.valorCofre * (esDorado(turno) ? 2 : 1) };
+    if (centro.length > 0) cofre = { ...rng.elegir(centro), v: REGLAS.valorCofre };
   }
   return listo({ ...base, oro, cofre }, TIEMPOS.elegir);
 }
@@ -240,7 +263,8 @@ function jugar(estado: EstadoPartida, id: JugadorId, jugada: Jugada): Resultado 
 }
 
 /* ------------------------------------------------------------------ */
-/* Resolver: se mueven, cae el cofre, levantan, chocan, explota        */
+/* Resolver: mueven, cae el cofre, levantan, chocan, explota,          */
+/* guardan en la carpa y sube el agua                                  */
 /* ------------------------------------------------------------------ */
 
 function resolver(estado: EstadoPartida): Resultado {
@@ -261,7 +285,7 @@ function resolver(estado: EstadoPartida): Resultado {
   const movimientos: Movimiento[] = jugadores.map((j) => {
     const jugada = jugadas.get(j.id)!;
     const ruta = alcance(estado, j.pos, REGLAS.pasosCorriendo).get(clave(jugada.ir)) ?? [j.pos];
-    const mov = { jugador: j.id, ruta, oroAntes: j.oro, oroTrasMover: j.oro };
+    const mov = { jugador: j.id, ruta, oroAntes: j.oro, oroTrasMover: j.oro, oroTrasBombas: j.oro };
     j.pos = jugada.ir;
     j.jugada = null;
     return mov;
@@ -316,7 +340,7 @@ function resolver(estado: EstadoPartida): Resultado {
   }
 
   const zonas = bombas.map((b) => ({ de: b.de, celdas: new Set(explosion(estado, b.pos).map(clave)) }));
-  const golpeados: Resolucion['golpeados'] = [];
+  const golpeados: Golpe[] = [];
   for (const j of jugadores) {
     const encima = zonas.filter((z) => z.celdas.has(clave(j.pos)));
     if (encima.length === 0) continue;
@@ -324,25 +348,88 @@ function resolver(estado: EstadoPartida): Resultado {
     const cuanto = Math.ceil(j.oro / 2);
     j.oro -= cuanto;
     j.stats.volado += cuanto;
-    golpeados.push({ jugador: j.id, cuanto });
-    for (const z of encima) {
-      if (z.de === j.id) j.stats.autogoles += 1;
-      else jugadores.find((o) => o.id === z.de)!.stats.golpes += 1;
+    const autores = encima.filter((z) => z.de !== j.id).map((z) => jugadores.find((o) => o.id === z.de)!);
+    if (autores.length < encima.length) j.stats.autogoles += 1;
+    // La mitad de lo que vuela es para los que lo volaron. Se cobra después de
+    // todas las explosiones: el botín de este turno no se puede volar.
+    const botin = autores.length > 0 ? Math.floor(Math.ceil(cuanto / 2) / autores.length) : 0;
+    for (const a of autores) {
+      a.stats.golpes += 1;
+      a.stats.botin += botin;
     }
+    golpeados.push({ jugador: j.id, cuanto, por: encima.map((z) => z.de), botin });
 
-    // Lo que vuela queda tirado cerca, para el que llegue primero.
+    // El resto queda tirado cerca, para el que llegue primero.
+    const suelto = cuanto - botin * autores.length;
     const cerca = rng.barajar(
-      libres(estado, jugadores.map((o) => o.pos)).filter((p) => distancia(p, j.pos) <= 3),
+      libres(estado, [...jugadores.map((o) => o.pos), ...(estado.carpa ? [estado.carpa] : [])]).filter((p) => distancia(p, j.pos) <= 3),
     );
-    const montones = Math.min(cerca.length, cuanto, 4);
+    const montones = Math.min(cerca.length, suelto, 4);
     for (let k = 0; k < montones; k++) {
-      oro = apilar(oro, cerca[k]!, Math.floor(cuanto / montones) + (k < cuanto % montones ? 1 : 0));
+      oro = apilar(oro, cerca[k]!, Math.floor(suelto / montones) + (k < suelto % montones ? 1 : 0));
     }
   }
 
-  const resolucion: Resolucion = { movimientos, choques, bombas, golpeados, oroPrevio, cofre: estado.cofre };
+  for (const g of golpeados) {
+    for (const id of g.por) if (id !== g.jugador) jugadores.find((o) => o.id === id)!.oro += g.botin;
+  }
+  movimientos.forEach((m, i) => (m.oroTrasBombas = jugadores[i]!.oro));
+  const oroTrasBombas = oro;
+
+  /* guardar: recién acá, así el que va a la carpa se arriesga a que lo esperen */
+  const guardados: Resolucion['guardados'] = [];
+  for (const j of jugadores) {
+    if (!estado.carpa || !igual(j.pos, estado.carpa) || j.oro === 0) continue;
+    guardados.push({ jugador: j.id, cuanto: j.oro });
+    j.guardado += j.oro;
+    j.oro = 0;
+  }
+
+  /* sube el agua */
+  let nivel = estado.nivel;
+  let agua: Agua | null = null;
+  if (subeElAgua(estado.turno)) {
+    nivel += 1;
+    const seco = { ...estado, nivel };
+    oro = oro.filter((o) => adentro(seco, o));
+    const mojados: Agua['mojados'] = [];
+    for (const j of jugadores) {
+      if (adentro(seco, j.pos)) continue;
+      const cuanto = Math.ceil(j.oro / 2);
+      j.oro -= cuanto;
+      j.stats.mojado += cuanto;
+      // Vuelve a la orilla más cercana, de ser posible sin caerle encima a nadie.
+      const vacias = libres(seco, [...jugadores.map((o) => o.pos), ...oro, ...(estado.carpa ? [estado.carpa] : [])]);
+      const orillas = rng.barajar(vacias.length > 0 ? vacias : pisables(seco));
+      j.pos = orillas.reduce((a, b) => (distancia(b, j.pos) < distancia(a, j.pos) ? b : a));
+      mojados.push({ jugador: j.id, cuanto, hasta: j.pos });
+    }
+    agua = { nivel, mojados };
+  }
+
+  const resolucion: Resolucion = {
+    movimientos,
+    choques,
+    bombas,
+    golpeados,
+    guardados,
+    agua,
+    oroPrevio,
+    oroTrasBombas,
+    cofre: estado.cofre,
+    carpa: estado.carpa,
+  };
   return listo(
-    { ...estado, fase: 'resolver', jugadores, oro, cofre: null, resolucion },
-    TIEMPOS.resolver + (bombas.length > 0 ? TIEMPOS.bombas : 0),
+    {
+      ...estado,
+      fase: 'resolver',
+      jugadores,
+      oro,
+      nivel,
+      cofre: null,
+      carpa: guardados.length > 0 ? null : estado.carpa,
+      resolucion,
+    },
+    momentos(resolucion).fin,
   );
 }

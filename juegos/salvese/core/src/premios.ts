@@ -3,6 +3,9 @@
 import type { EstadoPartida, Estadisticas, Jugador } from './estado.js';
 import type { JugadorId } from './ids.js';
 
+/** Lo que vale para ganar: lo guardado y lo que llevás encima. */
+export const total = (j: { oro: number; guardado: number }) => j.oro + j.guardado;
+
 export interface Puesto {
   jugador: JugadorId;
   oro: number;
@@ -11,7 +14,7 @@ export interface Puesto {
 }
 
 export function ranking(estado: EstadoPartida): Puesto[] {
-  const orden = [...estado.jugadores].sort((a, b) => b.oro - a.oro);
+  const orden = estado.jugadores.map((j) => ({ id: j.id, oro: total(j) })).sort((a, b) => b.oro - a.oro);
   const puestos: Puesto[] = [];
   orden.forEach((j, i) => {
     const anterior = puestos[i - 1];
@@ -30,10 +33,11 @@ export interface Premio {
 }
 
 const REGLAS: { titulo: string; medida: (s: Estadisticas) => number; detalle: (n: number) => string }[] = [
+  { titulo: '🤡 Gol en contra', medida: (s) => s.autogoles, detalle: (n) => `se explotó ${n === 1 ? 'una vez' : `${n} veces`}` },
   { titulo: '💣 Dinamita', medida: (s) => s.golpes, detalle: (n) => `${n} bombazo${n === 1 ? '' : 's'} en el blanco` },
   { titulo: '🦝 Mano larga', medida: (s) => s.robado, detalle: (n) => `${n} de oro robado a los choques` },
+  { titulo: '🩲 En remojo', medida: (s) => s.mojado, detalle: (n) => `el agua se llevó ${n} de oro` },
   { titulo: '🧲 Imán de bombas', medida: (s) => s.volado, detalle: (n) => `le volaron ${n} de oro` },
-  { titulo: '🤡 Gol en contra', medida: (s) => s.autogoles, detalle: (n) => `se explotó ${n === 1 ? 'una vez' : `${n} veces`}` },
 ];
 
 export function premios(estado: EstadoPartida): Premio[] {
@@ -52,5 +56,6 @@ export function premios(estado: EstadoPartida): Premio[] {
       detalle: regla.detalle(max),
     });
   }
-  return lista;
+  // En la tele entran cuatro.
+  return lista.slice(0, 4);
 }

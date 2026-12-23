@@ -364,6 +364,12 @@ button:disabled {
   font-weight: 800;
 }
 
+.ayuda-turno small {
+  display: block;
+  font-size: 14px;
+  color: #9fd0de;
+}
+
 .mapa {
   display: grid;
   gap: 2px;

@@ -49,9 +49,9 @@ body::before {
     url('/fondos/filo-noche.jpg') center / cover;
 }
 
-.juego-dorado {
+.juego-agua {
   background:
-    linear-gradient(rgba(92, 58, 4, 0.66), rgba(52, 28, 2, 0.88)),
+    linear-gradient(rgba(16, 52, 66, 0.72), rgba(10, 30, 40, 0.88)),
     url('/fondos/filo-noche.jpg') center / cover;
 }
 
@@ -143,10 +143,13 @@ body::before {
   color: #3d741f;
 }
 
-.dorado {
+.alarma {
   border-radius: 0;
   clip-path: var(--tijera-a);
-  color: #2c1a00;
+}
+
+.marcador-guardado {
+  color: var(--papel-suave);
 }
 
 /* El recorte es mínimo para no morder el código QR. */
@@ -192,6 +195,22 @@ body::before {
   clip-path: polygon(1% 1%, 98% 3%, 99% 97%, 3% 99%);
 }
 
+/* Cartulina azul. Va después de las casillas para ganarles el color. */
+.casilla-peligro {
+  background: #6f9fa6;
+  animation-timing-function: steps(2, end);
+}
+
+.casilla-agua {
+  background: #35697f;
+}
+
+.ficha-bolsa,
+.bomba-autor {
+  clip-path: var(--redondo);
+}
+
+.pieza.carpa,
 .pieza.oro,
 .ficha-pos {
   filter: drop-shadow(calc(var(--celda) * 0.05) calc(var(--celda) * 0.08) 0 var(--sombra));

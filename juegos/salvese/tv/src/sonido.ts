@@ -39,6 +39,11 @@ export const sonidos = {
     tono(120, 0.7, { tipo: 'sawtooth', hasta: 30, vol: 0.25 });
     tono(70, 0.9, { tipo: 'square', hasta: 25, vol: 0.18 });
   },
+  guardar: () => [659, 784, 1175].forEach((f, i) => tono(f, 0.18, { tipo: 'triangle', en: i * 0.08, vol: 0.12 })),
+  agua: () => {
+    tono(90, 1.3, { tipo: 'sawtooth', hasta: 260, vol: 0.12 });
+    [420, 560, 380, 620].forEach((f, i) => tono(f, 0.25, { tipo: 'sine', hasta: f * 1.8, en: 0.2 + i * 0.22, vol: 0.1 }));
+  },
   tic: () => tono(1000, 0.05, { vol: 0.05 }),
   turno: () => [392, 523].forEach((f, i) => tono(f, 0.15, { tipo: 'triangle', en: i * 0.1 })),
   fanfarria: () => [523, 659, 784, 1047].forEach((f, i) => tono(f, 0.35, { tipo: 'triangle', en: i * 0.18, vol: 0.12 })),

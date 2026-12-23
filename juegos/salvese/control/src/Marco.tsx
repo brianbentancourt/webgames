@@ -69,13 +69,21 @@ function Ayuda({ cerrar }: { cerrar: () => void }) {
             </li>
             <li>
               <strong>Bomba:</strong> te movés 1 y la tirás donde quieras. Al que agarre (la casilla y las 4 de al lado)
-              le vuela la mitad del oro. Después se recarga un turno.
+              le vuela la mitad del oro que lleva, y una parte es para vos. Después se recarga un turno.
             </li>
             <li>
-              <strong>Choque:</strong> si dos terminan en la misma casilla, el más rico suelta oro para el otro.
+              <strong>Choque:</strong> si dos terminan en la misma casilla, el que más lleva suelta oro para el otro.
             </li>
             <li>
-              <strong>Cofres 🎁:</strong> avisan dónde caen. Los últimos 3 turnos todo vale doble.
+              <strong>Cofres 🎁:</strong> avisan dónde caen.
+            </li>
+            <li>
+              <strong>Carpa ⛺:</strong> si terminás ahí, tu oro queda a salvo de todo. Después se muda. Ojo: si te vuelan
+              ese turno, la bomba llega antes.
+            </li>
+            <li>
+              <strong>Agua 🌊:</strong> en los últimos 3 turnos se inunda lo que está en azul. Al que agarra le saca la
+              mitad de lo que lleva.
             </li>
           </ol>
         </div>

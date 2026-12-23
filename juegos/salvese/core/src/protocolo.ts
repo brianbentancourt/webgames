@@ -29,8 +29,9 @@ import type { VistaJugador, VistaTV } from './vistas.js';
  *     objetos; llegaron `revancha` y `en_espera`.
  * 5 — El juego pasó a ser de tablero: `jugar` y `bots`; se fueron `elegir` y
  *     `votar_tablero`.
+ * 6 — Cambiaron las vistas: el oro guardado, la carpa, el agua y el botín.
  */
-export const VERSION_PROTOCOLO = 5;
+export const VERSION_PROTOCOLO = 6;
 
 /**
  * Cada cuánto manda `ping` cada cliente. Cloudflare (y casi todo proxy) corta un

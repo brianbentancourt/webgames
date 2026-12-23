@@ -9,19 +9,17 @@ export const LIMITES = {
 } as const;
 
 export const TIEMPOS = {
-  intro: 6_000,
+  intro: 9_000,
   /** La ventana para elegir. Se cierra antes si ya eligieron todas las personas. */
   elegir: 15_000,
-  /** Se mueven y levantan. */
-  resolver: 3_200,
-  /** Extra si hubo bombas: la explosión tiene que respirar. */
-  bombas: 2_200,
 } as const;
 
 export const REGLAS = {
   turnos: 12,
-  /** Los últimos turnos el oro vale doble: nadie está perdido. */
-  turnosDorados: 3,
+  /** En los últimos turnos sube el agua: un anillo del tablero por turno. */
+  turnosAgua: 3,
+  /** Desde qué turno hay carpa: antes no hay nada que guardar. */
+  primeraCarpa: 2,
   pasosCorriendo: 3,
   /** El que tira bomba se mueve poco: es la decisión del turno. */
   pasosConBomba: 1,

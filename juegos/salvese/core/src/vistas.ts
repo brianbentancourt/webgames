@@ -10,7 +10,8 @@ import { REGLAS } from './config.js';
 import type { EstadoPartida, Fase, Jugada, Jugador, Pila, Pos, Resolucion } from './estado.js';
 import type { JugadorId } from './ids.js';
 import { casillasAlcanzables } from './mapa.js';
-import { esDorado } from './maquina.js';
+import { subeElAgua } from './maquina.js';
+import { momentos } from './momentos.js';
 import { premios, ranking, type Premio, type Puesto } from './premios.js';
 
 /** El personaje de cada asiento: el mismo en la tele y en la mano. */
@@ -39,7 +40,9 @@ export interface JugadorVista {
   nombre: string;
   asiento: number;
   bot: boolean;
+  /** Lo que lleva encima y lo que ya dejó en la carpa. */
   oro: number;
+  guardado: number;
   pos: Pos;
   /** Ya tocó algo. No dice qué. */
   eligio: boolean;
@@ -51,6 +54,11 @@ export interface TableroVista {
   ancho: number;
   alto: number;
   rocas: Pos[];
+  /** Anillos del borde bajo el agua. */
+  nivel: number;
+  /** Este turno, al final, se inunda un anillo más. */
+  subeAgua: boolean;
+  carpa: Pos | null;
   oro: Pila[];
   /** Cae acá al final del turno. */
   cofre: Pila | null;
@@ -61,7 +69,6 @@ interface VistaComun extends TableroVista {
   paso: number;
   turno: number;
   turnos: number;
-  dorado: boolean;
   restanteMs: number | null;
   jugadores: JugadorVista[];
 }
@@ -69,6 +76,20 @@ interface VistaComun extends TableroVista {
 export interface VistaTV extends VistaComun {
   resolucion: Resolucion | null;
   final: { ranking: Puesto[]; premios: Premio[] } | null;
+}
+
+export interface Resumen {
+  /** Oro que levantó o robó, neto de lo que le sacaron en un choque. */
+  ganado: number;
+  /** Lo volaron: cuánto perdió y quiénes. `null` si no le cayó nada. */
+  volado: { cuanto: number; por: string[] } | null;
+  /** A quiénes agarró su bomba y cuánto oro le quedó. */
+  pegue: { a: string[]; botin: number } | null;
+  guardado: number;
+  /** Lo que se llevó el agua. `null` si no se mojó. */
+  mojado: number | null;
+  /** Cuándo contarlo: antes, la tele todavía no lo mostró. */
+  enMs: number;
 }
 
 export interface VistaJugador extends VistaComun {
@@ -80,7 +101,7 @@ export interface VistaJugador extends VistaComun {
     conBomba: Pos[];
   };
   /** Qué me pasó en este turno. */
-  resumen: { ganado: number; robado: number; volado: number; pegue: number } | null;
+  resumen: Resumen | null;
   final: { puesto: number; de: number; premios: string[] } | null;
 }
 
@@ -91,6 +112,7 @@ const vistaJugadores = (estado: EstadoPartida, ctx: Contexto): JugadorVista[] =>
     asiento,
     bot: j.bot,
     oro: j.oro,
+    guardado: j.guardado,
     pos: j.pos,
     eligio: estado.fase === 'elegir' && (j.bot || j.jugada !== null),
     bombaLista: (estado.fase === 'elegir' ? estado.turno : estado.turno + 1) >= j.bombaDesde,
@@ -102,11 +124,13 @@ const comun = (estado: EstadoPartida, ctx: Contexto): VistaComun => ({
   paso: estado.paso,
   turno: estado.turno,
   turnos: REGLAS.turnos,
-  dorado: estado.fase !== 'intro' && esDorado(estado.turno),
   restanteMs: ctx.restanteMs,
   ancho: estado.ancho,
   alto: estado.alto,
   rocas: estado.rocas,
+  nivel: estado.nivel,
+  subeAgua: estado.fase === 'elegir' && subeElAgua(estado.turno),
+  carpa: estado.carpa,
   oro: estado.oro,
   cofre: estado.cofre,
   jugadores: vistaJugadores(estado, ctx),
@@ -125,14 +149,19 @@ function resumenDe(estado: EstadoPartida, yo: Jugador): VistaJugador['resumen'] 
   if (estado.fase !== 'resolver' || r === null) return null;
   const mov = r.movimientos.find((m) => m.jugador === yo.id);
   if (!mov) return null;
-  const robado = r.choques.find((c) => c.robo?.victima === yo.id)?.robo?.cuanto ?? 0;
-  const misBombas = r.bombas.filter((b) => b.de === yo.id);
-  const pegue = misBombas.length > 0 ? yo.stats.golpes : 0;
+  const nombre = (id: JugadorId) => estado.jugadores.find((j) => j.id === id)?.nombre ?? '?';
+  const golpe = r.golpeados.find((g) => g.jugador === yo.id);
+  const victimas = r.golpeados.filter((g) => g.jugador !== yo.id && g.por.includes(yo.id));
   return {
-    ganado: mov.oroTrasMover - mov.oroAntes + robado,
-    robado,
-    volado: r.golpeados.find((g) => g.jugador === yo.id)?.cuanto ?? 0,
-    pegue,
+    ganado: mov.oroTrasMover - mov.oroAntes,
+    volado: golpe ? { cuanto: golpe.cuanto, por: golpe.por.map((id) => (id === yo.id ? 'vos' : nombre(id))) } : null,
+    pegue:
+      victimas.length > 0
+        ? { a: victimas.map((g) => nombre(g.jugador)), botin: victimas.reduce((s, g) => s + g.botin, 0) }
+        : null,
+    guardado: r.guardados.find((g) => g.jugador === yo.id)?.cuanto ?? 0,
+    mojado: r.agua?.mojados.find((m) => m.jugador === yo.id)?.cuanto ?? null,
+    enMs: momentos(r).contado,
   };
 }
 
