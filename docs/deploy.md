@@ -192,6 +192,7 @@ cortar una partida en la noche 4.
 | Variable | Dónde | Sin ella |
 |---|---|---|
 | `PUERTO` | servidor | 8787 |
+| `URL_PUBLICA` | servidor, en `docker-compose.yml` | Las invitaciones llevan la dirección por la que entró el celu. Si fue la red de casa, afuera no abren, y el celu lo avisa |
 | `VITE_SERVIDOR` | clientes | `ws://localhost:8787`. En la opción 2 no hace falta: mismo origen |
 
 ## Google Cast

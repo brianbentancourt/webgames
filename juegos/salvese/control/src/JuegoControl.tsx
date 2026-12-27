@@ -182,7 +182,7 @@ function useContado(vista: VistaJugador): boolean {
   return enMs === null || paso === vista.paso;
 }
 
-function Resumen({ vista, contado }: { vista: VistaJugador; contado: boolean }) {
+function Resumen({ vista, contado, lejos }: { vista: VistaJugador; contado: boolean; lejos: boolean }) {
   const r = vista.resumen;
   const fuerte = contado && r !== null && (r.volado !== null || r.pegue !== null || r.mojado !== null);
   useEffect(() => {
@@ -212,7 +212,7 @@ function Resumen({ vista, contado }: { vista: VistaJugador; contado: boolean }) 
     if (r.ganado < 0) cosas.push(['🤜', `Te robaron ${-r.ganado}`, 'mal']);
     if (r.ganado > 0) cosas.push(['🪙', `+${r.ganado} de oro`, 'bien']);
   }
-  const [icono, titulo, tono] = cosas[0] ?? ['👀', contado ? 'Esta vez, nada' : 'Mirá la tele', 'neutro'];
+  const [icono, titulo, tono] = cosas[0] ?? ['👀', contado ? 'Esta vez, nada' : lejos ? 'A ver qué pasó…' : 'Mirá la tele', 'neutro'];
   return (
     <div key={String(contado)} className={`estado estado-${tono}`}>
       <span className="estado-icono">{icono}</span>
@@ -229,7 +229,15 @@ function Resumen({ vista, contado }: { vista: VistaJugador; contado: boolean }) 
   );
 }
 
-export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (m: MensajeEntrante) => void }) {
+export function JuegoControl({
+  vista,
+  mandar,
+  lejos,
+}: {
+  vista: VistaJugador;
+  mandar: (m: MensajeEntrante) => void;
+  lejos: boolean;
+}) {
   const [pidio, setPidio] = useState(false);
   useEffect(() => {
     if (vista.fase !== 'final') setPidio(false);
@@ -306,10 +314,10 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
             <div className="estado">
               <span className="estado-icono">{ficha.emoji}</span>
               <p className="estado-titulo">Sos este</p>
-              <p>Miren la tele: en unos segundos se elige.</p>
+              <p>{lejos ? 'En unos segundos se elige. El ? tiene todas las reglas.' : 'Miren la tele: en unos segundos se elige.'}</p>
             </div>
           ) : (
-            <Resumen vista={vista} contado={contado} />
+            <Resumen vista={vista} contado={contado} lejos={lejos} />
           )}
           {contado && <Mapa vista={vista} alcanzables={[]} destino={null} bomba={null} apuntando={false} tocar={null} />}
         </>

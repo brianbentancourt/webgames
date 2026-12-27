@@ -7,8 +7,11 @@ export const LIMITES = {
   mesaConBots: 4,
 } as const;
 
-/** Cuántas veces por segundo se mueve el mundo. */
-export const PULSOS = 30;
+/**
+ * Cuántas veces por segundo se mueve el mundo. Lo que se aprieta en el celu espera
+ * hasta el pulso que sigue, así que con menos se siente más lag.
+ */
+export const PULSOS = 60;
 export const PULSO_MS = 1000 / PULSOS;
 
 /** Adentro de una ronda el tiempo se cuenta en pulsos: así el motor no necesita reloj. */
@@ -30,11 +33,13 @@ export const REGLAS = {
   rondas: 3,
   segundosRonda: 70,
 
-  tanque: { radio: 0.36, velocidad: 3.5, giro: 13 },
+  tanque: { radio: 0.36, velocidad: 3.5, giro: 20 },
   bala: { radio: 0.11, velocidad: 7.2, rebotes: 2, vida: 2.8 },
   /** La propia lastima si ya picó y pasó este rato: tirarle a la pared de al lado no es un suicidio. */
   propia: 0.6,
-  /** Con menos empuje que esto, apunta sin moverse. */
+  /** Con menos empuje que esto el pulgar está quieto. */
+  quieto: 0.12,
+  /** Y con menos que esto, apunta sin moverse. */
   soloApunta: 0.35,
   recarga: 0.42,
   /** Cuántas balas propias puede haber en el aire. */

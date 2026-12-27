@@ -12,6 +12,7 @@ import {
 } from '@rebote/core';
 import { Mando } from './Mando.js';
 import { Marco } from './Marco.js';
+import { Pantalla } from './Pantalla.js';
 import { Mesa } from './Mesa.js';
 
 type Mandar = (m: MensajeEntrante) => void;
@@ -54,7 +55,8 @@ function useAviso(aviso: Aviso | null): Aviso | null {
   return visto;
 }
 
-function Jugar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
+/** `pantalla`: el código de la sala cuya pista hay que mostrar acá. `null`: hay tele. */
+function Jugar({ vista, mandar, pantalla }: { vista: VistaJugador; mandar: Mandar; pantalla: string | null }) {
   const yo = vista.jugadores.find((j) => j.id === vista.yo.id)!;
   const { emoji, color } = personaje(yo.asiento);
   const aviso = useAviso(vista.yo.aviso);
@@ -62,14 +64,14 @@ function Jugar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
   const poder = vista.yo.poder === null ? null : NOMBRE_PODER[vista.yo.poder];
 
   let cartel: string;
-  if (vista.fase === 'intro') cartel = 'Mirá la tele: ahí se explica';
-  else if (vista.fase === 'listos') cartel = `Buscá a ${emoji} en la tele`;
+  if (vista.fase === 'intro') cartel = pantalla ? 'Izquierda mueve, derecha tira' : 'Mirá la tele: ahí se explica';
+  else if (vista.fase === 'listos') cartel = pantalla ? `Sos ${emoji}: buscate en la pista` : `Buscá a ${emoji} en la tele`;
   else if (aviso !== null) cartel = textoDe(aviso);
   else if (poder !== null) cartel = `${poder.emoji} ${poder.nombre}: ${poder.que}`;
   else cartel = yo.corona ? '👑 Vas primero: todos te buscan' : `Vas ${vista.yo.puesto}º`;
 
   return (
-    <div className="jugar">
+    <div className={`jugar ${pantalla ? 'con-pantalla' : ''}`}>
       <header className="jugar-barra">
         <span className="ficha">
           <span className="ficha-cara" style={{ background: color }} aria-hidden>
@@ -83,6 +85,7 @@ function Jugar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
           <small>{yo.puntos === 1 ? 'punto' : 'puntos'}</small>
         </strong>
       </header>
+      {pantalla && <Pantalla codigo={pantalla} />}
       <Mando color={color} mandar={mandar} espera={espera}>
         {vista.yo.dormido && (
           <p className="dormido">
@@ -175,9 +178,19 @@ function Final({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
   );
 }
 
-export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
+export function JuegoControl({
+  vista,
+  mandar,
+  lejos,
+  codigo,
+}: {
+  vista: VistaJugador;
+  mandar: Mandar;
+  lejos: boolean;
+  codigo: string;
+}) {
   if (vista.fase === 'intro' || vista.fase === 'listos' || vista.fase === 'jugando') {
-    return <Jugar vista={vista} mandar={mandar} />;
+    return <Jugar vista={vista} mandar={mandar} pantalla={lejos ? codigo : null} />;
   }
   const yo = vista.jugadores.find((j) => j.id === vista.yo.id)!;
   const sigue = RONDAS[vista.ronda];
@@ -197,7 +210,7 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: M
         <>
           <div className="estado">
             <p className="estado-titulo">{sigue ? `Vas ${vista.yo.puesto}º` : '¡Tiempo!'}</p>
-            <p>{sigue ? `Ahora viene: ${sigue.titulo}` : 'Mirá la tele: se viene el podio.'}</p>
+            <p>{sigue ? `Ahora viene: ${sigue.titulo}` : lejos ? 'Se viene el podio.' : 'Mirá la tele: se viene el podio.'}</p>
           </div>
           {sigue && <Mesa vista={vista} />}
         </>

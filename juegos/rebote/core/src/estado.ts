@@ -16,8 +16,10 @@ export interface Tanque extends Punto {
   /** Lo que se movió en el último pulso, en casillas por segundo. */
   vx: number;
   vy: number;
-  /** Hacia dónde apunta, en radianes. */
+  /** Hacia dónde mira, en radianes. */
   a: number;
+  /** Para dónde empujó el pulgar por última vez: el tanque gira hasta ahí. */
+  rumbo: number;
   /** Pulsos que le faltan para volver. `null` es que está en la pista. */
   vuelve: number | null;
   /** Pulsos en los que todavía no le entra nada. */
@@ -62,6 +64,9 @@ export interface Mente {
   reaccion: number;
   /** Cuánto le pifia, en radianes. */
   pifia: number;
+  /** Para dónde se corre de una bala, y hasta qué pulso. */
+  corrida: Punto | null;
+  correHasta: number;
 }
 
 /** Lo último que le pasó, para que el celular lo diga y vibre. */

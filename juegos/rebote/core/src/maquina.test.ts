@@ -5,7 +5,7 @@ import type { Bala, EstadoPartida } from './estado.js';
 import { ALTO, ANCHO, MAPAS, celda, esPiso, indiceDe, pisos } from './mapas.js';
 import { reducir, type Comando, type Participante } from './maquina.js';
 import { premios, ranking } from './premios.js';
-import { leerEntrante } from './protocolo.js';
+import { leerEntrante } from './esquema.js';
 import { proyectarJugador, proyectarTV } from './vistas.js';
 
 const mesa = (personas: number, bots = 0): Participante[] => [
@@ -27,7 +27,7 @@ function pelado(puestos: [number, number][], semilla = 's'): EstadoPartida {
   e.mapa = '.'.repeat(ANCHO * ALTO);
   e.cajas = [];
   e.proximaCaja = 9999;
-  e.jugadores.forEach((j, i) => Object.assign(j.tanque, { x: puestos[i]![0], y: puestos[i]![1], inmune: 0, a: 0 }));
+  e.jugadores.forEach((j, i) => Object.assign(j.tanque, { x: puestos[i]![0], y: puestos[i]![1], inmune: 0, a: 0, rumbo: 0 }));
   return e;
 }
 
@@ -159,7 +159,7 @@ describe('balas', () => {
   it('si casi le apunta, le pega; si no, no', () => {
     const tirar = (angulo: number) => {
       let e = pelado([[4, 6.5], [10, 6.5]]);
-      e.jugadores[0]!.tanque.a = angulo;
+      e.jugadores[0]!.tanque.rumbo = angulo;
       e = hacer(e, { t: 'gatillo', jugador: 'p0', v: true });
       e = hacer(e, { t: 'gatillo', jugador: 'p0', v: false });
       return pasar(e, 1).jugadores[1]!.stats.roto;
@@ -196,6 +196,21 @@ describe('mandos', () => {
     if (!r.ok) return;
     const x = r.estado.jugadores[0]!.tanque.x;
     expect(vencer(r.estado).jugadores[0]!.tanque.x).toBeCloseTo(x + REGLAS.tanque.velocidad / PULSOS);
+  });
+
+  it('el tiro sale para donde apunta el pulgar, sin esperar a que el tanque gire', () => {
+    let e = pelado([[13, 6.5], [20, 2]]);
+    e = hacer(e, { t: 'palanca', jugador: 'p0', x: -100, y: 0 });
+    e = vencer(hacer(e, { t: 'gatillo', jugador: 'p0', v: true }));
+    expect(e.balas).toHaveLength(1);
+    expect(e.balas[0]!.vx).toBeCloseTo(-REGLAS.bala.velocidad);
+  });
+
+  it('un toque de palanca alcanza para darse vuelta', () => {
+    let e = pelado([[13, 6.5], [20, 2]]);
+    e = vencer(hacer(e, { t: 'palanca', jugador: 'p0', x: 0, y: -30 }));
+    e = pasar(hacer(e, { t: 'palanca', jugador: 'p0', x: 0, y: 0 }), 0.3);
+    expect(e.jugadores[0]!.tanque.a).toBeCloseTo(-Math.PI / 2);
   });
 
   it('empujar apenas gira sin moverse', () => {
@@ -288,7 +303,7 @@ describe('vistas y mensajes', () => {
   it('la tele recibe la mesa cuando cambia algo y no en cada pulso', () => {
     let e = pelado([[3, 6.5], [20, 2]]);
     let conMesa = 0;
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < pulsos(1); i++) {
       e = vencer(e);
       if (proyectarTV(e, { restanteMs: null }).mesa !== null) conMesa++;
     }

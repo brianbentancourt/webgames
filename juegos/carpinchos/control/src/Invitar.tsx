@@ -1,14 +1,16 @@
-/** Sin tele, la sala se muestra desde el celu: código, QR y compartir el enlace. */
+/** Sin tele, la sala se muestra desde el celu: código, QR e invitación. */
 
 import { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
+import { BotonInvitar } from './invitacion.js';
 
-export function Invitar({ codigo }: { codigo: string }) {
+export function Invitar({ codigo, publica }: { codigo: string; publica: string | null }) {
   const [qr, setQr] = useState<string | null>(null);
   const url = `${location.origin}${location.pathname}?sala=${codigo}`;
 
   useEffect(() => {
-    QRCode.toDataURL(url, { margin: 1, width: 360 })
+    // Aparte: solo lo baja el celu que muestra la sala.
+    import('qrcode')
+      .then(({ default: QRCode }) => QRCode.toDataURL(url, { margin: 1, width: 360 }))
       .then(setQr)
       .catch((err) => console.error('no se pudo generar el QR:', err));
   }, [url]);
@@ -18,11 +20,7 @@ export function Invitar({ codigo }: { codigo: string }) {
       <p>Que entren con este código o escaneando:</p>
       <p className="invitar-codigo">{codigo}</p>
       {qr && <img src={qr} alt="QR para entrar a la sala" />}
-      {typeof navigator.share === 'function' && (
-        <button type="button" className="grande secundario" onClick={() => void navigator.share({ url }).catch(() => {})}>
-          compartir enlace
-        </button>
-      )}
+      <BotonInvitar codigo={codigo} publica={publica} />
     </div>
   );
 }

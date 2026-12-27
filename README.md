@@ -3,8 +3,8 @@
 Juegos web para jugar con amigos en el living. **La TV es el tablero, los celulares
 son las cartas.**
 
-Nada de esto es para jugar solo ni en línea con desconocidos: la premisa es gente
-sentada en el mismo sillón, hablando. El menú vive en la raíz y cada juego cuelga de
+Nada de esto es para jugar solo ni con desconocidos: la premisa es gente
+sentada en el mismo sillón, hablando. Al que está en otra casa se lo invita por WhatsApp (D30). El menú vive en la raíz y cada juego cuelga de
 su ruta.
 
 ## Los juegos

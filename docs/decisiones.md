@@ -435,8 +435,8 @@ minutos o más a unos 7. Sálvese, ¡Una más! y El Colado siguen esperando a qu
 
 ### D28 — El servidor también sirve para un juego en tiempo real
 
-El motor de Rebote es el mismo tipo de función pura que los demás (D4): el reloj de fase vence 30
-veces por segundo y cada vencimiento es un pulso del mundo. Se agregaron dos cosas a los efectos, y
+El motor de Rebote es el mismo tipo de función pura que los demás (D4): el reloj de fase vence 60
+veces por segundo (eran 30 hasta D32) y cada vencimiento es un pulso del mundo. Se agregaron dos cosas a los efectos, y
 los juegos que no las usan siguen igual:
 
 - `agendar` con `compas: true` cuenta desde cuándo *tenía* que vencer el reloj anterior, no desde
@@ -460,3 +460,86 @@ fue el oro doble. Reglas y números en `juegos/salvese/docs/diseno.md`.
 decidía, y el final no tenía nada de «sálvese quien pueda».
 
 **Qué cambió en el protocolo.** Las vistas (versión 6): una pantalla abierta de antes se recarga sola.
+
+---
+
+### D30 — Jugar desde otra casa
+
+En la sala de espera, el celu tiene «invitar por WhatsApp». El enlace lleva `remoto=1`: ese celu sabe
+que no ve la tele y muestra lo mismo que cuando se juega sin tele. En Sálvese alcanza con el mapa que
+el celu ya tenía. En Rebote la pista va en el mismo celu, arriba del joystick.
+
+El enlace lleva siempre la dirección de internet (`URL_PUBLICA`), aunque la sala se haya abierto por la
+red de casa: los dos caminos llegan al mismo servidor. Viaja en `bienvenida`, junto con el código, así el
+botón nunca se muestra sin ella. El QR sigue con la dirección por la que entró cada pantalla: el que lo
+escanea está ahí, y la red de casa es más corta (D32).
+
+Dos casas también pueden jugar juntas, cada una con su tele: en la segunda se toca «jugar con otra
+casa» y se pone el código de la primera. Los celus de esa casa entran con el QR de su propia tele.
+
+**Cómo.** Un mensaje nuevo, `mirar`: el servidor le manda a esa pantalla la misma vista que a la tele.
+La partida se calcula una sola vez. Un espejo solo mira: no saca jugadores y se puede apagar sin
+cortar nada. La sala sigue siendo de la primera tele: si esa se cierra, se cierra para todos. Medido en
+Rebote, el más pesado: con 5 teles cada una recibe lo mismo que si estuviera sola.
+
+**Descartado.** Transmitir la imagen de la tele por video: agrega demora y otro servicio, y la vista
+ya viaja en unos pocos KB.
+
+---
+
+### D31 — Que abrir un juego baje poco
+
+Medido con las páginas abiertas en una partida: salvo Rebote, casi no usan CPU. Lo que pesaba era la
+descarga, sobre todo por el wifi o los datos de alguien que entra por una invitación.
+
+- El servidor comprime el texto y contesta «no cambió» (304) a lo que el navegador ya tiene.
+- Los fondos y el ícono pasaron a WebP. Los JPG originales quedan en la carpeta, pero no se bajan.
+- `esquema.ts` separa la validación con zod del protocolo: solo la importa el servidor. Una tele o
+  un celu que importe `leerEntrante` vuelve a cargar con toda la librería.
+- El generador de QR del celu se baja recién cuando hay que mostrar uno.
+
+---
+
+### D32 — Rebote: que el tanque le responda al dedo
+
+Al jugarlo, el lag se sentía. Medido con las dos páginas abiertas y la demora de cada red simulada,
+desde que el pulgar se mueve hasta que la tele dibuja el giro (la mitad de las veces, menos que esto):
+
+| | Antes | Ahora |
+|---|---|---|
+| Por el WiFi de la casa | 91 ms | 43 ms |
+| Por la dirección pública | 143 ms | 94 ms |
+
+Ya publicado y sin simular nada, desde la misma PC del servidor: 23 ms por la red de la casa y 74 ms
+por la dirección pública.
+
+**De dónde salía.** De varios lados a la vez: el celu avisaba cada 50 ms, el mundo atendía 30 veces
+por segundo y la tele dibujaba un poco atrasada, a propósito, para que todo se moviera parejo.
+
+**Qué cambió.**
+
+- El mundo avanza 60 veces por segundo y el celu avisa cada 12 ms.
+- La tele dibuja el presente (`cinta.ts`): sigue con la velocidad que traía cada uno y, si el cuadro
+  que llega la desmiente, corrige de a poco. A cambio, en un frenazo puede pasarse unos puntos.
+- El tiro sale para donde apunta el pulgar, sin esperar a que el tanque termine de girar.
+- Una pantalla lenta baja sola la definición de la pista (`definicion.ts`).
+- El protocolo pasó a la versión 2: una pantalla abierta de antes se recarga sola.
+
+**Descartado.** Acortar el recorrido de la palanca: ahorra unos 10 ms y cambia cómo se siente.
+
+---
+
+### D33 — Un corte de la tele pone la partida en pausa
+
+Antes, si la tele se recargaba o perdía el WiFi un segundo, la sala se cerraba y los celulares quedaban
+colgados en la partida vieja. Ahora la sala la espera 2 minutos con el reloj frenado, los celulares
+dicen «Se cortó la tele» y, cuando vuelve, sigue donde estaba. Si no vuelve, avisan que la sala se cerró.
+Corrige a D30: el espejo de la otra casa también espera.
+
+**Cómo.** La tele recibe una `sesion`, como los celulares, y vuelve con ella (`retomar`). La guarda en
+`sessionStorage`: otra pestaña no le saca la sala. Entrar desde el menú abre siempre una sala nueva,
+porque es la única forma de abandonar una partida a la mitad. Un corte de WiFi no cierra el socket: el
+servidor le hace un latido a la tele cada 10 segundos y, si no contesta, la da por cortada (hasta 20 s).
+
+**El nombre** se escribe una vez y vale para todos los juegos (`nombre.ts`), por dirección: la de la red
+de casa y la de internet se acuerdan por separado.

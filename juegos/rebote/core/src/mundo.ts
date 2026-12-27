@@ -1,6 +1,6 @@
 /** Un pulso del mundo. Recibe una copia del estado y la modifica. */
 
-import { pensar, vivo } from './bots.js';
+import { menteNueva, pensar, vivo } from './bots.js';
 import { PULSOS, REGLAS, RONDAS, pulsos } from './config.js';
 import { PODERES, type Bala, type EstadoPartida, type Jugador, type Punto } from './estado.js';
 import { avanzarBala, distancia, girar, lineaLibre, normal, rebotarEn, sacarDeParedes, separar } from './fisica.js';
@@ -8,9 +8,6 @@ import { ALTO, ANCHO, celda, centro, conCelda, esPiso, pisos } from './mapas.js'
 import { crearRng, type Rng } from './rng.js';
 
 const { tanque: TANQUE, bala: BALA } = REGLAS;
-
-/** Cada pulso de una bala se hace en dos: más rápido que esto atravesaría un tanque. */
-const PEDAZOS = 2;
 
 const laRonda = (e: EstadoPartida) => RONDAS[e.ronda - 1]!;
 
@@ -70,15 +67,13 @@ function manejar(e: EstadoPartida, j: Jugador, i: number, rng: Rng): void {
 
   const empuje = Math.hypot(mando.x, mando.y);
   const antes = { x: t.x, y: t.y };
-  if (empuje > 0.12) {
-    const rumbo = Math.atan2(mando.y, mando.x);
-    t.a = girar(t.a, rumbo, TANQUE.giro / PULSOS);
-    if (empuje >= REGLAS.soloApunta) {
-      const v = TANQUE.velocidad * Math.min(1, Math.max(0.6, empuje)) * (t.poder === 'turbo' ? REGLAS.turbo : 1);
-      t.x += (Math.cos(rumbo) * v) / PULSOS;
-      t.y += (Math.sin(rumbo) * v) / PULSOS;
-      sacarDeParedes(e.mapa, t, TANQUE.radio);
-    }
+  if (empuje > REGLAS.quieto) t.rumbo = Math.atan2(mando.y, mando.x);
+  t.a = girar(t.a, t.rumbo, TANQUE.giro / PULSOS);
+  if (empuje >= REGLAS.soloApunta) {
+    const v = TANQUE.velocidad * Math.min(1, Math.max(0.6, empuje)) * (t.poder === 'turbo' ? REGLAS.turbo : 1);
+    t.x += (Math.cos(t.rumbo) * v) / PULSOS;
+    t.y += (Math.sin(t.rumbo) * v) / PULSOS;
+    sacarDeParedes(e.mapa, t, TANQUE.radio);
   }
   t.vx = (t.x - antes.x) * PULSOS;
   t.vy = (t.y - antes.y) * PULSOS;
@@ -107,31 +102,36 @@ export function elegirLugar(e: EstadoPartida, lejosDe: readonly Punto[], rng: Rn
 
 export function aparecer(e: EstadoPartida, i: number, p: Punto): void {
   const j = e.jugadores[i]!;
+  // Mirando al medio, que es donde pasa todo.
+  const a = Math.atan2(ALTO / 2 - p.y, ANCHO / 2 - p.x);
   j.tanque = {
     x: p.x,
     y: p.y,
     vx: 0,
     vy: 0,
-    // Mirando al medio, que es donde pasa todo.
-    a: Math.atan2(ALTO / 2 - p.y, ANCHO / 2 - p.x),
+    a,
+    rumbo: a,
     vuelve: null,
     inmune: pulsos(REGLAS.inmune),
     recarga: 0,
     poder: null,
     dura: 0,
   };
-  j.mente = { camino: [], repiensa: 0, blanco: null, reaccion: 0, pifia: 0 };
+  j.mente = menteNueva();
   e.sucesos.push({ t: 'vuelve', x: p.x, y: p.y, quien: i });
   avisar(e, 'todos');
 }
 
 /* Balas -------------------------------------------------------------------- */
 
-/** Hacia dónde sale el tiro. A las personas se les perdona un poco de puntería. */
+/**
+ * Hacia dónde sale el tiro. El de las personas, para donde apunta el pulgar aunque el
+ * tanque no haya terminado de girar, y se les perdona un poco de puntería.
+ */
 export function apuntar(e: EstadoPartida, i: number): number {
   const { tanque: t, bot } = e.jugadores[i]!;
-  let mejor = t.a;
-  if (bot) return mejor;
+  if (bot) return t.a;
+  let mejor = t.rumbo;
   let menor: number = REGLAS.ayuda.angulo;
   e.jugadores.forEach((j, k) => {
     const o = j.tanque;
@@ -139,7 +139,7 @@ export function apuntar(e: EstadoPartida, i: number): number {
     if (k === i || !vivo(j) || d > REGLAS.ayuda.alcance || !lineaLibre(e.mapa, t, o)) return;
     const vuelo = (d / BALA.velocidad) * 0.6;
     const a = Math.atan2(o.y + o.vy * vuelo - t.y, o.x + o.vx * vuelo - t.x);
-    const dif = Math.abs(normal(a - t.a));
+    const dif = Math.abs(normal(a - t.rumbo));
     if (dif < menor) {
       menor = dif;
       mejor = a;
@@ -173,7 +173,7 @@ function disparar(e: EstadoPartida, j: Jugador, i: number): void {
       edad: 0,
     });
   }
-  t.a = rumbo;
+  t.a = t.rumbo = rumbo;
   t.recarga = pulsos(metralla ? REGLAS.metralla.recarga : REGLAS.recarga);
   // El que tira ya está jugando: se le termina la ventaja.
   t.inmune = 0;
@@ -190,42 +190,40 @@ function volar(e: EstadoPartida, b: Bala): boolean {
   b.edad += 1;
   if (b.edad > pulsos(BALA.vida)) return false;
 
-  for (let n = 0; n < PEDAZOS; n++) {
-    const golpe = avanzarBala(e.mapa, b, 1 / PEDAZOS);
-    if (golpe !== null) {
-      if (golpe.que === '+') {
-        e.mapa = conCelda(e.mapa, golpe.cx, golpe.cy, '.');
-        e.sucesos.push({ t: 'ladrillo', x: golpe.cx + 0.5, y: golpe.cy + 0.5 });
-        avisar(e, 'tele');
-        return false;
-      }
-      if (golpe.que === 'o') {
-        explotar(e, golpe.cx, golpe.cy, b.de);
-        return false;
-      }
-      if (b.rebotes > BALA.rebotes) {
-        e.sucesos.push({ t: 'choque', x: b.x, y: b.y });
-        return false;
-      }
-      e.sucesos.push({ t: 'pica', x: b.x, y: b.y });
+  const golpe = avanzarBala(e.mapa, b, 1 / PULSOS);
+  if (golpe !== null) {
+    if (golpe.que === '+') {
+      e.mapa = conCelda(e.mapa, golpe.cx, golpe.cy, '.');
+      e.sucesos.push({ t: 'ladrillo', x: golpe.cx + 0.5, y: golpe.cy + 0.5 });
+      avisar(e, 'tele');
+      return false;
     }
+    if (golpe.que === 'o') {
+      explotar(e, golpe.cx, golpe.cy, b.de);
+      return false;
+    }
+    if (b.rebotes > BALA.rebotes) {
+      e.sucesos.push({ t: 'choque', x: b.x, y: b.y });
+      return false;
+    }
+    e.sucesos.push({ t: 'pica', x: b.x, y: b.y });
+  }
 
-    for (const [i, j] of e.jugadores.entries()) {
-      const t = j.tanque;
-      if (!vivo(j) || distancia(b, t) > TANQUE.radio + BALA.radio) continue;
-      if (i === b.de && !vuelveContra(b)) continue;
-      if (t.inmune === 0 && t.poder !== 'escudo') {
-        romper(e, i, b.de, b.rebotes > 0 ? 'rebote' : 'directo');
-        return false;
-      }
-      if (t.inmune === 0) {
-        t.poder = null;
-        avisar(e, 'todos');
-      }
-      e.sucesos.push({ t: 'escudo', x: t.x, y: t.y });
-      rebotarEn(b, t);
-      if (b.rebotes > BALA.rebotes || !esPiso(e.mapa, Math.floor(b.x), Math.floor(b.y))) return false;
+  for (const [i, j] of e.jugadores.entries()) {
+    const t = j.tanque;
+    if (!vivo(j) || distancia(b, t) > TANQUE.radio + BALA.radio) continue;
+    if (i === b.de && !vuelveContra(b)) continue;
+    if (t.inmune === 0 && t.poder !== 'escudo') {
+      romper(e, i, b.de, b.rebotes > 0 ? 'rebote' : 'directo');
+      return false;
     }
+    if (t.inmune === 0) {
+      t.poder = null;
+      avisar(e, 'todos');
+    }
+    e.sucesos.push({ t: 'escudo', x: t.x, y: t.y });
+    rebotarEn(b, t);
+    if (b.rebotes > BALA.rebotes || !esPiso(e.mapa, Math.floor(b.x), Math.floor(b.y))) return false;
   }
   return true;
 }

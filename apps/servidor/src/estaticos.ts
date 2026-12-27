@@ -10,9 +10,11 @@
  */
 
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { promisify } from 'node:util';
+import { brotliCompress, constants, gzip } from 'node:zlib';
 
 const TIPOS: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -26,6 +28,27 @@ const TIPOS: Record<string, string> = {
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
 };
+
+/** Las fotos ya vienen comprimidas; el texto baja a un tercio. */
+const COMPRIMIBLES = new Set(['.html', '.js', '.css', '.json', '.svg']);
+const gzipear = promisify(gzip);
+const brotli = promisify(brotliCompress);
+
+/** Cada archivo se comprime una vez y queda en memoria: son pocos y chicos. */
+const comprimidos = new Map<string, Promise<Buffer>>();
+
+function comprimir(archivo: string, version: string, modo: 'br' | 'gzip'): Promise<Buffer> {
+  const clave = `${modo}:${archivo}:${version}`;
+  let hecho = comprimidos.get(clave);
+  if (hecho === undefined) {
+    hecho = readFile(archivo).then((crudo) =>
+      modo === 'br' ? brotli(crudo, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }) : gzipear(crudo),
+    );
+    comprimidos.set(clave, hecho);
+    hecho.catch(() => comprimidos.delete(clave));
+  }
+  return hecho;
+}
 
 export interface Montaje {
   /** Prefijo de URL, con barra final salvo la raíz: '/' o '/control/'. */
@@ -53,16 +76,45 @@ export function crearEstaticos(montajes: Montaje[]) {
       return true;
     }
 
-    const archivo = (await esArchivo(destino)) ? destino : join(montaje.raiz, 'index.html');
-    if (!(await esArchivo(archivo))) return false;
+    let archivo = destino;
+    let datos = await datosDe(archivo);
+    if (datos === null) {
+      archivo = join(montaje.raiz, 'index.html');
+      datos = await datosDe(archivo);
+    }
+    if (datos === null) return false;
 
     const conHash = relativa.startsWith('assets/') && !archivo.endsWith('index.html');
-    res.writeHead(200, {
+    const version = `${datos.size.toString(36)}-${Math.round(datos.mtimeMs).toString(36)}`;
+    const etag = `W/"${version}"`;
+    const cabeceras: Record<string, string> = {
       'content-type': TIPOS[extname(archivo)] ?? 'application/octet-stream',
+      // Con esto `no-cache` pregunta si cambió en vez de bajar todo de nuevo.
+      etag,
       // Solo los assets de Vite llevan hash en el nombre. El índice y lo que sale
       // de `public/` (portadas, fondos) cambian sin cambiar de nombre.
       'cache-control': conHash ? 'public, max-age=31536000, immutable' : 'no-cache',
-    });
+    };
+    const comprimible = COMPRIMIBLES.has(extname(archivo));
+    if (comprimible) cabeceras['vary'] = 'accept-encoding';
+
+    if (req.headers['if-none-match']?.split(',').some((e) => e.trim() === etag)) {
+      res.writeHead(304, cabeceras).end();
+      return true;
+    }
+
+    const acepta = String(req.headers['accept-encoding'] ?? '');
+    const modo = !comprimible ? null : /\bbr\b/.test(acepta) ? 'br' : /\bgzip\b/.test(acepta) ? 'gzip' : null;
+    if (modo !== null) {
+      const cuerpo = await comprimir(archivo, version, modo).catch(() => null);
+      if (cuerpo !== null) {
+        res.writeHead(200, { ...cabeceras, 'content-encoding': modo, 'content-length': cuerpo.length });
+        res.end(req.method === 'HEAD' ? undefined : cuerpo);
+        return true;
+      }
+    }
+
+    res.writeHead(200, { ...cabeceras, 'content-length': datos.size });
 
     if (req.method === 'HEAD') {
       res.end();
@@ -73,10 +125,11 @@ export function crearEstaticos(montajes: Montaje[]) {
   };
 }
 
-async function esArchivo(ruta: string): Promise<boolean> {
+async function datosDe(ruta: string): Promise<{ size: number; mtimeMs: number } | null> {
   try {
-    return (await stat(ruta)).isFile();
+    const datos = await stat(ruta);
+    return datos.isFile() ? datos : null;
   } catch {
-    return false;
+    return null;
   }
 }

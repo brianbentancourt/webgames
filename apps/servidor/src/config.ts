@@ -18,6 +18,15 @@ const vacioComoAusente = (v: unknown) => (v === '' ? undefined : v);
 
 const Entorno = z.object({
   PUERTO: z.coerce.number().int().default(8787),
+  /** Por dónde se entra desde internet. Sin ella, se invita con la dirección por la que entró cada celu. */
+  URL_PUBLICA: z.preprocess(
+    vacioComoAusente,
+    z
+      .string()
+      .url()
+      .transform((url) => new URL(url).origin)
+      .optional(),
+  ),
   /** Sin clave el servidor corre igual: todo relato sale del respaldo del tablero. */
   GROQ_API_KEY: z.preprocess(vacioComoAusente, z.string().optional()),
   /** El más rápido y barato de la familia (07-capa-llm.md § Costo y modelo). */

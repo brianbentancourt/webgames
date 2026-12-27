@@ -12,6 +12,9 @@ import { useConexion } from './conexion.js';
 import { useDespierto } from './despierto.js';
 import { JuegoControl } from './JuegoControl.js';
 import { Marco } from './Marco.js';
+import { SinTele } from './SinTele.js';
+import { guardarNombre, nombreGuardado } from './nombre.js';
+import { BotonInvitar, direccion, estaLejos, invitado } from './invitacion.js';
 
 /** Lo que el servidor dice en código, dicho para una persona con el celu en la mano. */
 const ERRORES: Partial<Record<CodigoError, string>> = {
@@ -82,7 +85,7 @@ function Entrada({
             spellCheck={false}
             inputMode="text"
           />
-          <span className="campo-ayuda">son las 4 letras grandes de la tele</span>
+          <span className="campo-ayuda">{invitado() ? 'ya viene en la invitación' : 'son las 4 letras grandes de la tele'}</span>
         </label>
         <label className="campo">
           <span className="campo-etiqueta">tu nombre</span>
@@ -104,7 +107,13 @@ function Entrada({
           {cargando ? 'entrando…' : 'entrar'}
         </button>
         <span className="campo-ayuda">
-          Este juego necesita una pantalla grande: abrí <strong>{location.host}/rebote</strong> en la tele o en una compu.
+          {invitado() ? (
+            'La pista la vas a ver acá, arriba del joystick.'
+          ) : (
+            <>
+              Este juego necesita una pantalla grande: abrí <strong>{location.host}/rebote</strong> en la tele o en una compu.
+            </>
+          )}
         </span>
       </form>
     </Marco>
@@ -117,6 +126,8 @@ function SalaDeEspera({
   bots,
   cuentaRegresiva,
   codigo,
+  publica,
+  lejos,
   mandar,
 }: {
   miId: string | null;
@@ -124,6 +135,8 @@ function SalaDeEspera({
   bots: boolean;
   cuentaRegresiva: number | null;
   codigo: string;
+  publica: string | null;
+  lejos: boolean;
   mandar: (m: MensajeEntrante) => void;
 }) {
   const asiento = Math.max(0, jugadores.findIndex((j) => j.id === miId));
@@ -140,7 +153,7 @@ function SalaDeEspera({
           <span className="cuenta" key={cuentaRegresiva}>
             {cuentaRegresiva}
           </span>
-          <p>Mirá la tele.</p>
+          <p>{lejos ? 'Ya arranca.' : 'Mirá la tele.'}</p>
         </div>
       ) : (
         <>
@@ -159,6 +172,7 @@ function SalaDeEspera({
               </li>
             ))}
           </ul>
+          <BotonInvitar codigo={codigo} publica={publica} />
           <div className="acciones">
             {jugadores.length < LIMITES.mesaConBots && (
               <label className="opcion-bots">
@@ -183,7 +197,7 @@ function SalaDeEspera({
 export function App() {
   useDespierto();
   const [codigo, setCodigo] = useState('');
-  const [nombre, setNombre] = useState('');
+  const [nombre, setNombre] = useState(nombreGuardado);
   const [dentro, setDentro] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -193,17 +207,26 @@ export function App() {
   const [jugadores, setJugadores] = useState<EnSala[]>([]);
   const [miId, setMiId] = useState<string | null>(null);
   const [bots, setBots] = useState(true);
+  /** La sala tiene tele, pero este celu está en otro lado y no la ve. */
+  const [lejos, setLejos] = useState(false);
+  /** La página de este juego desde internet: es la que va en las invitaciones. */
+  const [publica, setPublica] = useState<string | null>(null);
 
   const [volviendoSolo, setVolviendoSolo] = useState(false);
+  const [tele, setTele] = useState<'cortada' | 'volvio' | 'cerrada'>('volvio');
 
   const { estado, mandar, desactualizado } = useConexion((msg) => {
     if (msg.t === 'bienvenida' && msg.jugador !== undefined) {
       setVolviendoSolo(false);
       setDentro(true);
+      setTele('volvio');
       setMiId(msg.jugador);
+      const deLejos = estaLejos(msg.sala);
+      setLejos(deLejos);
+      setPublica(msg.direccionPublica ?? null);
       setCodigo(msg.sala);
       // Que al recargar la página vuelva a esta sala y no a la de un QR viejo.
-      history.replaceState(null, '', `?sala=${msg.sala}`);
+      history.replaceState(null, '', direccion(msg.sala, deLejos));
       setError(null);
       setCargando(false);
     }
@@ -216,6 +239,8 @@ export function App() {
         setVolviendoSolo(false);
         setCargando(false);
         setCodigo('');
+        // Estaba jugando: hay que decirle que la sala ya no está.
+        if (dentro) setTele('cerrada');
         return;
       }
       if (msg.codigo === 'sesion_invalida') {
@@ -224,7 +249,11 @@ export function App() {
         mandar({ t: 'unirse', sala: codigo, nombre: nombre.trim() });
         return;
       }
-      setError(ERRORES[msg.codigo] ?? msg.mensaje);
+      setError(
+        msg.codigo === 'sala_inexistente' && invitado()
+          ? 'Esa sala ya se cerró. Pedí que te inviten de nuevo.'
+          : (ERRORES[msg.codigo] ?? msg.mensaje),
+      );
       setCargando(false);
     }
     if (msg.t === 'sala') {
@@ -240,6 +269,13 @@ export function App() {
       setVistaJuego(msg.vista);
     }
     if (msg.t === 'en_espera') setEnEspera(true);
+    if (msg.t === 'tele') {
+      setTele(msg.estado);
+      if (msg.estado === 'cerrada') {
+        localStorage.removeItem('rebote.sesion');
+        localStorage.removeItem('rebote.sala');
+      }
+    }
   });
 
   useEffect(() => {
@@ -278,7 +314,7 @@ export function App() {
     if (cargando) return;
     setCargando(true);
     setError(null);
-    localStorage.setItem('rebote.nombre', nombre.trim());
+    guardarNombre(nombre.trim());
     const salaGuardada = localStorage.getItem('rebote.sala');
     const sesionGuardada = localStorage.getItem('rebote.sesion');
     mandar({
@@ -315,6 +351,8 @@ export function App() {
     );
   }
 
+  if (tele !== 'volvio') return <SinTele cerrada={tele === 'cerrada'} />;
+
   if (enEspera) {
     return (
       <Marco ficha={{ color: '#6b6b6b', emoji: '⏳', nombre: nombre || 'vos' }}>
@@ -331,7 +369,7 @@ export function App() {
     );
   }
 
-  if (vistaJuego) return <JuegoControl vista={vistaJuego} mandar={mandar} />;
+  if (vistaJuego) return <JuegoControl vista={vistaJuego} mandar={mandar} lejos={lejos} codigo={codigo} />;
 
   if (!dentro && volviendoSolo) {
     return (
@@ -365,6 +403,8 @@ export function App() {
       bots={bots}
       cuentaRegresiva={cuentaRegresiva}
       codigo={codigo}
+      publica={publica}
+      lejos={lejos}
       mandar={mandar}
     />
   );

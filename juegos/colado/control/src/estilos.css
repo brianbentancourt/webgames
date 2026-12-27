@@ -622,3 +622,46 @@ button:disabled {
   color: var(--suave);
   box-shadow: none;
 }
+
+/* Invitar a alguien que está en otro lado. */
+.invitar-lejos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  text-align: center;
+}
+
+.invitar-whatsapp {
+  width: 100%;
+  padding: 12px;
+  border-radius: 16px;
+  background: #25d366;
+  color: #06250f;
+  font-size: 20px;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.invitar-whatsapp small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.marco .invitar-otra {
+  border: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--suave);
+  font-size: 15px;
+  font-weight: 400;
+  text-decoration: underline;
+  padding: 10px;
+}
+
+.invitar-ojo {
+  color: var(--suave);
+  font-size: 14px;
+}

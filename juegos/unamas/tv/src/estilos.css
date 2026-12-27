@@ -1112,3 +1112,42 @@ ul {
   border-radius: calc(2 * var(--v));
   box-shadow: 0 calc(1 * var(--v)) 0 rgba(0, 0, 0, 0.4);
 }
+
+/* Jugar con otra casa. */
+.otra-tele {
+  padding: calc(1 * var(--v)) calc(2.4 * var(--v));
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: calc(2.2 * var(--v));
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.otra-tele:disabled {
+  opacity: 0.45;
+}
+
+.otra-tele-form,
+.otra-tele-form label {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  font-size: calc(2.2 * var(--v));
+}
+
+.otra-tele-form input {
+  width: 6em;
+  padding: calc(0.8 * var(--v));
+  border: 2px solid currentColor;
+  border-radius: calc(1 * var(--v));
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-align: center;
+}

@@ -701,3 +701,99 @@ button:disabled {
   color: var(--suave);
   box-shadow: none;
 }
+
+/* Invitar a alguien que está en otro lado. */
+.invitar-lejos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  text-align: center;
+}
+
+.invitar-whatsapp {
+  width: 100%;
+  padding: 12px;
+  border-radius: 16px;
+  background: #25d366;
+  color: #06250f;
+  font-size: 20px;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.invitar-whatsapp small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.marco .invitar-otra {
+  border: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--suave);
+  font-size: 15px;
+  font-weight: 400;
+  text-decoration: underline;
+  padding: 10px;
+}
+
+.invitar-ojo {
+  color: var(--suave);
+  font-size: 14px;
+}
+
+/* Jugar desde lejos: la pista va en el mismo celu, arriba del joystick. */
+.pantalla {
+  flex: none;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 55vh;
+  border: 0;
+  /* El dedo que se escapa del joystick no toca la pista. */
+  pointer-events: none;
+}
+
+/* Acostado la pista ocupa todo y los pulgares van encima, casi transparentes. */
+@media (orientation: landscape) {
+  .con-pantalla .pantalla {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  .con-pantalla .jugar-barra,
+  .con-pantalla .mando {
+    z-index: 1;
+  }
+
+  .con-pantalla .zona-palanca {
+    border-right: 0;
+  }
+
+  .con-pantalla .palanca,
+  .con-pantalla .gatillo {
+    top: 62%;
+    opacity: 0.45;
+  }
+
+  .con-pantalla .palanca {
+    left: 90px;
+  }
+
+  .con-pantalla .gatillo {
+    left: auto;
+    right: 16px;
+    width: 120px;
+    translate: 0 -50%;
+    font-size: 20px;
+  }
+
+  .con-pantalla .zona-nombre {
+    display: none;
+  }
+}

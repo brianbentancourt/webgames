@@ -33,8 +33,8 @@ export function Muestra() {
   useEffect(() => {
     const cual = cinta.current!;
     let e: EstadoPartida | null = null;
-    const id = setInterval(() => {
-      if (document.hidden) return;
+    let sigue = performance.now();
+    const pulso = () => {
       if (e === null || e.fase === 'tabla') {
         const semilla = crearRng(String(Date.now())).siguiente().toString();
         const jugadores = ['a', 'b', 'c', 'd'].map((x) => ({ id: x, nombre: x, bot: true }));
@@ -46,7 +46,16 @@ export function Muestra() {
       const r = reducir(e, { t: 'vencio_fase' });
       if (!r.ok) return;
       e = r.estado;
-      if (e.fase === 'jugando') cual.llego(proyectarTV(e, { restanteMs: null }), performance.now());
+      if (e.fase === 'jugando') cual.llego(proyectarTV(e, { restanteMs: null }), sigue);
+    };
+    const id = setInterval(() => {
+      const ahora = performance.now();
+      if (document.hidden || ahora - sigue > 250) {
+        sigue = ahora;
+        return;
+      }
+      // Una tele lenta atiende tarde: se hacen todos los pulsos que faltan.
+      for (; sigue <= ahora; sigue += PULSO_MS) pulso();
     }, PULSO_MS);
     return () => clearInterval(id);
   }, []);

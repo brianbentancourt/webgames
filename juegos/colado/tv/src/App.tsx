@@ -5,8 +5,9 @@
 
 import { LIMITES, personaje, type VistaTV } from '@colado/core';
 import QRCode from 'qrcode';
-import { useEffect, useState } from 'react';
-import { useConexion } from './conexion.js';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { ESPEJO_DE, useConexion } from './conexion.js';
+import { OtraTele, SalaPerdida, TeleCortada } from './OtraTele.js';
 import { JuegoTV } from './JuegoTV.js';
 import { useSonido } from './sonido.js';
 
@@ -76,6 +77,7 @@ function Sala({
               🔇 Activar sonido
             </button>
           )}
+          <OtraTele />
           <a href="/">← juegos</a>
         </div>
       </header>
@@ -98,9 +100,11 @@ function Sala({
                 <span className="sala-emoji">{personaje(i).emoji}</span>
                 <span className="sala-nombre">{j.nombre}</span>
                 <span className="sala-check">{j.listo ? '✓' : '…'}</span>
-                <button onClick={() => quitar(j.id)} title={`Sacar a ${j.nombre}`}>
-                  ×
-                </button>
+                {!ESPEJO_DE && (
+                  <button onClick={() => quitar(j.id)} title={`Sacar a ${j.nombre}`}>
+                    ×
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -133,7 +137,7 @@ function Sala({
 }
 
 export function App() {
-  const { estado, ultimo, mandar, desactualizado } = useConexion();
+  const { estado, ultimo, mandar, desactualizado, salaPerdida, teleCortada } = useConexion();
   const [codigo, setCodigo] = useState<string | null>(null);
   const [jugadores, setJugadores] = useState<JugadorEnSala[]>([]);
   const [cuentaRegresiva, setCuentaRegresiva] = useState<number | null>(null);
@@ -141,8 +145,12 @@ export function App() {
 
   const mudo = useSonido();
 
-  useEffect(() => {
-    if (ultimo === null) return;
+  // Antes de pintar: al volver de un corte no tiene que asomar la sala de espera.
+  useLayoutEffect(() => {
+    if (ultimo === null) {
+      setVista(null);
+      return;
+    }
     if (ultimo.t === 'sala') {
       setCodigo(ultimo.codigo);
       setJugadores(ultimo.jugadores);
@@ -161,14 +169,18 @@ export function App() {
     );
   }
 
+  if (salaPerdida) return <SalaPerdida />;
+
   if (estado !== 'abierta') {
     return (
       <main className="aviso-pantalla">
         <p className="aviso-titulo">El Colado</p>
-        <p>buscando el servidor…</p>
+        <p>{codigo ? 'Se cortó la conexión. Volviendo a la sala…' : 'buscando el servidor…'}</p>
       </main>
     );
   }
+
+  if (teleCortada) return <TeleCortada />;
 
   if (vista) return <JuegoTV vista={vista} codigo={codigo} />;
 

@@ -7,10 +7,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import type { MesaTV, VistaTV } from '@rebote/core';
+import type { VistaConMesa } from '@rebote/core';
 import { LIMITES, REGLAS, personaje } from '@rebote/core';
 import { Cinta } from './cinta.js';
-import { useConexion } from './conexion.js';
+import { ESPEJO_DE, useConexion } from './conexion.js';
+import { OtraTele, SalaPerdida, TeleCortada } from './OtraTele.js';
 import { Dibujo } from './Dibujo.js';
 import { JuegoTV } from './JuegoTV.js';
 import { Muestra } from './Pista.js';
@@ -21,9 +22,6 @@ interface JugadorEnSala {
   nombre: string;
   listo: boolean;
 }
-
-/** La vista que mira React: siempre con la mesa puesta. */
-export type VistaConMesa = VistaTV & { mesa: MesaTV };
 
 /**
  * Adónde mandar a los celulares. En producción el control cuelga del mismo
@@ -88,6 +86,7 @@ function Sala({
               🔇 Activar sonido
             </button>
           )}
+          <OtraTele />
           <a href="/">← juegos</a>
         </div>
       </header>
@@ -108,9 +107,11 @@ function Sala({
                 <span className="sala-emoji">{personaje(i).emoji}</span>
                 <span className="sala-nombre">{j.nombre}</span>
                 {j.listo && <span className="sala-check">✓</span>}
-                <button onClick={() => quitar(j.id)} title={`Sacar a ${j.nombre}`}>
-                  ×
-                </button>
+                {!ESPEJO_DE && (
+                  <button onClick={() => quitar(j.id)} title={`Sacar a ${j.nombre}`}>
+                    ×
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -167,7 +168,7 @@ export function App() {
   cinta.current ??= new Cinta();
   const pelicula = cinta.current;
 
-  const { estado, mandar, desactualizado } = useConexion((msg) => {
+  const { estado, mandar, desactualizado, salaPerdida, teleCortada } = useConexion((msg) => {
     if (msg.t === 'sala') {
       setCodigo(msg.codigo);
       setJugadores(msg.jugadores);
@@ -177,10 +178,9 @@ export function App() {
       pelicula.vaciar();
     }
     if (msg.t === 'tv') {
-      const { mesa } = msg.vista;
       pelicula.llego(msg.vista, performance.now());
       // React se entera solo cuando cambió algo más que los tanques y las balas.
-      if (mesa !== null) setVista({ ...msg.vista, mesa });
+      if (msg.vista.mesa !== null) setVista(msg.vista);
     }
   });
 
@@ -197,14 +197,18 @@ export function App() {
     );
   }
 
+  if (salaPerdida) return <SalaPerdida />;
+
   if (estado !== 'abierta') {
     return (
       <main className="aviso-pantalla">
         <p className="aviso-titulo brasa">Rebote</p>
-        <p className="aviso-texto">buscando el servidor…</p>
+        <p className="aviso-texto">{codigo ? 'Se cortó la conexión. Volviendo a la sala…' : 'buscando el servidor…'}</p>
       </main>
     );
   }
+
+  if (teleCortada) return <TeleCortada />;
 
   if (vista) return <JuegoTV vista={vista} cinta={pelicula} codigo={codigo} />;
 

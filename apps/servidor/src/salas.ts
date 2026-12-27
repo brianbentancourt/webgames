@@ -25,7 +25,16 @@ export interface Asiento {
 export interface Sala {
   codigo: string;
   juego: IdMotor;
+  /** `null` si se juega sin tele, o si la tele se cortó y se la espera. */
   tv: WebSocket | null;
+  /** Con esto vuelve la tele que se cortó. Falta si la sala se abrió sin tele. */
+  sesionTv?: string;
+  /** Cuánto se espera a la tele que se cortó. Mientras existe, la partida está en pausa. */
+  teleTimerId?: NodeJS.Timeout;
+  /** Lo que le quedaba a la fase cuando se puso en pausa. */
+  pausadaConMs?: number;
+  /** Pantallas que ven lo mismo que la tele, en el celu de los que juegan desde lejos. */
+  espejos: Set<WebSocket>;
   asientos: Map<string, Asiento>;
   /** Completar la mesa con bots. */
   bots: boolean;
@@ -62,6 +71,8 @@ export function crearSala(tv: WebSocket | null, juego: IdMotor): Sala {
     codigo,
     juego,
     tv,
+    ...(tv !== null ? { sesionTv: randomUUID() } : {}),
+    espejos: new Set(),
     asientos: new Map(),
     bots: true,
     creadaEn: Date.now(),
@@ -82,7 +93,9 @@ export function cerrarSala(codigo: string): void {
     if (sala.lobbyTimerId) clearTimeout(sala.lobbyTimerId);
     if (sala.faseTimerId) clearTimeout(sala.faseTimerId);
     if (sala.vacioTimerId) clearTimeout(sala.vacioTimerId);
+    if (sala.teleTimerId) clearTimeout(sala.teleTimerId);
     salas.delete(codigo);
+    for (const espejo of sala.espejos) espejo.close();
   }
 }
 
@@ -124,6 +137,16 @@ export function desconectar(sala: Sala, id: string): void {
   if (asiento !== undefined) asiento.socket = null;
 }
 
+export const seJuegaSinTele = (sala: Sala): boolean => sala.sesionTv === undefined;
+
+/** Se está esperando a que vuelva la tele. */
+export const enPausa = (sala: Sala): boolean => sala.teleTimerId !== undefined;
+
+export function dejarDeMirar(socket: WebSocket): void {
+  for (const sala of salas.values()) sala.espejos.delete(socket);
+}
+
+/** La sala de una tele o de un jugador. Un espejo no es de nadie: solo mira. */
 export function salaDe(socket: WebSocket): Sala | undefined {
   for (const sala of salas.values()) {
     if (sala.tv === socket) return sala;

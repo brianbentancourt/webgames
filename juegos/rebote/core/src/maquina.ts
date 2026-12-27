@@ -12,6 +12,7 @@
 import { PULSO_MS, REGLAS, RONDAS, TIEMPOS, pulsos } from './config.js';
 import type { EstadoPartida, Jugador, JugadorId, Mando, Punto, Tanque } from './estado.js';
 import { MAPAS } from './mapas.js';
+import { menteNueva } from './bots.js';
 import { aparecer, elegirLugar, pulsoDelMundo } from './mundo.js';
 import { crearRng } from './rng.js';
 
@@ -155,6 +156,7 @@ const TANQUE_NUEVO: Tanque = {
   vx: 0,
   vy: 0,
   a: 0,
+  rumbo: 0,
   vuelve: null,
   inmune: 0,
   recarga: 0,
@@ -170,7 +172,7 @@ const jugadorNuevo = (p: Participante): Jugador => ({
   enRonda: 0,
   tanque: { ...TANQUE_NUEVO },
   mando: { x: 0, y: 0, gatillo: false, toque: false, ultimo: 0 },
-  mente: { camino: [], repiensa: 0, blanco: null, reaccion: 0, pifia: 0 },
+  mente: menteNueva(),
   dormido: false,
   racha: 0,
   aviso: null,

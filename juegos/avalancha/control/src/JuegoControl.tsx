@@ -93,7 +93,7 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
 
   const aviso =
     fase === 'intro'
-      ? 'Ya arranca. Mirá la tele.'
+      ? 'Ya arranca.'
       : fase === 'resumen'
         ? cierre?.ganador === miId
           ? '¡Ganaste la ronda!'

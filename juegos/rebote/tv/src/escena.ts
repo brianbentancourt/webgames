@@ -15,6 +15,7 @@ import {
   type Suceso,
 } from '@rebote/core';
 import type { BalaVista, Cinta, TanqueVisto } from './cinta.js';
+import { definicion } from './definicion.js';
 
 interface Paleta {
   piso: [string, string];
@@ -98,8 +99,11 @@ export interface OpcionesEscena {
 }
 
 export function crearEscena(tela: HTMLCanvasElement, cinta: Cinta, opciones: OpcionesEscena): () => void {
-  const c = tela.getContext('2d')!;
+  // Sin transparencia: el fondo tapa todo, y así la pantalla la mezcla más rápido.
+  const c = tela.getContext('2d', { alpha: false })!;
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Con qué parte de la definición se hizo la tela. */
+  let parte = 0;
   let T = 0;
   let pedido = 0;
   let antes = performance.now();
@@ -123,9 +127,11 @@ export function crearEscena(tela: HTMLCanvasElement, cinta: Cinta, opciones: Opc
     const css = Math.floor(Math.min(caja.width / ANCHO, caja.height / ALTO) * 100) / 100;
     // Más de 1920 puntos de ancho no se nota desde el sillón, y la tele lo sufre.
     const puntos = Math.min(devicePixelRatio || 1, 1920 / Math.max(1, css * ANCHO));
-    const nuevo = css * Math.max(puntos, 1);
+    parte = definicion.parte;
+    const nuevo = css * puntos * parte;
     if (Math.abs(nuevo - T) < 0.01) return;
     T = nuevo;
+    definicion.asentar();
     tela.width = Math.round(T * ANCHO);
     tela.height = Math.round(T * ALTO);
     tela.style.width = `${css * ANCHO}px`;
@@ -528,11 +534,15 @@ export function crearEscena(tela: HTMLCanvasElement, cinta: Cinta, opciones: Opc
 
   const cuadro = (ahora: number) => {
     pedido = requestAnimationFrame(cuadro);
-    const dt = Math.min(0.05, Math.max(0, (ahora - antes) / 1000));
+    const paso = ahora - antes;
+    const dt = Math.min(0.05, Math.max(0, paso / 1000));
     antes = ahora;
     if (T === 0 || cinta.mesa === null) return;
 
     const { tanques, balas, sucesos } = cinta.en(ahora);
+    // Se mide peleando: en la cuenta regresiva cualquier tele llega.
+    if (balas.length > 0) definicion.paso(paso);
+    if (parte !== definicion.parte) medir();
     if (corte !== cinta.corte) {
       corte = cinta.corte;
       quemados = lienzo(tela.width, tela.height);

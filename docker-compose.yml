@@ -7,6 +7,9 @@ services:
     ports:
       - '8787:8787'
     environment:
+      # Por dónde se entra desde internet: el hostname del túnel de abajo. Va en las
+      # invitaciones, para que sirvan aunque la partida se juegue por la red de casa.
+      URL_PUBLICA: https://juegos.brianbentancourt.com
       # Sin clave el juego corre entero con los textos de respaldo de cada tablero.
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       MODELO: ${MODELO:-}

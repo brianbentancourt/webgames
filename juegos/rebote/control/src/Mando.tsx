@@ -9,8 +9,8 @@ import type { MensajeEntrante } from '@rebote/core';
 
 /** Hasta dónde hay que arrastrar para ir a fondo, en puntos de pantalla. */
 const RADIO = 52;
-/** Veinte avisos por segundo son bastantes: el mundo se mueve treinta. */
-const ENTRE_AVISOS_MS = 50;
+/** Un poco menos que un pulso: cada movimiento del dedo entra en el que sigue, y más seguido no se vería. */
+const ENTRE_AVISOS_MS = 12;
 /** Mientras hay un dedo apoyado se repite, por si un aviso se perdió en un corte. */
 const LATIDO_MS = 1000;
 

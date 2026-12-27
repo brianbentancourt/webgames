@@ -1,12 +1,24 @@
 /** Los bots. Juegan con el mismo joystick que las personas, y pifian como ellas. */
 
 import { REGLAS, pulsos } from './config.js';
-import type { EstadoPartida, Jugador, Punto } from './estado.js';
+import type { EstadoPartida, Jugador, Mente, Punto } from './estado.js';
 import { distancia, lineaLibre, normal } from './fisica.js';
 import { ALTO, ANCHO, centro, indiceDe, pisos, type Mapa } from './mapas.js';
 import type { Rng } from './rng.js';
 
 const ALCANCE = 10;
+/** Cuántos segundos sostiene un bot el lado que eligió para esquivar: si no, tiembla. */
+const ESQUIVA = 0.2;
+
+export const menteNueva = (): Mente => ({
+  camino: [],
+  repiensa: 0,
+  blanco: null,
+  reaccion: 0,
+  pifia: 0,
+  corrida: null,
+  correHasta: 0,
+});
 
 export const vivo = (j: Jugador) => !j.dormido && j.tanque.vuelve === null;
 
@@ -121,6 +133,9 @@ export function pensar(e: EstadoPartida, i: number, rng: Rng): void {
     }
   }
 
-  const corrida = esquivar(e, i);
-  if (corrida !== null) Object.assign(mando, corrida);
+  if (e.tick >= mente.correHasta) {
+    mente.corrida = esquivar(e, i);
+    if (mente.corrida !== null) mente.correHasta = e.tick + pulsos(ESQUIVA);
+  }
+  if (mente.corrida !== null) Object.assign(mando, mente.corrida);
 }

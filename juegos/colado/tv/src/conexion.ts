@@ -18,11 +18,31 @@ export const URL_SERVIDOR: string =
       `ws://${location.hostname}:8787/ws/colado`
     : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/colado`);
 
+/** Esta pantalla mira la sala de otra tele: es la de la segunda casa. */
+export const ESPEJO_DE = new URLSearchParams(location.search).get('ver')?.toUpperCase() ?? null;
+
+const CLAVE_SALA = 'colado.tele';
+
+// Volver a entrar desde el menú es empezar de nuevo; recargar es seguir donde estaba.
+// Va en sessionStorage para que otra pestaña no le saque la sala a esta.
+const entrada = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+if (entrada?.type !== 'reload' && entrada?.type !== 'back_forward') sessionStorage.removeItem(CLAVE_SALA);
+
+function saludo(): MensajeEntrante {
+  if (ESPEJO_DE) return { t: 'mirar', sala: ESPEJO_DE };
+  const guardada = sessionStorage.getItem(CLAVE_SALA);
+  return guardada ? { t: 'abrir_sala', retomar: JSON.parse(guardada) as { sala: string; sesion: string } } : { t: 'abrir_sala' };
+}
+
 export function useConexion() {
   const [estado, setEstado] = useState<'conectando' | 'abierta' | 'cerrada'>('conectando');
   const [ultimo, setUltimo] = useState<MensajeSaliente | null>(null);
   /** El servidor habla otra versión y recargarse no alcanzó. */
   const [desactualizado, setDesactualizado] = useState(false);
+  /** La sala que se quería mirar no existe, o se cerró. */
+  const [salaPerdida, setSalaPerdida] = useState(false);
+  /** Solo en un espejo: la tele que manda se cortó y la partida está en pausa. */
+  const [teleCortada, setTeleCortada] = useState(false);
   const socket = useRef<WebSocket | null>(null);
 
   useEffect(() => {
@@ -37,6 +57,7 @@ export function useConexion() {
       setEstado('conectando');
       const ws = new WebSocket(URL_SERVIDOR);
       socket.current = ws;
+      let pintable = false;
 
       ws.onopen = () => {
         clearInterval(latido);
@@ -44,13 +65,19 @@ export function useConexion() {
           if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'ping' } satisfies MensajeEntrante));
         }, INTERVALO_PING_MS);
         intento = 0;
-        setEstado('abierta');
-        ws.send(JSON.stringify({ t: 'abrir_sala' } satisfies MensajeEntrante));
+        setTeleCortada(false);
+        ws.send(JSON.stringify(saludo()));
       };
       ws.onmessage = (ev) => {
         const msg = JSON.parse(ev.data as string) as MensajeSaliente;
         // El pong solo confirma que el socket vive: no cambia nada que pintar.
         if (msg.t === 'pong') return;
+        if (ESPEJO_DE && msg.t === 'error') {
+          vivo = false;
+          setSalaPerdida(true);
+          ws.close();
+          return;
+        }
         if (msg.t === 'bienvenida') {
           // La TV se queda prendida horas: es la que más probabilidad tiene de
           // atravesar un deploy con el JS viejo en memoria (ver protocolo.ts).
@@ -70,12 +97,25 @@ export function useConexion() {
             return;
           }
           sessionStorage.removeItem(CLAVE_REINTENTO_VERSION);
+          if (msg.sesion !== undefined) {
+            sessionStorage.setItem(CLAVE_SALA, JSON.stringify({ sala: msg.sala, sesion: msg.sesion }));
+          }
+        }
+        if (msg.t === 'tele') {
+          setTeleCortada(msg.estado === 'cortada');
+          return;
+        }
+        // Recién con algo que pintar: si no, se vería un instante lo de antes del corte.
+        if (!pintable && (msg.t === 'sala' || msg.t === 'tv')) {
+          pintable = true;
+          setEstado('abierta');
         }
         setUltimo(msg);
       };
       ws.onclose = () => {
         clearInterval(latido);
         setEstado('cerrada');
+        setUltimo(null);
         if (!vivo) return;
         const espera = Math.min(1000 * 2 ** intento++, 8000);
         temporizador = setTimeout(conectar, espera);
@@ -96,5 +136,5 @@ export function useConexion() {
     if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(mensaje));
   };
 
-  return { estado, ultimo, mandar, desactualizado };
+  return { estado, ultimo, mandar, desactualizado, salaPerdida, teleCortada };
 }

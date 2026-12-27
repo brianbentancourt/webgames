@@ -3,7 +3,7 @@ import { REGLAS } from './config.js';
 import type { EstadoPartida, Punto } from './estado.js';
 import { dibuja, reducir, turnos, type Comando, type Participante } from './maquina.js';
 import { CATEGORIAS } from './palabras.js';
-import { leerEntrante } from './protocolo.js';
+import { leerEntrante } from './esquema.js';
 import { simplificar } from './trazo.js';
 import { proyectarJugador, proyectarTV, ranking } from './vistas.js';
 

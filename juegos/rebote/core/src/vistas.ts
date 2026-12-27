@@ -53,13 +53,16 @@ export interface JugadorVista {
   conectado: boolean;
 }
 
-/** Lo que se mueve. Sale 30 veces por segundo: viaja en números pelados. */
+/**
+ * Lo que se mueve. Sale en cada pulso: viaja en números pelados, en centésimas. Van
+ * también las velocidades, para que la tele siga sola hasta el cuadro que viene.
+ */
 export interface Cuadro {
   tick: number;
-  /** [asiento, x, y, ángulo, marcas], en centésimas. Los que no están en la pista no vienen. */
-  tanques: [number, number, number, number, number][];
-  /** [id, x, y, de, si ya le pega también al que la tiró] */
-  balas: [number, number, number, number, 0 | 1][];
+  /** [asiento, x, y, ángulo, marcas, vx, vy]. Los que no están en la pista no vienen. */
+  tanques: [number, number, number, number, number, number, number][];
+  /** [id, x, y, de, si ya le pega también al que la tiró, hacia dónde va] */
+  balas: [number, number, number, number, 0 | 1, number][];
   sucesos: Suceso[];
 }
 
@@ -97,12 +100,14 @@ interface VistaComun {
   restanteMs: number | null;
 }
 
-export interface VistaTV extends VistaComun {
+export interface VistaConMesa extends VistaComun {
   cuadro: Cuadro;
-  /** `null`: sigue igual que la última que llegó. */
-  mesa: MesaTV | null;
+  mesa: MesaTV;
   final: { ranking: Puesto[]; premios: Premio[]; voto: Voto } | null;
 }
+
+/** Sin mesa es un pulso más: solo se movieron los tanques y las balas. */
+export type VistaTV = VistaConMesa | { paso: number; cuadro: Cuadro; mesa: null };
 
 export interface VistaJugador extends VistaComun {
   jugadores: JugadorVista[];
@@ -161,9 +166,9 @@ function cuadro(e: EstadoPartida): Cuadro {
       const t = j.tanque;
       if (!vivo(j)) return [];
       const marcas = (t.inmune > 0 ? 1 : 0) | ((t.poder === null ? 0 : PODERES.indexOf(t.poder) + 1) << 1);
-      return [[i, cien(t.x), cien(t.y), cien(t.a), marcas]];
+      return [[i, cien(t.x), cien(t.y), cien(t.a), marcas, cien(t.vx), cien(t.vy)]];
     }),
-    balas: e.balas.map((b) => [b.id, cien(b.x), cien(b.y), b.de, vuelveContra(b) ? 1 : 0]),
+    balas: e.balas.map((b) => [b.id, cien(b.x), cien(b.y), b.de, vuelveContra(b) ? 1 : 0, cien(Math.atan2(b.vy, b.vx))]),
     sucesos: e.sucesos.map((s) => ({ ...s, x: Math.round(s.x * 100) / 100, y: Math.round(s.y * 100) / 100 })),
   };
 }
@@ -171,18 +176,17 @@ function cuadro(e: EstadoPartida): Cuadro {
 export function proyectarTV(e: EstadoPartida, ctx: Contexto): VistaTV {
   // Cada tanto va igual aunque no haya cambiado: ahí se entera de los que se desconectan.
   const conMesa = e.fase !== 'jugando' || e.cambio !== 'nada' || e.tick % (PULSOS / 2) === 0;
+  if (!conMesa) return { paso: e.paso, cuadro: cuadro(e), mesa: null };
   return {
     ...comun(e, ctx),
     cuadro: cuadro(e),
-    mesa: conMesa
-      ? {
-          mapa: e.mapa,
-          nombreMapa: MAPAS[e.mapas[e.ronda - 1]!]!.nombre,
-          numeroMapa: e.mapas[e.ronda - 1]!,
-          cajas: e.cajas.map((c) => [c.id, cien(c.x), cien(c.y), c.poder]),
-          jugadores: jugadores(e, ctx),
-        }
-      : null,
+    mesa: {
+      mapa: e.mapa,
+      nombreMapa: MAPAS[e.mapas[e.ronda - 1]!]!.nombre,
+      numeroMapa: e.mapas[e.ronda - 1]!,
+      cajas: e.cajas.map((c) => [c.id, cien(c.x), cien(c.y), c.poder]),
+      jugadores: jugadores(e, ctx),
+    },
     final: e.fase === 'final' ? { ranking: ranking(e), premios: premios(e), voto: voto(e) } : null,
   };
 }

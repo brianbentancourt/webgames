@@ -21,7 +21,7 @@ Un shooter de tanques visto de arriba, en la línea de los clásicos de tanques 
 
 - Medio celu mueve y medio tira. Se juega mirando la tele, así que no hay nada a lo que embocarle.
 - La palanca aparece donde se apoya el pulgar y lo sigue si se va lejos.
-- El tanque tira para donde va. Con poco empuje, gira sin moverse.
+- El tanque tira para donde apunta el pulgar, aunque no haya terminado de girar. Con poco empuje, gira sin moverse.
 - Si el tiro salía casi derecho a alguien (13 grados), sale derecho a alguien. Los bots no tienen esa ayuda.
 - Se puede jugar con el celu parado o acostado. En una compu andan las flechas y el espacio.
 
@@ -37,24 +37,30 @@ Un shooter de tanques visto de arriba, en la línea de los clásicos de tanques 
 
 ## Cómo viaja
 
-El mundo vive en el servidor y avanza 30 pulsos por segundo. La tele recibe un cuadro por pulso y dibuja entre uno y otro. Los celulares mandan hasta 20 avisos por segundo y solo reciben algo cuando les pasa algo.
+El mundo vive en el servidor y avanza 60 pulsos por segundo. La tele recibe un cuadro por pulso, con la velocidad de cada uno, y sigue sola hasta el que viene: dibuja el presente. Los celulares avisan apenas se mueve el pulgar, cada 12 ms como mucho, y solo reciben algo cuando les pasa algo.
 
-Necesita la tele: sin la pista no hay nada que mirar.
+Si a la pantalla le cuesta dibujar, baja sola la definición de la pista. Se nota menos que perder cuadros.
+
+Quien juega necesita ver la pista: en la tele o, desde otra casa, arriba del joystick (D30).
 
 ## Qué se midió
 
 Con partidas de bots:
 
-- Con 4 en la pista se rompe un tanque cada 2,7 segundos; con 10, cada 0,8; con 2, cada 7.
-- Por partida de 4: 19 rotos de rebote, 6 en contra y 9 cambios de corona. El primero termina con unos 45 puntos y el último con unos 25.
+- Con 4 en la pista se rompe un tanque cada 2,9 segundos; con 10, cada 0,9; con 2, cada 8.
+- Por partida de 4: 19 rotos de rebote, 8 en contra y 9 cambios de corona. El primero termina con unos 41 puntos y el último con unos 24.
 
 En navegador, una partida entera con 3 celulares moviendo la palanca todo el tiempo:
 
-- 30 pulsos por segundo exactos durante los 210 segundos; entre uno y otro, 32 ms de mediana y 75 en el peor caso.
-- La tele dibuja 60 cuadros por segundo en 1920×1080 y la memoria no crece.
-- Un pulso pesa 600 bytes: 18 KB por segundo a la tele. Cada celu manda 17 avisos por segundo.
+- 60 pulsos por segundo exactos durante los 210 segundos; entre uno y otro, 17 ms de mediana y menos de 30 en 99 de cada 100.
+- En una compu sin placa de video la tele dibuja 60 cuadros por segundo con 4 tanques y 58 con 10.
+- En una máquina 4 veces más lenta, con 10 tanques, pasó de unos 8 a unos 20 cuadros por segundo desde que baja sola la definición.
+- Un pulso pesa 385 bytes: 23 KB por segundo a la tele.
+- Con 1, 2 y 5 teles en la misma sala, cada una recibe los mismos 60 cuadros por segundo.
+
+Cuánto tarda el tanque en responderle al pulgar, antes y ahora, está en D32.
 
 ## Qué falta saber
 
-- Si la demora entre el dedo y la tele molesta con teléfonos de verdad, sobre todo entrando por internet y no por el WiFi de la casa.
-- Si los bots son buenos rivales para alguien que recién agarra el joystick.
+- Si la demora sigue molestando con teléfonos y una tele de verdad. Al jugarlo se sentía; después se bajó (D32) y todavía no se volvió a jugar.
+- Si los bots son buenos rivales para alguien que recién agarra el joystick. En las dos partidas jugadas ganaron por mucho: 47 a 3 y 41 a 1, con la demora de antes.

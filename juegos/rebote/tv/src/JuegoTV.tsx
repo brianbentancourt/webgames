@@ -12,9 +12,9 @@ import {
   personaje,
   type JugadorVista,
   type Suceso,
-  type VistaTV,
+  type VistaConMesa,
 } from '@rebote/core';
-import type { VistaConMesa } from './App.js';
+import { EN_EL_CELU } from './conexion.js';
 import type { Cinta } from './cinta.js';
 import { Dibujo } from './Dibujo.js';
 import { Confeti, useContado } from './efectos.js';
@@ -34,7 +34,7 @@ interface Novedad {
   cola: string;
 }
 
-function Reloj({ vista }: { vista: VistaTV }) {
+function Reloj({ vista }: { vista: VistaConMesa }) {
   // Cada vista trae lo que falta: entre una y otra se cuenta acá.
   const vence = useRef(0);
   vence.current = performance.now() + (vista.restanteMs ?? 0);
@@ -290,7 +290,7 @@ export function JuegoTV({ vista, cinta, codigo }: { vista: VistaConMesa; cinta: 
 
   const ultima = vista.ronda >= vista.rondas;
   return (
-    <main className={`juego ${ultima ? 'doble' : ''}`}>
+    <main className={`juego ${ultima ? 'doble' : ''} ${EN_EL_CELU ? 'en-el-celu' : ''}`}>
       <header className="barra">
         <p className="barra-ronda">
           <strong>{vista.titulo}</strong>

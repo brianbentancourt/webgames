@@ -3,7 +3,6 @@
  * iguales en todos los juegos; las jugadas son de este.
  */
 
-import { z } from 'zod';
 import type { JugadorId } from './estado.js';
 import type { VistaJugador, VistaTV } from './vistas.js';
 
@@ -13,40 +12,17 @@ export const VERSION_PROTOCOLO = 1;
 /** Para que un proxy no corte el socket en los silencios de la sala. */
 export const INTERVALO_PING_MS = 25_000;
 
-export const MensajeEntranteSchema = z.discriminatedUnion('t', [
-  z.object({
-    t: z.literal('unirse'),
-    sala: z.string().length(4),
-    nombre: z.string().min(1).max(16),
-    sesion: z.string().uuid().optional(),
-  }),
-  z.object({ t: z.literal('abrir_sala') }),
-  /** Sin tele: la sala la abre un celular, que ya queda sentado. */
-  z.object({ t: z.literal('crear_sala'), nombre: z.string().min(1).max(16) }),
-  z.object({ t: z.literal('listo'), listo: z.boolean() }),
-  z.object({ t: z.literal('bots'), activos: z.boolean() }),
-  /** Por quién hincho toda la carrera. */
-  z.object({ t: z.literal('favorito'), carpincho: z.number().int().min(0) }),
-  /** Ponerle una ficha a uno. Sin carpincho es "paso". Se puede cambiar hasta que deciden todos. */
-  z.object({ t: z.literal('apostar'), carpincho: z.number().int().min(0).nullable() }),
-  /** Una por vuelta, en una casilla vacía. */
-  z.object({ t: z.literal('trampa'), casilla: z.number().int(), tipo: z.enum(['pasto', 'barro']) }),
-  /** Un grito para la tele. */
-  z.object({ t: z.literal('alentar') }),
-  /** "Voy de nuevo". Con `forzar`, arrancar sin los que faltan. */
-  z.object({ t: z.literal('revancha'), forzar: z.boolean().optional() }),
-  /** Con la partida terminada: todos vuelven a la sala de espera. */
-  z.object({ t: z.literal('volver_sala') }),
-  /** Dejar el asiento. */
-  z.object({ t: z.literal('salir') }),
-  z.object({ t: z.literal('quitar_jugador'), jugador: z.string() }),
-  z.object({ t: z.literal('ping') }),
-]);
-
-export type MensajeEntrante = z.infer<typeof MensajeEntranteSchema>;
-
 export type MensajeSaliente =
-  | { t: 'bienvenida'; version: number; sala: string; jugador?: JugadorId; sesion?: string; sinTele?: boolean }
+  | {
+      t: 'bienvenida';
+      version: number;
+      sala: string;
+      jugador?: JugadorId;
+      sesion?: string;
+      sinTele?: boolean;
+      /** La página del celu desde internet, para invitar. Falta si el servidor no tiene una. */
+      direccionPublica?: string;
+    }
   | {
       t: 'sala';
       codigo: string;
@@ -56,6 +32,8 @@ export type MensajeSaliente =
     }
   | { t: 'tv'; vista: VistaTV }
   | { t: 'jugador'; vista: VistaJugador }
+  /** La sala tiene tele y se cortó: todo queda en pausa hasta que vuelva o se cierre la sala. */
+  | { t: 'tele'; estado: 'cortada' | 'volvio' | 'cerrada' }
   | { t: 'en_espera' }
   | { t: 'error'; codigo: CodigoError; mensaje: string }
   | { t: 'pong' };
@@ -74,19 +52,4 @@ export const CLAVE_REINTENTO_VERSION = 'carpinchos.recargado-por-version';
 export function decidirPorVersion(versionServidor: number, yaSeRecargo: boolean): 'seguir' | 'recargar' | 'rendirse' {
   if (versionServidor === VERSION_PROTOCOLO) return 'seguir';
   return yaSeRecargo ? 'rendirse' : 'recargar';
-}
-
-/** Parseo defensivo: nunca lanza, devuelve el error como valor. */
-export function leerEntrante(
-  crudo: unknown,
-): { ok: true; mensaje: MensajeEntrante } | { ok: false; codigo: CodigoError } {
-  if (typeof crudo !== 'string') return { ok: false, codigo: 'mensaje_ilegible' };
-  let json: unknown;
-  try {
-    json = JSON.parse(crudo);
-  } catch {
-    return { ok: false, codigo: 'mensaje_ilegible' };
-  }
-  const parsed = MensajeEntranteSchema.safeParse(json);
-  return parsed.success ? { ok: true, mensaje: parsed.data } : { ok: false, codigo: 'jugada_invalida' };
 }

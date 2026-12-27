@@ -52,6 +52,10 @@ falta.
 
 ## Lo que hay que saber
 
+**El hostname está en dos lados**: en el túnel y en `URL_PUBLICA`, en
+`docker-compose.yml` (entero, con `https://`). El segundo es el que llevan las
+invitaciones por WhatsApp: si cambia uno, hay que cambiar el otro.
+
 **WebSockets**: Cloudflare los proxea sin configuración. El *idle timeout* es de
 ~100 segundos, y la sala esperando gente o la pantalla final pueden pasar minutos
 sin tráfico. Por eso la TV y el celular mandan `ping` cada 25 s

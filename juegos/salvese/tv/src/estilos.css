@@ -81,7 +81,7 @@ ul {
   flex-direction: column;
   justify-content: space-between;
   gap: calc(2 * var(--v));
-  background: linear-gradient(rgba(10, 14, 28, 0.55), rgba(10, 14, 28, 0.88)), url('/fondos/amanecer-sierra.jpg')
+  background: linear-gradient(rgba(10, 14, 28, 0.55), rgba(10, 14, 28, 0.88)), url('/fondos/amanecer-sierra.webp')
     center / cover;
 }
 
@@ -261,13 +261,13 @@ ul {
   display: flex;
   flex-direction: column;
   gap: calc(1.5 * var(--v));
-  background: linear-gradient(rgba(10, 14, 28, 0.7), rgba(10, 14, 28, 0.85)), url('/fondos/filo-noche.jpg') center / cover;
+  background: linear-gradient(rgba(10, 14, 28, 0.7), rgba(10, 14, 28, 0.85)), url('/fondos/filo-noche.webp') center / cover;
 }
 
 .juego-agua {
   background:
     linear-gradient(rgba(8, 40, 60, 0.6), rgba(4, 22, 40, 0.85)),
-    url('/fondos/filo-noche.jpg') center / cover;
+    url('/fondos/filo-noche.webp') center / cover;
 }
 
 .barra {
@@ -696,7 +696,7 @@ ul {
 }
 
 .velo-final {
-  background: linear-gradient(rgba(10, 14, 28, 0.82), rgba(10, 14, 28, 0.94)), url('/fondos/fogata-cerro.jpg') center /
+  background: linear-gradient(rgba(10, 14, 28, 0.82), rgba(10, 14, 28, 0.94)), url('/fondos/fogata-cerro.webp') center /
     cover;
   gap: calc(2 * var(--v));
 }
@@ -947,4 +947,43 @@ ul {
   margin-bottom: calc(2 * var(--v));
   border-radius: calc(2 * var(--v));
   box-shadow: 0 calc(1 * var(--v)) 0 rgba(0, 0, 0, 0.4);
+}
+
+/* Jugar con otra casa. */
+.otra-tele {
+  padding: calc(1 * var(--v)) calc(2.4 * var(--v));
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: calc(2.2 * var(--v));
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.otra-tele:disabled {
+  opacity: 0.45;
+}
+
+.otra-tele-form,
+.otra-tele-form label {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  font-size: calc(2.2 * var(--v));
+}
+
+.otra-tele-form input {
+  width: 6em;
+  padding: calc(0.8 * var(--v));
+  border: 2px solid currentColor;
+  border-radius: calc(1 * var(--v));
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-align: center;
 }

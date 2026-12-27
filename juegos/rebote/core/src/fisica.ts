@@ -1,10 +1,8 @@
 /** Movimiento y choques. Círculos contra casillas: nada más que eso. */
 
-import { PULSOS, REGLAS } from './config.js';
+import { REGLAS } from './config.js';
 import type { Bala, Punto } from './estado.js';
 import { celda, esPiso, type Mapa } from './mapas.js';
-
-const DT = 1 / PULSOS;
 
 /** Un ángulo entre -π y π. */
 export const normal = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -76,18 +74,19 @@ export function lineaLibre(m: Mapa, a: Punto, b: Punto): boolean {
 export type Golpe = { que: string; cx: number; cy: number };
 
 /**
- * Un pedacito de pulso de una bala. Cada eje por separado: así rebota en la cara
- * que tocó. Devuelve lo que golpeó, si golpeó algo.
+ * Mueve una bala `dt` segundos, un pulso como mucho: con más atravesaría una esquina.
+ * Cada eje por separado: así rebota en la cara que tocó. Devuelve lo que golpeó, si
+ * golpeó algo.
  */
-export function avanzarBala(m: Mapa, b: Bala, fraccion: number): Golpe | null {
+export function avanzarBala(m: Mapa, b: Pick<Bala, 'x' | 'y' | 'vx' | 'vy' | 'rebotes'>, dt: number): Golpe | null {
   let golpe: Golpe | null = null;
-  const x = b.x + b.vx * DT * fraccion;
+  const x = b.x + b.vx * dt;
   if (esPiso(m, Math.floor(x), Math.floor(b.y))) b.x = x;
   else {
     golpe = { que: celda(m, Math.floor(x), Math.floor(b.y)), cx: Math.floor(x), cy: Math.floor(b.y) };
     b.vx = -b.vx;
   }
-  const y = b.y + b.vy * DT * fraccion;
+  const y = b.y + b.vy * dt;
   if (esPiso(m, Math.floor(b.x), Math.floor(y))) b.y = y;
   else {
     golpe ??= { que: celda(m, Math.floor(b.x), Math.floor(y)), cx: Math.floor(b.x), cy: Math.floor(y) };
