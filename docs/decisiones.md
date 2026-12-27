@@ -543,3 +543,23 @@ servidor le hace un latido a la tele cada 10 segundos y, si no contesta, la da p
 
 **El nombre** se escribe una vez y vale para todos los juegos (`nombre.ts`), por dirección: la de la red
 de casa y la de internet se acuerdan por separado.
+
+---
+
+### D34 — Cambiar de juego sin escanear de nuevo
+
+En la sala de espera y al final de la partida, cualquier celu puede elegir otro juego y van todos: la
+tele, los celus y la tele de la otra casa. Se conservan el código, los nombres y los asientos.
+
+**Cómo.** Cada juego sigue siendo otra página con su propio socket. El servidor le cambia el juego a la
+sala, le manda `mudar` a cada pantalla con la sesión que ya tenía y la espera en el juego nuevo. Al celu
+que estaba dormido no se lo espera (`porVenir`): los demás arrancan y, si vuelve por la dirección vieja,
+el servidor lo manda a donde está la sala. Escribir el código en el juego equivocado también lleva al correcto.
+
+Un juego donde no entran todos los conectados (Avalancha es de a 2) aparece apagado. Sálvese y Rebote no
+se pueden abrir sin tele, pero sí se llega a ellos sin tele desde otro juego: se ven como desde lejos.
+
+**Descartado.** Votar el juego: es gente en el mismo sillón, se ponen de acuerdo hablando. Meter todos
+los juegos en una sola página: cada uno bajaría lo de los demás (D31).
+
+**El protocolo** subió de versión en todos: una pantalla abierta de antes no sabe obedecer a `mudar`.

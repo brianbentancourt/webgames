@@ -42,6 +42,8 @@ export const MensajeEntranteSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('revancha'), forzar: z.boolean().optional() }),
   /** Con la partida terminada: todos vuelven a la sala de espera. */
   z.object({ t: z.literal('volver_sala') }),
+  /** Antes de empezar o con la partida terminada: la sala entera pasa a otro juego. */
+  z.object({ t: z.literal('cambiar_juego'), juego: z.string().max(32) }),
   /** Dejar el asiento. */
   z.object({ t: z.literal('salir') }),
   z.object({ t: z.literal('quitar_jugador'), jugador: z.string() }),

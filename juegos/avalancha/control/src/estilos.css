@@ -705,3 +705,40 @@ button:disabled {
   color: var(--suave);
   font-size: 14px;
 }
+
+/* Elegir otro juego. */
+.otros-juegos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.modal-contenido .otro-juego {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  background: var(--panel);
+  color: var(--tinta);
+  font-size: 18px;
+  text-align: left;
+}
+.otro-juego img {
+  flex: none;
+  width: 76px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.otro-juego small {
+  display: block;
+  margin-top: 2px;
+  color: var(--suave);
+  font-size: 14px;
+  font-weight: 400;
+}

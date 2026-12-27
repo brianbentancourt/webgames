@@ -11,6 +11,7 @@ import {
   type VistaJugador,
 } from '@rebote/core';
 import { Mando } from './Mando.js';
+import { CambiarJuego } from './CambiarJuego.js';
 import { Marco } from './Marco.js';
 import { Pantalla } from './Pantalla.js';
 import { Mesa } from './Mesa.js';
@@ -136,6 +137,7 @@ function Despues({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
         volver a la sala
         <small>para cambiar jugadores o bots</small>
       </button>
+      <CambiarJuego mandar={mandar} />
       <button type="button" className="salir" onClick={salir}>
         salir del juego
       </button>

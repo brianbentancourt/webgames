@@ -5,6 +5,7 @@
 
 import { personaje, simplificar, type MensajeEntrante, type Punto, type Trazo, type VistaJugador } from '@colado/core';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { CambiarJuego } from './CambiarJuego.js';
 import { Marco } from './Marco.js';
 
 type Mandar = (m: MensajeEntrante) => void;
@@ -314,6 +315,7 @@ function Final({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
       <button type="button" className="grande secundario" onClick={() => mandar({ t: 'volver_sala' })}>
         volver a la sala
       </button>
+      <CambiarJuego mandar={mandar} />
       <button type="button" className="salir" onClick={salir}>
         salir del juego
       </button>

@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MensajeEntrante, Pos, VistaJugador } from '@salvese/core';
 import { adentro, clave, explosion, igual, personaje, total } from '@salvese/core';
+import { CambiarJuego } from './CambiarJuego.js';
 import { Marco } from './Marco.js';
 
 function useSegundos(restanteMs: number | null, paso: number): number | null {
@@ -297,6 +298,7 @@ export function JuegoControl({
         <button type="button" className="grande secundario" onClick={() => mandar({ t: 'volver_sala' })}>
           volver a la sala
         </button>
+        <CambiarJuego mandar={mandar} />
         <button type="button" className="salir" onClick={salir}>
           salir del juego
         </button>

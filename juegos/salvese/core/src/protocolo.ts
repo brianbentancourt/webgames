@@ -29,8 +29,9 @@ import type { VistaJugador, VistaTV } from './vistas.js';
  * 5 — El juego pasó a ser de tablero: `jugar` y `bots`; se fueron `elegir` y
  *     `votar_tablero`.
  * 6 — Cambiaron las vistas: el oro guardado, la carpa, el agua y el botín.
+ * 7 — D34: llegó `mudar`, que una pantalla vieja no sabe obedecer.
  */
-export const VERSION_PROTOCOLO = 6;
+export const VERSION_PROTOCOLO = 7;
 
 /**
  * Cada cuánto manda `ping` cada cliente. Cloudflare (y casi todo proxy) corta un
@@ -68,6 +69,8 @@ export type MensajeSaliente =
   /** Entraste con la partida andando: jugás desde la revancha. */
   /** La sala tiene tele y se cortó: todo queda en pausa hasta que vuelva o se cierre la sala. */
   | { t: 'tele'; estado: 'cortada' | 'volvio' | 'cerrada' }
+  /** La sala pasó a otro juego: hay que ir a su página. Con `sesion` se entra solo. */
+  | { t: 'mudar'; juego: string; sala: string; sesion?: string; sinTele?: boolean }
   | { t: 'en_espera' }
   | { t: 'error'; codigo: CodigoError; mensaje: string }
   | { t: 'pong' };

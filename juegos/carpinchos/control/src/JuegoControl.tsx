@@ -20,6 +20,7 @@ import {
   type VistaJugador,
 } from '@carpinchos/core';
 import { Carpincho } from './Carpincho.js';
+import { CambiarJuego } from './CambiarJuego.js';
 import { Marco } from './Marco.js';
 import { Mesa } from './Mesa.js';
 import { Pistita } from './Pistita.js';
@@ -319,6 +320,7 @@ function Despues({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
         volver a la sala
         <small>para cambiar jugadores o bots</small>
       </button>
+      <CambiarJuego mandar={mandar} />
       <button type="button" className="salir" onClick={salir}>
         salir del juego
       </button>

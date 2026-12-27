@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { NOMBRES_EQUIPO, nombreCelda, type EquipoId, type MensajeEntrante, type VistaJugador } from '@naval/core';
 import { Mar } from './Mar.js';
+import { CambiarJuego } from './CambiarJuego.js';
 import { Marco } from './Marco.js';
 import { useRestante } from './reloj.js';
 
@@ -193,6 +194,7 @@ function Final({ vista, mandar }: Props) {
       <button type="button" className="grande secundario" onClick={() => mandar({ t: 'volver_sala' })}>
         volver a la sala
       </button>
+      <CambiarJuego mandar={mandar} />
       <button type="button" className="salir" onClick={salir}>
         salir del juego
       </button>

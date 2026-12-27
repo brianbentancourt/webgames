@@ -20,6 +20,8 @@ export interface Asiento {
   sesion: string;
   listo: boolean;
   socket: WebSocket | null;
+  /** La sala cambió de juego y este celu todavía no llegó: ni se lo espera ni juega hasta que venga. */
+  porVenir?: true;
 }
 
 export interface Sala {
@@ -33,6 +35,8 @@ export interface Sala {
   teleTimerId?: NodeJS.Timeout;
   /** Lo que le quedaba a la fase cuando se puso en pausa. */
   pausadaConMs?: number;
+  /** Recién cambió de juego: la tele está cargando, no se cortó. */
+  mudandose?: true;
   /** Pantallas que ven lo mismo que la tele, en el celu de los que juegan desde lejos. */
   espejos: Set<WebSocket>;
   asientos: Map<string, Asiento>;
@@ -87,6 +91,14 @@ export function obtenerSala(codigo: string, juego: IdMotor): Sala | undefined {
   return sala?.juego === juego ? sala : undefined;
 }
 
+/** La sala existe, pero juega a otra cosa: cambió de juego, o se abrió la página equivocada. */
+export function salaEnOtroJuego(codigo: string, juego: IdMotor): Sala | undefined {
+  const sala = salas.get(codigo.toUpperCase());
+  return sala?.juego === juego ? undefined : sala;
+}
+
+export const salaPorCodigo = (codigo: string): Sala | undefined => salas.get(codigo.toUpperCase());
+
 export function cerrarSala(codigo: string): void {
   const sala = salas.get(codigo);
   if (sala) {
@@ -115,6 +127,7 @@ export function unirse(
     // Reconectar es repintar: llega el estado y listo. No hay estado en el cliente (D4).
     previo.socket = socket;
     previo.nombre = nombre;
+    delete previo.porVenir;
     return { ok: true, asiento: previo, volvio: true };
   }
 

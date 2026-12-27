@@ -12,6 +12,7 @@ import { useConexion } from './conexion.js';
 import { useDespierto } from './despierto.js';
 import { JuegoControl } from './JuegoControl.js';
 import { Marco } from './Marco.js';
+import { CambiarJuego } from './CambiarJuego.js';
 import { SinTele } from './SinTele.js';
 import { guardarNombre, nombreGuardado } from './nombre.js';
 import { Invitar } from './Invitar.js';
@@ -184,6 +185,7 @@ function SalaDeEspera({
             ))}
           </ul>
           {sinTele ? <Invitar codigo={codigo} publica={publica} /> : <BotonInvitar codigo={codigo} publica={publica} />}
+          <CambiarJuego mandar={mandar} discreto />
           <div className="acciones">
             {jugadores.length < 2 && (
               <label className="opcion-bots">

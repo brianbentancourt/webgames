@@ -10,7 +10,7 @@ import { crearEstaticos } from './estaticos.js';
 import { JUEGOS, montajes } from './juegos.js';
 import { MOTORES, type Comando, type Efecto, type IdMotor, type Marcador, type Motor, type Participante, type Resultado } from './motores.js';
 import { comillas, registrar } from './registro.js';
-import { cerrarSala, crearSala, dejarDeMirar, desconectar, enPausa, obtenerSala, salaDe, seJuegaSinTele, unirse, type Sala, type Asiento } from './salas.js';
+import { cerrarSala, crearSala, dejarDeMirar, desconectar, enPausa, obtenerSala, salaDe, salaEnOtroJuego, salaPorCodigo, seJuegaSinTele, unirse, type Sala, type Asiento } from './salas.js';
 import { randomUUID } from 'node:crypto';
 
 /**
@@ -46,9 +46,13 @@ const http = createServer((req, res) => {
     return;
   }
   // El menú se pinta con esto: una sola lista de juegos, la del servidor.
-  if (req.url === '/api/juegos') {
+  const [ruta, consulta] = (req.url ?? '').split('?');
+  if (ruta === '/api/juegos') {
+    // Con una sala, además dice en cuáles entran todos los que están.
+    const sala = salaPorCodigo(new URLSearchParams(consulta).get('sala') ?? '');
+    const lista = sala ? JUEGOS.map((j) => ({ ...j, entran: entranTodos(sala, j.id as IdMotor) })) : JUEGOS;
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-cache' });
-    res.end(JSON.stringify(JUEGOS));
+    res.end(JSON.stringify(lista));
     return;
   }
   if (servirEstaticos !== null) {
@@ -96,7 +100,7 @@ function publicarSala(sala: Sala, cuentaRegresiva?: number): void {
   const mensaje = {
     t: 'sala',
     codigo: sala.codigo,
-    jugadores: [...sala.asientos.values()].map((a) => ({ id: a.id, nombre: a.nombre, listo: a.listo })),
+    jugadores: presentes(sala).map((a) => ({ id: a.id, nombre: a.nombre, listo: a.listo })),
     bots: sala.bots,
     ...(cuentaRegresiva !== undefined ? { cuentaRegresiva } : {}),
   };
@@ -204,6 +208,14 @@ function avisarTele(sala: Sala, estado: 'cortada' | 'volvio' | 'cerrada'): void 
   for (const asiento of sala.asientos.values()) enviar(asiento.socket, { t: 'tele', estado });
 }
 
+function esperarTele(sala: Sala): void {
+  sala.teleTimerId = setTimeout(() => {
+    registrar(sala, 'la tele no volvió: sala cerrada');
+    avisarTele(sala, 'cerrada');
+    cerrarSala(sala.codigo);
+  }, ESPERA_TELE_MS);
+}
+
 /** Sin TV no hay tablero: se para todo y se la espera un rato. */
 function seCortoLaTele(sala: Sala): void {
   registrar(sala, 'se corta la tele: en pausa');
@@ -216,11 +228,7 @@ function seCortoLaTele(sala: Sala): void {
   delete sala.vencio;
   if (sala.lobbyTimerId) clearTimeout(sala.lobbyTimerId);
   delete sala.lobbyTimerId;
-  sala.teleTimerId = setTimeout(() => {
-    registrar(sala, 'la tele no volvió: sala cerrada');
-    avisarTele(sala, 'cerrada');
-    cerrarSala(sala.codigo);
-  }, ESPERA_TELE_MS);
+  esperarTele(sala);
   avisarTele(sala, 'cortada');
 }
 
@@ -235,6 +243,7 @@ function volvioLaTele(sala: Sala, socket: WebSocket): void {
   }
   clearTimeout(sala.teleTimerId);
   delete sala.teleTimerId;
+  delete sala.mudandose;
   const queda = sala.pausadaConMs;
   delete sala.pausadaConMs;
   registrar(sala, 'vuelve la tele');
@@ -244,10 +253,73 @@ function volvioLaTele(sala: Sala, socket: WebSocket): void {
   avisarTele(sala, 'volvio');
 }
 
+/** Los sentados, sin los que no llegaron todavía después de cambiar de juego. */
+const presentes = (sala: Sala): Asiento[] => [...sala.asientos.values()].filter((a) => !a.porVenir);
+
+const conectados = (sala: Sala): Asiento[] => [...sala.asientos.values()].filter((a) => a.socket !== null);
+
+const entranTodos = (sala: Sala, juego: IdMotor): boolean =>
+  conectados(sala).length <= MOTORES[juego].limites.jugadoresMax;
+
+/** Lo que tarda una tele lenta en cargar otro juego. Pasado esto, se avisa que se cortó. */
+const ESPERA_MUDANZA_MS = 15_000;
+
+function avisoDeMudanza(sala: Sala, sesion?: string) {
+  return {
+    t: 'mudar',
+    juego: sala.juego,
+    sala: sala.codigo,
+    ...(sesion !== undefined ? { sesion } : {}),
+    ...(seJuegaSinTele(sala) ? { sinTele: true } : {}),
+  };
+}
+
+/**
+ * La sala entera pasa a otro juego, con el mismo código y los mismos sentados. Cada
+ * juego es otra página y otro socket: se los suelta a todos y cada uno vuelve con su sesión.
+ */
+function cambiarDeJuego(sala: Sala, juego: IdMotor, quien: Asiento): void {
+  registrar(sala, `${comillas(quien.nombre)} lleva a todos a ${juego}`);
+  for (const id of [sala.faseTimerId, sala.lobbyTimerId]) if (id) clearTimeout(id);
+  delete sala.faseTimerId;
+  delete sala.lobbyTimerId;
+  delete sala.venceEn;
+  delete sala.vencio;
+  delete sala.partida;
+  sala.juego = juego;
+
+  // Los que ya se habían ido no le sacan el lugar a nadie en un juego para menos gente.
+  if (sala.asientos.size > MOTORES[juego].limites.jugadoresMax) {
+    for (const a of sala.asientos.values()) if (a.socket === null) sala.asientos.delete(a.id);
+  }
+  for (const a of sala.asientos.values()) {
+    enviar(a.socket, avisoDeMudanza(sala, a.sesion));
+    a.socket = null;
+    a.listo = false;
+    a.porVenir = true;
+  }
+  for (const espejo of sala.espejos) enviar(espejo, avisoDeMudanza(sala));
+  sala.espejos.clear();
+
+  if (seJuegaSinTele(sala)) {
+    esperarAlguien(sala);
+    return;
+  }
+  enviar(sala.tv, avisoDeMudanza(sala, sala.sesionTv));
+  sala.tv = null;
+  sala.mudandose = true;
+  esperarTele(sala);
+  setTimeout(() => {
+    if (!sala.mudandose) return;
+    delete sala.mudandose;
+    avisarTele(sala, 'cortada');
+  }, ESPERA_MUDANZA_MS);
+}
+
 /** Las personas de la sala y, si están activados, los bots que completan la mesa. */
 function mesa(sala: Sala): Participante[] {
   const motor: Motor = MOTORES[sala.juego];
-  const personas = [...sala.asientos.values()].map((a) => ({ id: a.id, nombre: a.nombre, bot: false }));
+  const personas = presentes(sala).map((a) => ({ id: a.id, nombre: a.nombre, bot: false }));
   // Sin bots igual hace falta un rival: solo contra nadie no hay juego.
   const objetivo = sala.bots ? motor.limites.mesaConBots : 2;
   const bots = motor.nombresBot.slice(0, Math.max(0, objetivo - personas.length)).map((nombre, i) => ({
@@ -260,6 +332,13 @@ function mesa(sala: Sala): Participante[] {
 
 /** Sin tele la sala la sostienen los celulares, y un celu bloqueado se desconecta. */
 const ESPERA_SALA_VACIA_MS = 10 * 60_000;
+
+function esperarAlguien(sala: Sala): void {
+  sala.vacioTimerId = setTimeout(() => {
+    registrar(sala, 'nadie volvió: sala cerrada');
+    cerrarSala(sala.codigo);
+  }, ESPERA_SALA_VACIA_MS);
+}
 
 function bienvenida(sala: Sala, asiento: Asiento, version: number): void {
   enviar(asiento.socket, {
@@ -284,7 +363,7 @@ function revisarListos(sala: Sala): void {
     publicarSala(sala);
     return;
   }
-  const personas = [...sala.asientos.values()];
+  const personas = presentes(sala);
   const todos = personas.length >= MOTORES[sala.juego].limites.jugadoresMin && personas.every((a) => a.listo);
   if (sala.lobbyTimerId) clearTimeout(sala.lobbyTimerId);
   delete sala.lobbyTimerId;
@@ -354,8 +433,13 @@ wss.on('connection', (socket: WebSocket, juego: IdMotor) => {
 
     if (msg.t === 'abrir_sala') {
       if (salaDe(socket) !== undefined) return;
-      vigilarTele(socket);
       const { retomar } = msg;
+      const mudada = retomar && salaEnOtroJuego(retomar.sala, juego);
+      if (mudada && mudada.sesionTv === retomar.sesion) {
+        enviar(socket, avisoDeMudanza(mudada, retomar.sesion));
+        return;
+      }
+      vigilarTele(socket);
       const previa = retomar && obtenerSala(retomar.sala, juego);
       const vuelve = previa !== undefined && previa.sesionTv === retomar?.sesion;
       const sala = vuelve ? previa : crearSala(socket, juego);
@@ -370,6 +454,11 @@ wss.on('connection', (socket: WebSocket, juego: IdMotor) => {
     }
 
     if (msg.t === 'mirar') {
+      const otra = salaEnOtroJuego(msg.sala, juego);
+      if (otra !== undefined) {
+        enviar(socket, avisoDeMudanza(otra));
+        return;
+      }
       const sala = obtenerSala(msg.sala, juego);
       if (sala === undefined) {
         enviar(socket, { t: 'error', codigo: 'sala_inexistente', mensaje: 'no existe esa sala' });
@@ -378,7 +467,7 @@ wss.on('connection', (socket: WebSocket, juego: IdMotor) => {
       sala.espejos.add(socket);
       enviar(socket, { t: 'bienvenida', version: motor.version, sala: sala.codigo });
       publicarSala(sala);
-      if (enPausa(sala)) enviar(socket, { t: 'tele', estado: 'cortada' });
+      if (enPausa(sala) && !sala.mudandose) enviar(socket, { t: 'tele', estado: 'cortada' });
       return;
     }
 
@@ -393,6 +482,12 @@ wss.on('connection', (socket: WebSocket, juego: IdMotor) => {
     }
 
     if (msg.t === 'unirse') {
+      const otra = salaEnOtroJuego(msg.sala, juego);
+      if (otra !== undefined) {
+        const suyo = [...otra.asientos.values()].find((a) => a.sesion === msg.sesion);
+        enviar(socket, avisoDeMudanza(otra, suyo?.sesion));
+        return;
+      }
       const sala = obtenerSala(msg.sala, juego);
       if (sala === undefined) {
         console.log(`[${juego}] ${comillas(msg.nombre)} no pudo entrar a ${comillas(msg.sala)}: sala_inexistente`);
@@ -411,7 +506,7 @@ wss.on('connection', (socket: WebSocket, juego: IdMotor) => {
       bienvenida(sala, r.asiento, motor.version);
       // Alguien nuevo reinicia la cuenta regresiva; en partida, solo se repinta.
       revisarListos(sala);
-      if (enPausa(sala)) enviar(socket, { t: 'tele', estado: 'cortada' });
+      if (enPausa(sala) && !sala.mudandose) enviar(socket, { t: 'tele', estado: 'cortada' });
       return;
     }
 
@@ -449,6 +544,14 @@ wss.on('connection', (socket: WebSocket, juego: IdMotor) => {
     if (msg.t === 'volver_sala') {
       if (asiento === undefined || !terminada(sala)) return;
       volverALaSala(sala, asiento);
+      return;
+    }
+
+    if (msg.t === 'cambiar_juego') {
+      const destino = (Object.keys(MOTORES) as IdMotor[]).find((id) => id === msg.juego);
+      if (asiento === undefined || destino === undefined || destino === sala.juego || enPausa(sala)) return;
+      if ((sala.partida && !terminada(sala)) || !entranTodos(sala, destino)) return;
+      cambiarDeJuego(sala, destino, asiento);
       return;
     }
 
@@ -514,10 +617,7 @@ wss.on('connection', (socket: WebSocket, juego: IdMotor) => {
       registrar(sala, `se desconecta ${comillas(asiento.nombre)}`);
       revisarListos(sala);
       if (seJuegaSinTele(sala) && [...sala.asientos.values()].every((a) => a.socket === null)) {
-        sala.vacioTimerId = setTimeout(() => {
-          registrar(sala, 'nadie volvió: sala cerrada');
-          cerrarSala(sala.codigo);
-        }, ESPERA_SALA_VACIA_MS);
+        esperarAlguien(sala);
       }
     }
   });

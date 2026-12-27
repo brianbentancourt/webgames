@@ -25,8 +25,12 @@ const CLAVE_SALA = 'salvese.tele';
 
 // Volver a entrar desde el menú es empezar de nuevo; recargar es seguir donde estaba.
 // Va en sessionStorage para que otra pestaña no le saque la sala a esta.
+// Cuando la sala cambia de juego también se llega navegando, y ahí sí se sigue (D34).
+const MUDANZA = 'juegos.mudanza';
+const mudada = sessionStorage.getItem(MUDANZA) !== null;
+sessionStorage.removeItem(MUDANZA);
 const entrada = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
-if (entrada?.type !== 'reload' && entrada?.type !== 'back_forward') sessionStorage.removeItem(CLAVE_SALA);
+if (!mudada && entrada?.type !== 'reload' && entrada?.type !== 'back_forward') sessionStorage.removeItem(CLAVE_SALA);
 
 function saludo(): MensajeEntrante {
   if (ESPEJO_DE) return { t: 'mirar', sala: ESPEJO_DE };
@@ -100,6 +104,16 @@ export function useConexion() {
           if (msg.sesion !== undefined) {
             sessionStorage.setItem(CLAVE_SALA, JSON.stringify({ sala: msg.sala, sesion: msg.sesion }));
           }
+        }
+        if (msg.t === 'mudar') {
+          vivo = false;
+          if (!ESPEJO_DE && msg.sesion !== undefined) {
+            sessionStorage.removeItem(CLAVE_SALA);
+            sessionStorage.setItem(`${msg.juego}.tele`, JSON.stringify({ sala: msg.sala, sesion: msg.sesion }));
+            sessionStorage.setItem(MUDANZA, '1');
+          }
+          location.replace(`/${msg.juego}/${ESPEJO_DE ? `?ver=${msg.sala}` : ''}`);
+          return;
         }
         if (msg.t === 'tele') {
           setTeleCortada(msg.estado === 'cortada');

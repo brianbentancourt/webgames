@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { ESQUINAS, REGLAS, personaje, type Direccion, type MensajeEntrante, type VistaJugador } from '@avalancha/core';
 import { Tablero } from '../../tv/src/Tablero.js';
+import { CambiarJuego } from './CambiarJuego.js';
 import { Marco } from './Marco.js';
 
 /** Desde cuántos píxeles un dedo que se mueve es un deslizamiento. */
@@ -84,6 +85,7 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
         <button type="button" className="grande secundario" onClick={() => mandar({ t: 'volver_sala' })}>
           volver a la sala
         </button>
+        <CambiarJuego mandar={mandar} />
         <button type="button" className="salir" onClick={salir}>
           salir del juego
         </button>

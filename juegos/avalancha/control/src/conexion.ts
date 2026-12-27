@@ -8,6 +8,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MensajeEntrante, MensajeSaliente } from '@avalancha/core';
 import { decidirPorVersion, CLAVE_REINTENTO_VERSION, INTERVALO_PING_MS } from '@avalancha/core';
+import { direccion, estaLejos } from './invitacion.js';
+import { nombreGuardado } from './nombre.js';
 
 export const URL_SERVIDOR: string =
   import.meta.env['VITE_SERVIDOR'] ??
@@ -57,6 +59,20 @@ export function useConexion(alRecibir: (msg: MensajeSaliente) => void) {
         const msg = JSON.parse(ev.data as string) as MensajeSaliente;
         // El pong solo confirma que el socket vive: no cambia nada que pintar.
         if (msg.t === 'pong') return;
+        if (msg.t === 'mudar') {
+          vivo = false;
+          // Los que no ven la tele tienen que seguir sin verla en el juego nuevo.
+          const lejos = msg.sinTele === true || estaLejos(msg.sala);
+          if (msg.sesion !== undefined) {
+            localStorage.removeItem(CLAVE_SESION);
+            localStorage.removeItem('avalancha.sala');
+            localStorage.setItem(`${msg.juego}.sesion`, msg.sesion);
+            localStorage.setItem(`${msg.juego}.sala`, msg.sala);
+            localStorage.setItem(`${msg.juego}.nombre`, localStorage.getItem('avalancha.nombre') ?? nombreGuardado());
+          }
+          location.replace(`/${msg.juego}/control/${direccion(msg.sala, lejos)}`);
+          return;
+        }
         if (msg.t === 'bienvenida') {
           // Un deploy a mitad de partida deja el celular con el JS viejo en
           // memoria: el socket reconecta solo, el servidor ya es nuevo, y sin
