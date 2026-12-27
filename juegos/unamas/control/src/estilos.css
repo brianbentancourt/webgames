@@ -677,6 +677,37 @@ button:disabled {
   color: var(--suave);
 }
 
+.apostar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.apostar-titulo {
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--oro);
+}
+
+.blancos .apostar-nadie {
+  border-color: var(--suave);
+}
+
+.mi-apuesta {
+  text-align: center;
+  font-size: 18px;
+}
+
+.mi-apuesta strong {
+  display: block;
+  font-size: 22px;
+}
+
+.mi-apuesta-bien strong {
+  color: #7fe07a;
+}
+
 /* Con la mesa llena, de a dos: se ven todos juntos. */
 .blancos-muchos {
   display: grid;

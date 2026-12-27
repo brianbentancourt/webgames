@@ -6,7 +6,7 @@
 import type { Ataque, Carta } from './cartas.js';
 import { REGLAS } from './config.js';
 import type { EstadoPartida, Evento, Fase, Golpe, JugadorId, Situacion } from './estado.js';
-import { blancosDe, faltanVotar } from './maquina.js';
+import { acerto, apostables, blancosDe, faltanVotar } from './maquina.js';
 import { premios, ranking, type Premio, type Puesto } from './premios.js';
 import { puntosDe } from './puntos.js';
 
@@ -44,6 +44,8 @@ export interface JugadorVista {
   /** Ya tocó algo. No dice qué. */
   eligio: boolean;
   conectado: boolean;
+  /** A quién le apostó. `acerto` se sabe recién en el resumen. */
+  apuesta: { a: JugadorId | null; acerto: boolean | null } | null;
 }
 
 interface VistaComun {
@@ -82,6 +84,8 @@ export interface VistaJugador extends VistaComun {
     pide: boolean | null;
     /** La carta que tengo que tirar ahora, y a quién puedo. */
     apuntar: { tipo: Ataque; opciones: JugadorId[] } | null;
+    /** Quedé afuera y todavía puedo apostar a uno de estos. Vacío si no. */
+    apostar: JugadorId[];
   };
   final: { puesto: number; de: number; premios: string[]; ranking: Puesto[]; todos: Premio[]; voto: Voto } | null;
 }
@@ -109,6 +113,7 @@ const comun = (estado: EstadoPartida, ctx: Contexto): VistaComun => ({
     golpe: j.golpe,
     eligio: estado.fase === 'elegir' && j.situacion === 'jugando' && (j.bot || j.pide !== null),
     conectado: j.bot || (ctx.conectados?.has(j.id) ?? true),
+    apuesta: j.apuesta && { a: j.apuesta.a, acerto: estado.fase === 'resumen' ? acerto(estado, j.apuesta) : null },
   })),
 });
 
@@ -146,6 +151,7 @@ export function proyectarJugador(estado: EstadoPartida, id: JugadorId, ctx: Cont
       id,
       pide: yo.pide,
       apuntar: tengo ? { tipo: tengo.carta.tipo, opciones: blancosDe(estado, tengo).map((j) => j.id) } : null,
+      apostar: apostables(estado, yo).map((j) => j.id),
     },
     final,
   };

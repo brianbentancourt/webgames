@@ -101,6 +101,7 @@ export const MOTORES = {
     jugada: (m, jugador) => {
       if (m.t === 'pedir') return { t: 'pedir', jugador, otra: m.otra } as Comando;
       if (m.t === 'apuntar') return { t: 'apuntar', jugador, a: m.a } as Comando;
+      if (m.t === 'apostar_quema') return { t: 'apostar', jugador, a: m.a } as Comando;
       return null;
     },
     reducir: (e, c) => unamas.reducir(e as unamas.EstadoPartida | null, c as unamas.Comando),

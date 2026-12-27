@@ -447,6 +447,14 @@ ul {
   font-size: calc(2.3 * var(--v));
 }
 
+.filas-dos .fila-apuesta {
+  font-size: calc(2.6 * var(--v));
+}
+
+.fila-nombre .fila-apuesta {
+  color: var(--oro);
+}
+
 .fila-nombre em {
   color: #7fe07a;
   font-style: normal;
@@ -540,7 +548,8 @@ ul {
 }
 
 .fila-quemado .fila-emoji,
-.fila-quemado .fila-nombre {
+/* Solo el nombre: su apuesta sigue en juego. */
+.fila-quemado .fila-quien {
   animation: apagarse 0.4s forwards;
 }
 

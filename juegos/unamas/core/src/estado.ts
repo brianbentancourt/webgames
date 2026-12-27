@@ -18,7 +18,16 @@ export interface Jugador {
   golpe: Golpe | null;
   /** Solo durante `elegir`: `true` pide otra, `false` se planta. */
   pide: boolean | null;
+  /** Solo quien ya quedó afuera: a quién le apostó que se quema. Una por ronda. */
+  apuesta: Apuesta | null;
   stats: { quemadas: number; completas: number; maldades: number };
+}
+
+export interface Apuesta {
+  /** `null`: nadie más se quema. */
+  a: JugadorId | null;
+  /** Los que seguían cuando apostó: solo ellos cuentan. */
+  entre: JugadorId[];
 }
 
 export interface Golpe {

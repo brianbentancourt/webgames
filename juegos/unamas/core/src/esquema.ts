@@ -28,6 +28,8 @@ export const MensajeEntranteSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('pedir'), otra: z.boolean() }),
   /** A quién le tiro el ataque que me salió. */
   z.object({ t: z.literal('apuntar'), a: z.string() }),
+  /** Ya quedé afuera: quién se quema. `null` es "nadie más". */
+  z.object({ t: z.literal('apostar_quema'), a: z.string().nullable() }),
   /** "Voy de nuevo". Con `forzar`, arrancar sin los que faltan. */
   z.object({ t: z.literal('revancha'), forzar: z.boolean().optional() }),
   /** Con la partida terminada: todos vuelven a la sala de espera. */

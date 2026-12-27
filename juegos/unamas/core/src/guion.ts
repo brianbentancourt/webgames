@@ -4,10 +4,31 @@
  * los puntos, los sellos y las cartas robadas se adelantan a la jugada.
  */
 
-import type { Carta } from './cartas.js';
-import type { JugadorId } from './estado.js';
+import { esAtaque, type Carta } from './cartas.js';
+import { TIEMPOS } from './config.js';
+import type { Evento, JugadorId } from './estado.js';
 import { puntosDe } from './puntos.js';
 import type { JugadorVista, VistaTV } from './vistas.js';
+
+/** Cuánto se lleva cada cosa antes de la que sigue. Lo que hay que leer, o ver caer, va despacio. */
+function espera(e: Evento, sigue: Evento | undefined): number {
+  if (e.t === 'planta') return TIEMPOS.porCarta;
+  if (e.t !== 'carta' || esAtaque(e.carta)) return TIEMPOS.porEvento;
+  // Si esta carta quema, salva o completa, tiene que caer antes de que se diga.
+  const trae = sigue?.jugador === e.jugador && (sigue.t === 'quemado' || sigue.t === 'salvado' || sigue.t === 'completo');
+  return trae ? TIEMPOS.porEvento : TIEMPOS.porCarta;
+}
+
+/** Cuándo se cuenta cada evento, desde que empieza el reparto, y cuánto dura todo. */
+export function ritmo(eventos: readonly Evento[]): { demoras: number[]; total: number } {
+  let t = 0;
+  const demoras = eventos.map((e, i) => {
+    const cuando = t;
+    t += espera(e, eventos[i + 1]);
+    return cuando;
+  });
+  return { demoras, total: t };
+}
 
 export function hastaAhora(vista: VistaTV, revelados: number): VistaTV {
   const faltan = vista.eventos.slice(revelados).reverse();

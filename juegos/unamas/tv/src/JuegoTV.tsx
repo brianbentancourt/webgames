@@ -7,13 +7,13 @@ import { useEffect, useState } from 'react';
 import {
   ATAQUES,
   REGLAS,
-  TIEMPOS,
   cierreDeRonda,
   cuentaDe,
   hastaAhora,
   noticia,
   personaje,
   rastro,
+  ritmo,
   type Ataque,
   type Carta as Datos,
   type JugadorId,
@@ -25,7 +25,8 @@ import { Confeti, useContado } from './efectos.js';
 import { useRestante } from './reloj.js';
 import { sonidos } from './sonido.js';
 
-const demoraDe = (i: number) => 200 + i * TIEMPOS.porEvento;
+/** Un respiro para que se vea la mesa antes de la primera carta. */
+const demorasDe = (vista: VistaTV) => ritmo(vista.eventos).demoras.map((ms) => 200 + ms);
 
 const nombreDe = (vista: VistaTV, id: JugadorId) => vista.jugadores.find((j) => j.id === id)?.nombre ?? '?';
 
@@ -35,9 +36,7 @@ const lista = (n: string[]) => (n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1)
 function useRevelados(vista: VistaTV): number {
   const [hasta, setHasta] = useState({ paso: -1, n: 0 });
   useEffect(() => {
-    const relojes = vista.eventos.map((_, i) =>
-      setTimeout(() => setHasta({ paso: vista.paso, n: i + 1 }), demoraDe(i)),
-    );
+    const relojes = demorasDe(vista).map((ms, i) => setTimeout(() => setHasta({ paso: vista.paso, n: i + 1 }), ms));
     return () => relojes.forEach(clearTimeout);
     // Un reparto es un paso: la misma vista repetida no vuelve a empezar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,10 +93,16 @@ function Cartel({ vista, segundos, revelados }: { vista: VistaTV; segundos: numb
 
   if (vista.fase === 'resumen') {
     const { ronda, carrera } = cierreDeRonda(vista.jugadores, vista.meta);
+    const acertaron = vista.jugadores.filter((j) => j.apuesta?.acerto).map((j) => j.nombre);
     return (
       <div className="cartel">
         <p className="cartel-titulo">{ronda}</p>
         <p className="cartel-texto">{carrera}</p>
+        {acertaron.length > 0 && (
+          <p className="cartel-texto">
+            🎯 {acertaron.length > 3 ? `Acertaron ${acertaron.length}` : `${acertaron.length > 1 ? 'Acertaron' : 'Acertó'} ${lista(acertaron)}`}: +{REGLAS.apuesta}
+          </p>
+        )}
       </div>
     );
   }
@@ -131,6 +136,8 @@ function Fila({ vista, j }: { vista: VistaTV; j: JugadorVista }) {
   const suma = cuentaDe(j.mano);
   const apretada = vista.jugadores.length > 5;
   const conSuma = !quemado && suma.includes(' ') && !apretada;
+  // Mientras la tele todavía lo muestra jugando, su apuesta se adelantaría.
+  const apuesta = j.situacion === 'jugando' ? null : j.apuesta;
   const golpe = j.golpe && rastro(j.golpe, j.id, (id) => nombreDe(vista, id));
 
   return (
@@ -147,12 +154,22 @@ function Fila({ vista, j }: { vista: VistaTV; j: JugadorVista }) {
       )}
       <span className="fila-emoji">{p.emoji}</span>
       <span className="fila-nombre">
-        {primero && '👑 '}
-        {j.nombre}
-        {j.bot && <small> bot</small>}
+        <span className="fila-quien">
+          {primero && '👑 '}
+          {j.nombre}
+          {j.bot && <small> bot</small>}
+        </span>
         {vista.fase === 'elegir' && j.eligio && !j.bot && <em> ✓</em>}
         {/* Abajo de las cartas no entra: se montaría sobre la fila siguiente. */}
-        {apretada && j.golpe && (
+        {apuesta && (
+          <small className="fila-apuesta">
+            {' '}
+            {/* El resultado va antes del nombre, que es lo que se corta si no entra. */}
+            🎯 {apuesta.acerto !== null && (apuesta.acerto ? `+${REGLAS.apuesta} · ` : '✗ ')}
+            {apuesta.a === null ? 'nadie más' : nombreDe(vista, apuesta.a)}
+          </small>
+        )}
+        {apretada && j.golpe && !apuesta && (
           <small className="fila-golpe">
             {' '}
             {ATAQUES[j.golpe.tipo].icono} {j.golpe.de === j.id ? 'propio' : `de ${nombreDe(vista, j.golpe.de)}`}
@@ -268,8 +285,9 @@ export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | nu
   }, [eligiendo, entero]);
 
   useEffect(() => {
+    const demoras = demorasDe(vista);
     vista.eventos.forEach((e, i) => {
-      const en = demoraDe(i) / 1000;
+      const en = demoras[i]! / 1000;
       if (e.t === 'carta') sonidos.carta(en);
       else if (e.t === 'quemado') sonidos.quemado(en);
       else if (e.t === 'hielo') sonidos.hielo(en);
@@ -346,7 +364,7 @@ export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | nu
               </ul>
             </section>
           </div>
-          <p className="intro-especiales">🍀 te salva una vez de un repetido · ×2 duplica tus números</p>
+          <p className="intro-especiales">🍀 te salva una vez de un repetido · ×2 duplica tus números · 🎯 si quedás afuera, apostá quién se quema: +{REGLAS.apuesta}</p>
         </div>
       )}
       {vista.fase === 'final' && vista.final && <Final vista={vista} />}

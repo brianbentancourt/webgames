@@ -7,7 +7,7 @@ import type { JugadorId } from './estado.js';
 import type { VistaJugador, VistaTV } from './vistas.js';
 
 /** Se sube cuando un cliente viejo deja de funcionar contra un servidor nuevo. */
-export const VERSION_PROTOCOLO = 5;
+export const VERSION_PROTOCOLO = 6;
 
 /** Para que un proxy no corte el socket en los silencios de la sala. */
 export const INTERVALO_PING_MS = 25_000;

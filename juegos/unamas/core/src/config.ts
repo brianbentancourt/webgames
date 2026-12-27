@@ -18,6 +18,8 @@ export const TIEMPOS = {
   /** Reparto: un fijo más un rato por cada cosa que pasa, para que se vea. */
   repartir: 1_400,
   porEvento: 450,
+  /** Una carta común o alguien que se planta: van casi juntas, porque de a muchos son la mayoría. */
+  porCarta: 150,
   resumen: 9_000,
   /** Tras el primer voto de revancha: desde acá se puede arrancar sin los que faltan. */
   revanchaSinEsperar: 8_000,
@@ -37,6 +39,8 @@ export const REGLAS = {
   remolino: 3,
   /** Puntos de la ronda que saca el mosquito. Nunca deja a nadie en menos de 0. */
   mosquito: 5,
+  /** Lo que gana quien quedó afuera si acierta quién se quema. */
+  apuesta: 3,
   /** Cuántas hay en el mazo de cada una. */
   especiales: { trebol: 3, hielo: 3, remolino: 3, mosquito: 3, mapache: 3 },
 } as const;

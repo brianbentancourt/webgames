@@ -95,6 +95,13 @@ function Ayuda({ cerrar }: { cerrar: () => void }) {
           <li>El mosquito nunca deja a nadie en menos de 0.</li>
           <li>Solo le podés tirar a quien sigue en la ronda: plantarse pone a salvo.</li>
         </ul>
+        <h3>Si quedaste afuera</h3>
+        <ul className="modal-lista-ayuda">
+          <li>
+            🎯 Apostá quién se quema, o que no se quema nadie más. Si acertás, sumás <strong>{REGLAS.apuesta}</strong>.
+          </li>
+          <li>Hay una apuesta por ronda y no se cambia. Los bots no apuestan.</li>
+        </ul>
         <h3>Para saber</h3>
         <ul className="modal-lista-ayuda">
           <li>🍀 Te salva una vez de un repetido.</li>

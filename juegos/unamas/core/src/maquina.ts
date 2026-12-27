@@ -13,7 +13,8 @@
 import { apuntaBot, pideBot } from './bots.js';
 import { esAtaque, mazoCompleto, type Ataque, type Carta } from './cartas.js';
 import { REGLAS, TIEMPOS } from './config.js';
-import type { EstadoPartida, Jugador, JugadorId, Pendiente } from './estado.js';
+import type { Apuesta, EstadoPartida, Jugador, JugadorId, Pendiente } from './estado.js';
+import { ritmo } from './guion.js';
 import { numeros, puntosDe } from './puntos.js';
 import { crearRng, type Rng } from './rng.js';
 
@@ -28,6 +29,8 @@ export type Comando =
   | { t: 'vencio_fase' }
   | { t: 'pedir'; jugador: JugadorId; otra: boolean }
   | { t: 'apuntar'; jugador: JugadorId; a: JugadorId }
+  /** Quien ya quedó afuera dice quién se quema. `null`: nadie más. */
+  | { t: 'apostar'; jugador: JugadorId; a: JugadorId | null }
   | { t: 'revancha'; jugador: JugadorId; jugadores: Participante[]; forzar?: boolean }
   /** Alguien dejó la sala con la partida terminada. */
   | { t: 'se_fue'; jugador: JugadorId; jugadores: Participante[] };
@@ -84,6 +87,18 @@ export function blancosDe(e: EstadoPartida, p: Pendiente): Jugador[] {
   }
 }
 
+/** A quiénes les puede apostar: los que siguen. Vacío si no puede. Hay una por ronda y no se cambia. */
+export function apostables(e: EstadoPartida, j: Jugador): Jugador[] {
+  const abierta = e.fase === 'elegir' || e.fase === 'apuntar' || e.fase === 'repartir';
+  return abierta && j.situacion !== 'jugando' && j.apuesta === null ? activos(e) : [];
+}
+
+/** Solo tiene sentido con la ronda cerrada. */
+export const acerto = (e: EstadoPartida, { a, entre }: Apuesta): boolean => {
+  const quemado = (id: JugadorId) => e.jugadores.find((j) => j.id === id)?.situacion === 'quemado';
+  return a === null ? !entre.some(quemado) : quemado(a);
+};
+
 export function reducir(estado: EstadoPartida | null, comando: Comando): Resultado {
   if (comando.t === 'empezar') {
     if (comando.jugadores.length < 2) return rechazo('pocos_jugadores');
@@ -136,6 +151,15 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
       return siguiente.pendientes.every((p) => p.a !== null)
         ? aplicarApuntes(copiar(siguiente))
         : quieto(siguiente);
+    }
+    case 'apostar': {
+      const jugador = estado.jugadores.find((j) => j.id === comando.jugador);
+      if (jugador === undefined) return rechazo('jugador_desconocido');
+      const entre = apostables(estado, jugador).map((j) => j.id);
+      if (entre.length === 0) return rechazo('fuera_de_fase');
+      if (comando.a !== null && !entre.includes(comando.a)) return rechazo('jugada_invalida');
+      const apuesta: Apuesta = { a: comando.a, entre };
+      return quieto({ ...estado, jugadores: estado.jugadores.map((j) => (j.id === jugador.id ? { ...j, apuesta } : j)) });
     }
     case 'revancha': {
       if (estado.fase !== 'final') return rechazo('fuera_de_fase');
@@ -202,6 +226,7 @@ function partidaNueva(semilla: string, participantes: Participante[], revancha: 
       situacion: 'jugando',
       golpe: null,
       pide: null,
+      apuesta: null,
       stats: { quemadas: 0, completas: 0, maldades: 0 },
     })),
   };
@@ -264,7 +289,7 @@ function recibir(e: EstadoPartida, j: Jugador, carta: Carta, robando = false): v
   }
 }
 
-const duracionReparto = (e: EstadoPartida) => TIEMPOS.repartir + e.eventos.length * TIEMPOS.porEvento;
+const duracionReparto = (e: EstadoPartida) => TIEMPOS.repartir + ritmo(e.eventos).total;
 
 const repartido = (e: EstadoPartida): Resultado => avanzar({ ...e, fase: 'repartir' }, duracionReparto(e));
 
@@ -278,6 +303,7 @@ function nuevaRonda(estado: EstadoPartida): Resultado {
     j.situacion = 'jugando';
     j.golpe = null;
     j.pide = null;
+    j.apuesta = null;
   }
   // La primera va de regalo: con la mano vacía no hay nada que decidir. Y nunca es un
   // ataque: con una carta por cabeza no hay qué arruinar, y al que congelan mira toda la ronda.
@@ -304,6 +330,7 @@ function seguir(e: EstadoPartida): Resultado {
     e.descarte.push(...e.pendientes.map((p) => p.carta));
     e.pendientes = [];
     for (const j of e.jugadores) if (j.situacion === 'plantado') j.total += puntosDe(j.mano);
+    for (const j of e.jugadores) if (j.apuesta && acerto(e, j.apuesta)) j.total += REGLAS.apuesta;
     return avanzar({ ...e, fase: 'resumen' }, TIEMPOS.resumen);
   }
 

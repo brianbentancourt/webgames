@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import {
   ATAQUES,
+  REGLAS,
   aspecto,
   cierreDeRonda,
   cuentaDe,
@@ -127,6 +128,48 @@ function Apuntar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
   );
 }
 
+/** Ya quedé afuera: quién se quema. Con uno solo jugando también hay dos caminos. */
+function Apostar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
+  const siguen = vista.yo.apostar.map((id) => vista.jugadores.find((j) => j.id === id)!);
+  const muchos = siguen.length > 3;
+  return (
+    <section className="apostar">
+      <p className="apostar-titulo">🎯 ¿Quién se quema?</p>
+      <p>Si acertás, sumás {REGLAS.apuesta}. No se cambia.</p>
+      <ul className={`blancos ${muchos ? 'blancos-muchos' : ''}`}>
+        {siguen.map((j) => (
+          <li key={j.id}>
+            <button type="button" style={{ borderColor: personaje(j.asiento).color }} onClick={() => mandar({ t: 'apostar_quema', a: j.id })}>
+              <strong>
+                {personaje(j.asiento).emoji} {j.nombre}
+              </strong>
+              <Cartitas mano={j.mano} />
+            </button>
+          </li>
+        ))}
+        <li>
+          <button type="button" className="apostar-nadie" onClick={() => mandar({ t: 'apostar_quema', a: null })}>
+            <strong>😇 {siguen.length === 1 ? 'Se salva' : 'Nadie más'}</strong>
+          </button>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+/** Lo que aposté y, al cerrar la ronda, cómo me fue. */
+function MiApuesta({ vista }: { vista: VistaJugador }) {
+  const apuesta = vista.jugadores.find((j) => j.id === vista.yo.id)!.apuesta;
+  if (apuesta === null) return null;
+  const quien = apuesta.a === null ? null : (vista.jugadores.find((j) => j.id === apuesta.a)?.nombre ?? '?');
+  return (
+    <p className={`mi-apuesta ${apuesta.acerto ? 'mi-apuesta-bien' : ''}`}>
+      🎯 {quien === null ? 'Apostaste que nadie más se quema' : `Apostaste que se quema ${quien}`}
+      {apuesta.acerto !== null && <strong>{apuesta.acerto ? `¡Acertaste! +${REGLAS.apuesta}` : 'No acertaste'}</strong>}
+    </p>
+  );
+}
+
 function Cierre({ vista, total }: { vista: VistaJugador; total: number }) {
   const { ronda, carrera } = cierreDeRonda(vista.jugadores, vista.meta);
   return (
@@ -231,6 +274,8 @@ function Turno({ vista, mandar, sinTele }: { vista: VistaJugador; mandar: Mandar
           {suma} = <strong>{yo.puntos}</strong>
         </p>
       )}
+      {vista.yo.apostar.length > 0 && <Apostar vista={vista} mandar={mandar} />}
+      <MiApuesta vista={vista} />
       {vista.fase === 'resumen' && <Cierre vista={vista} total={yo.total} />}
       {sinTele && <Mesa vista={vista} />}
       {eligiendo && (
@@ -262,6 +307,11 @@ export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; 
   }, [meToca]);
 
   const yo = vista.jugadores.find((j) => j.id === vista.yo.id)!;
+  // Un toque más suave que el de jugar: apostar es optativo.
+  const puedoApostar = vista.yo.apostar.length > 0;
+  useEffect(() => {
+    if (puedoApostar) navigator.vibrate?.(20);
+  }, [puedoApostar]);
   const ficha = { ...personaje(yo.asiento), nombre: yo.nombre };
   const puntaje = (
     <span className="mi-oro">
