@@ -73,6 +73,12 @@ mismo origen, más un túnel de Cloudflare que lo publica con HTTPS sin abrir pu
 en el router. Pasos en [`deploy/cloudflared/README.md`](deploy/cloudflared/README.md),
 el porqué en [`docs/deploy.md`](docs/deploy.md).
 
+## El panel de administración
+
+En `/admin`: qué se juega, cuánto, quiénes, y las salas abiertas ahora. Se entra con la clave que
+se ponga en `ADMIN_CLAVE`, en el `.env` (12 caracteres o más); sin ella no existe. Lo jugado queda en
+`datos/partidas.jsonl`, que en Docker es un volumen. El porqué, en D35.
+
 ## Lo que comparten todos los juegos
 
 **El estado vive en el servidor. La TV solo se suscribe y pinta.** Las animaciones se

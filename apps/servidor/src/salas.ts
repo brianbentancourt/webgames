@@ -97,6 +97,8 @@ export function salaEnOtroJuego(codigo: string, juego: IdMotor): Sala | undefine
   return sala?.juego === juego ? undefined : sala;
 }
 
+export const todasLasSalas = (): Sala[] => [...salas.values()];
+
 export const salaPorCodigo = (codigo: string): Sala | undefined => salas.get(codigo.toUpperCase());
 
 export function cerrarSala(codigo: string): void {

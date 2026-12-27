@@ -10,9 +10,14 @@ services:
       # Por dónde se entra desde internet: el hostname del túnel de abajo. Va en las
       # invitaciones, para que sirvan aunque la partida se juegue por la red de casa.
       URL_PUBLICA: https://juegos.brianbentancourt.com
+      # La clave del panel de /admin, de 12 caracteres o más. Sin ella el panel no existe.
+      ADMIN_CLAVE: ${ADMIN_CLAVE:-}
       # Sin clave el juego corre entero con los textos de respaldo de cada tablero.
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       MODELO: ${MODELO:-}
+    # Lo que se jugó: tiene que sobrevivir a cada publicación.
+    volumes:
+      - datos:/app/datos
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://localhost:8787/salud']
       interval: 30s
@@ -29,3 +34,6 @@ services:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?falta TUNNEL_TOKEN, ver deploy/cloudflared/README.md}
     depends_on:
       - juegos
+
+volumes:
+  datos:

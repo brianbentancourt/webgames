@@ -27,6 +27,10 @@ const Entorno = z.object({
       .transform((url) => new URL(url).origin)
       .optional(),
   ),
+  /** La del panel de administración, en `/admin`. Sin ella el panel no existe. */
+  ADMIN_CLAVE: z.preprocess(vacioComoAusente, z.string().optional()),
+  /** Dónde queda guardado lo que se jugó. */
+  DATOS: z.preprocess(vacioComoAusente, z.string().default(fileURLToPath(new URL('../../../datos', import.meta.url)))),
   /** Sin clave el servidor corre igual: todo relato sale del respaldo del tablero. */
   GROQ_API_KEY: z.preprocess(vacioComoAusente, z.string().optional()),
   /** El más rápido y barato de la familia (07-capa-llm.md § Costo y modelo). */

@@ -563,3 +563,25 @@ se pueden abrir sin tele, pero sí se llega a ellos sin tele desde otro juego: s
 los juegos en una sola página: cada uno bajaría lo de los demás (D31).
 
 **El protocolo** subió de versión en todos: una pantalla abierta de antes no sabe obedecer a `mudar`.
+
+---
+
+### D35 — Un panel para ver qué se juega
+
+En `/admin`, con clave: los juegos más jugados, cuándo se juega, quiénes, las últimas partidas y las
+salas abiertas en este momento.
+
+**Cómo.** El servidor agrega una línea a `datos/partidas.jsonl` por cada partida (`historial.ts`): juego,
+hora, duración sin las pausas, personas, bots, quién ganó y si llegó al final. En Docker vive en el
+volumen `datos`, así sobrevive a cada publicación. Los números se calculan en el navegador, con la hora
+de quien mira. Las salas siguen en memoria: esto no guarda ninguna partida para retomarla.
+
+**La clave** es `ADMIN_CLAVE`, del entorno. Sin ella, o con menos de 12 caracteres, el panel no existe. La
+sesión dura 12 horas y se pierde al reiniciar el servidor. Después de 10 fallos en 10 minutos no entra
+nadie, tampoco con la clave buena.
+
+**Lo que no se sabe.** Lo jugado antes de esto. A cada persona se la reconoce por el nombre que escribe:
+dos Anas son una sola. Una partida cortada por un reinicio del servidor no queda anotada.
+
+**Descartado.** Cuentas de usuario con roles: hay un solo administrador, y pedirle una cuenta a quien
+viene a jugar rompe lo de entrar con el QR. Una base de datos: alcanza con agregar al final de un archivo.

@@ -56,7 +56,7 @@ export interface Contexto {
 /** Lo poco del estado que el servidor mira, para anotarlo en el registro. */
 export interface Marcador {
   fase: string;
-  puntos: { nombre: string; puntos: number }[];
+  puntos: { id: string; nombre: string; puntos: number }[];
 }
 
 export interface Motor {
@@ -86,7 +86,7 @@ export const MOTORES = {
     reducir: (e, c) => salvese.reducir(e as salvese.EstadoPartida | null, c as salvese.Comando),
     marcador: (e) => {
       const p = e as salvese.EstadoPartida;
-      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: salvese.total(j) })) };
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, puntos: salvese.total(j) })) };
     },
     proyectarTV: (e, ctx) => salvese.proyectarTV(e as salvese.EstadoPartida, ctx as salvese.Contexto),
     proyectarJugador: (e, id, ctx) =>
@@ -106,7 +106,7 @@ export const MOTORES = {
     reducir: (e, c) => unamas.reducir(e as unamas.EstadoPartida | null, c as unamas.Comando),
     marcador: (e) => {
       const p = e as unamas.EstadoPartida;
-      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: j.total })) };
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, puntos: j.total })) };
     },
     proyectarTV: (e, ctx) => unamas.proyectarTV(e as unamas.EstadoPartida, ctx),
     proyectarJugador: (e, id, ctx) => unamas.proyectarJugador(e as unamas.EstadoPartida, id, ctx),
@@ -129,7 +129,7 @@ export const MOTORES = {
     reducir: (e, c) => colado.reducir(e as colado.EstadoPartida | null, c as colado.Comando),
     marcador: (e) => {
       const p = e as colado.EstadoPartida;
-      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: j.total })) };
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, puntos: j.total })) };
     },
     proyectarTV: (e, ctx) => colado.proyectarTV(e as colado.EstadoPartida, ctx),
     proyectarJugador: (e, id, ctx) => colado.proyectarJugador(e as colado.EstadoPartida, id, ctx),
@@ -148,7 +148,7 @@ export const MOTORES = {
     reducir: (e, c) => avalancha.reducir(e as avalancha.EstadoPartida | null, c as avalancha.Comando),
     marcador: (e) => {
       const p = e as avalancha.EstadoPartida;
-      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: j.puntos })) };
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, puntos: j.puntos })) };
     },
     proyectarTV: (e, ctx) => avalancha.proyectarTV(e as avalancha.EstadoPartida, ctx),
     proyectarJugador: (e, id, ctx) => avalancha.proyectarJugador(e as avalancha.EstadoPartida, id, ctx),
@@ -172,7 +172,7 @@ export const MOTORES = {
         const rival = new Set(p.equipos[i === 0 ? 1 : 0].barcos.flat());
         return p.equipos[i].tiros.filter((c) => rival.has(c)).length;
       });
-      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: aciertos[j.equipo]! })) };
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, puntos: aciertos[j.equipo]! })) };
     },
     proyectarTV: (e, ctx) => naval.proyectarTV(e as naval.EstadoPartida, ctx),
     proyectarJugador: (e, id, ctx) => naval.proyectarJugador(e as naval.EstadoPartida, id, ctx),
@@ -192,7 +192,7 @@ export const MOTORES = {
     reducir: (e, c) => carpinchos.reducir(e as carpinchos.EstadoPartida | null, c as carpinchos.Comando),
     marcador: (e) => {
       const p = e as carpinchos.EstadoPartida;
-      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: j.monedas })) };
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, puntos: j.monedas })) };
     },
     proyectarTV: (e, ctx) => carpinchos.proyectarTV(e as carpinchos.EstadoPartida, ctx),
     proyectarJugador: (e, id, ctx) => carpinchos.proyectarJugador(e as carpinchos.EstadoPartida, id, ctx),
@@ -211,7 +211,7 @@ export const MOTORES = {
     reducir: (e, c) => rebote.reducir(e as rebote.EstadoPartida | null, c as rebote.Comando),
     marcador: (e) => {
       const p = e as rebote.EstadoPartida;
-      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: j.puntos })) };
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, puntos: j.puntos })) };
     },
     proyectarTV: (e, ctx) => rebote.proyectarTV(e as rebote.EstadoPartida, ctx),
     proyectarJugador: (e, id, ctx) => rebote.proyectarJugador(e as rebote.EstadoPartida, id, ctx),
@@ -230,7 +230,7 @@ export const MOTORES = {
     reducir: (e, c) => bondi.reducir(e as bondi.EstadoPartida | null, c as bondi.Comando),
     marcador: (e) => {
       const p = e as bondi.EstadoPartida;
-      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ nombre: j.nombre, puntos: j.quejas })) };
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, puntos: j.quejas })) };
     },
     proyectarTV: (e, ctx) => bondi.proyectarTV(e as bondi.EstadoPartida, ctx),
     proyectarJugador: (e, id, ctx) => bondi.proyectarJugador(e as bondi.EstadoPartida, id, ctx),
@@ -238,3 +238,18 @@ export const MOTORES = {
 } satisfies Record<string, Motor>;
 
 export type IdMotor = keyof typeof MOTORES;
+
+/** Quiénes ganaron una partida terminada. Cada juego lo decide a su manera: en el bondi gana el que menos suma. */
+export function ganadores(juego: IdMotor, estado: Estado): string[] {
+  if (juego === 'naval') {
+    const p = estado as naval.EstadoPartida;
+    return p.jugadores.filter((j) => j.equipo === p.ganador).map((j) => j.id);
+  }
+  if (juego === 'avalancha') {
+    const id = avalancha.campeon(estado as avalancha.EstadoPartida);
+    return id === null ? [] : [id];
+  }
+  const motor: Motor = MOTORES[juego];
+  const vista = motor.proyectarTV(estado, { restanteMs: null }) as { final: { ranking: { jugador: string; puesto: number }[] } | null };
+  return vista.final?.ranking.filter((p) => p.puesto === 1).map((p) => p.jugador) ?? [];
+}

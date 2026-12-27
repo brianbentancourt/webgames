@@ -5,12 +5,15 @@
 
 import { createServer } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { join } from 'node:path';
+import { crearAdmin } from './admin.js';
 import { config } from './config.js';
 import { crearEstaticos } from './estaticos.js';
+import { Historial } from './historial.js';
 import { JUEGOS, montajes } from './juegos.js';
-import { MOTORES, type Comando, type Efecto, type IdMotor, type Marcador, type Motor, type Participante, type Resultado } from './motores.js';
+import { MOTORES, ganadores, type Comando, type Efecto, type IdMotor, type Marcador, type Motor, type Participante, type Resultado } from './motores.js';
 import { comillas, registrar } from './registro.js';
-import { cerrarSala, crearSala, dejarDeMirar, desconectar, enPausa, obtenerSala, salaDe, salaEnOtroJuego, salaPorCodigo, seJuegaSinTele, unirse, type Sala, type Asiento } from './salas.js';
+import { cerrarSala as soltarSala, crearSala, dejarDeMirar, desconectar, enPausa, obtenerSala, salaDe, salaEnOtroJuego, salaPorCodigo, seJuegaSinTele, todasLasSalas, unirse, type Sala, type Asiento } from './salas.js';
 import { randomUUID } from 'node:crypto';
 
 /**
@@ -39,7 +42,32 @@ function reducir(motor: Motor, estado: unknown, comando: Comando): Resultado {
 const montados = montajes();
 const servirEstaticos = montados.length > 0 ? crearEstaticos(montados) : null;
 
+const historial = new Historial(join(config.DATOS, 'partidas.jsonl'));
+
+/** Si se cierra con una partida andando, esa partida quedó por la mitad. */
+function cerrarSala(codigo: string): void {
+  historial.termina(codigo);
+  soltarSala(codigo);
+}
+
+const atenderAdmin = crearAdmin(config.ADMIN_CLAVE, () => ({
+  juegos: JUEGOS.map(({ id, nombre }) => ({ id, nombre })),
+  partidas: historial.partidas,
+  salas: todasLasSalas().map((s) => ({
+    codigo: s.codigo,
+    juego: s.juego,
+    desde: new Date(s.creadaEn).toISOString(),
+    estado: enPausa(s) ? 'pausa' : s.partida === undefined ? 'esperando' : terminada(s) ? 'terminada' : 'jugando',
+    sinTele: seJuegaSinTele(s),
+    personas: [...s.asientos.values()].map((a) => ({ nombre: a.nombre, conectada: a.socket !== null })),
+  })),
+}));
+
 const http = createServer((req, res) => {
+  if (req.url?.startsWith('/api/admin/')) {
+    void atenderAdmin(req, res).catch(() => res.destroy());
+    return;
+  }
   if (req.url === '/salud') {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ ok: true }));
@@ -154,10 +182,18 @@ function correr(sala: Sala, comando: Comando): Resultado {
 function anotarCambio(sala: Sala, antes: string | null, ahora: Marcador): void {
   if (ahora.fase === antes) return;
   if (ahora.fase === 'final') {
+    historial.termina(sala.codigo, ganadores(sala.juego, sala.partida));
     const tabla = [...ahora.puntos].sort((a, b) => b.puntos - a.puntos);
     registrar(sala, `termina la partida: ${tabla.map((j) => `${comillas(j.nombre)} ${j.puntos}`).join(', ')}`);
   } else if (antes === null || antes === 'final') {
     const cuando = antes === null ? 'empieza la partida' : 'revancha';
+    historial.empieza(sala.codigo, {
+      juego: sala.juego,
+      revancha: antes !== null,
+      sinTele: seJuegaSinTele(sala),
+      // Los bots son los que no tienen asiento.
+      sentados: ahora.puntos.map(({ id, nombre }) => ({ id, nombre, bot: !sala.asientos.has(id) })),
+    });
     registrar(sala, `${cuando}: ${ahora.puntos.map((j) => comillas(j.nombre)).join(', ')}`);
   }
 }
@@ -219,6 +255,7 @@ function esperarTele(sala: Sala): void {
 /** Sin TV no hay tablero: se para todo y se la espera un rato. */
 function seCortoLaTele(sala: Sala): void {
   registrar(sala, 'se corta la tele: en pausa');
+  historial.pausa(sala.codigo);
   sala.tv = null;
   const restante = restanteMs(sala);
   if (restante !== null) sala.pausadaConMs = restante;
@@ -247,6 +284,7 @@ function volvioLaTele(sala: Sala, socket: WebSocket): void {
   const queda = sala.pausadaConMs;
   delete sala.pausadaConMs;
   registrar(sala, 'vuelve la tele');
+  historial.sigue(sala.codigo);
   if (queda !== undefined) aplicarEfectos(sala, [{ t: 'agendar', enMs: queda }]);
   // Primero lo que hay que pintar: así los relojes arrancan con lo que de verdad queda.
   revisarListos(sala);
