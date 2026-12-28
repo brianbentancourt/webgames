@@ -5,6 +5,7 @@
 
 import { personaje, type JugadorVista, type VistaTV } from '@colado/core';
 import { useEffect, useState } from 'react';
+import { useSonidos } from './sonar.js';
 import { sonidos } from './sonido.js';
 
 const enLista = new Intl.ListFormat('es');
@@ -76,7 +77,7 @@ function Panel({ vista }: { vista: VistaTV }) {
       return (
         <>
           <p className="titulo">Miren su palabra</p>
-          <p>Sin mostrarla. Este es el orden:</p>
+          <p>{vista.repetida ? 'Se fue el colado: hay otro y otra palabra.' : 'Sin mostrarla. Este es el orden:'}</p>
           <Segundos vista={vista} />
           <Fila vista={vista} />
         </>
@@ -146,17 +147,7 @@ function Panel({ vista }: { vista: VistaTV }) {
 }
 
 export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | null }) {
-  useEffect(() => {
-    if (vista.fase === 'dibujar') sonidos.turno();
-    if (vista.fase === 'votar') sonidos.votar();
-    if (vista.fase === 'adivinar') sonidos.suspenso();
-    if (vista.fase === 'revelar') sonidos.revelar();
-    if (vista.fase === 'final') sonidos.victoria();
-  }, [vista.fase, vista.ronda, vista.turno]);
-
-  useEffect(() => {
-    if (vista.trazos.length > 0) sonidos.trazo();
-  }, [vista.trazos.length]);
+  useSonidos(vista);
 
   if (vista.fase === 'intro') {
     return (

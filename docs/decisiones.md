@@ -585,3 +585,20 @@ dos Anas son una sola. Una partida cortada por un reinicio del servidor no queda
 
 **Descartado.** Cuentas de usuario con roles: hay un solo administrador, y pedirle una cuenta a quien
 viene a jugar rompe lo de entrar con el QR. Una base de datos: alcanza con agregar al final de un archivo.
+
+### D36 — Abandonar a mitad de partida, y sonido sin tele
+
+En el celular, la 🚪 deja abandonar la partida, con una confirmación. Antes el servidor
+ignoraba a quien quería irse: su asiento seguía y los demás esperaban su reloj en cada turno.
+
+- **Un bot sigue en su lugar**, con sus puntos. Sacar el asiento rompería el reparto, los
+  turnos o los equipos. Cada motor entiende `abandona` y cierra la espera si solo faltaba
+  esa persona.
+- **El Colado no tiene bots:** se saltean sus turnos y no se la puede votar. Si se va el
+  colado, la ronda arranca de nuevo con otra palabra. Con menos de tres, se termina.
+- **Si se va la última persona,** la sala vuelve a la espera, o se cierra si no hay tele.
+
+El celular suena solo cuando es la única pantalla: con tele, diez celulares a la vez serían
+ruido. Usa los sonidos de `tv/src/sonido.ts`, más fuertes y con los graves más arriba,
+porque su parlante casi no los da. En Rebote ya sonaba: la pista del celular es la misma
+página de la tele.

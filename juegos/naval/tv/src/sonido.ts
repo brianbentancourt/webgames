@@ -7,25 +7,43 @@
 import { useEffect, useState } from 'react';
 
 let ctx: AudioContext | null = null;
+let salida: AudioNode | null = null;
+/** Hasta dónde baja: el parlante de un celular casi no da graves. */
+let piso = 0;
+
+/** El celular, cuando es la única pantalla, pone su propia salida. Con `null` se calla. */
+export function sonarPor(audio: AudioContext | null, nodo: AudioNode | null): void {
+  ctx = audio;
+  salida = nodo;
+  piso = 200;
+}
+
+/** La misma nota, las octavas más arriba que hagan falta. */
+function altura(freq: number): number {
+  let f = freq;
+  while (f < piso) f *= 2;
+  return f;
+}
 
 function activarSonido(): void {
   // Hay teles viejas sin Web Audio: ahí no hay nada que encender.
   if (typeof AudioContext === 'undefined') return;
   ctx ??= new AudioContext();
+  salida ??= ctx.destination;
   void ctx.resume();
 }
 
 function tono(freq: number, dur: number, hasta: number, tipo: OscillatorType = 'sine', vol = 0.12, en = 0) {
-  if (!ctx || ctx.state !== 'running') return;
+  if (!ctx || !salida || ctx.state !== 'running') return;
   const t = ctx.currentTime + en;
   const osc = ctx.createOscillator();
   const gan = ctx.createGain();
   osc.type = tipo;
-  osc.frequency.setValueAtTime(freq, t);
-  osc.frequency.exponentialRampToValueAtTime(hasta, t + dur);
+  osc.frequency.setValueAtTime(altura(freq), t);
+  osc.frequency.exponentialRampToValueAtTime(altura(hasta), t + dur);
   gan.gain.setValueAtTime(vol, t);
   gan.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  osc.connect(gan).connect(ctx.destination);
+  osc.connect(gan).connect(salida);
   osc.start(t);
   osc.stop(t + dur);
 }

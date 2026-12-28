@@ -35,6 +35,8 @@ export type Comando =
   /** Con el número más bajo de todos: qué bondi se vacía. */
   | { t: 'vaciar'; jugador: JugadorId; bondi: number }
   | { t: 'revancha'; jugador: JugadorId; jugadores: Participante[]; forzar?: boolean }
+  /** Alguien se va a mitad de partida: un bot sigue en su lugar. */
+  | { t: 'abandona'; jugador: JugadorId }
   /** Alguien dejó la sala con la partida terminada. */
   | { t: 'se_fue'; jugador: JugadorId; jugadores: Participante[] };
 
@@ -139,6 +141,22 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
       return primero
         ? { ok: true, estado: siguiente, efectos: [{ t: 'agendar', enMs: TIEMPOS.revanchaSinEsperar }, { t: 'publicar' }] }
         : quieto(siguiente);
+    }
+    case 'abandona': {
+      if (estado.fase === 'final') return rechazo('fuera_de_fase');
+      if (!estado.jugadores.some((j) => j.id === comando.jugador)) return rechazo('jugador_desconocido');
+      const e = {
+        ...estado,
+        jugadores: estado.jugadores.map((j) => (j.id === comando.jugador ? { ...j, bot: true } : j)),
+      };
+      // Que nadie se quede esperando lo que ya no va a elegir.
+      const enMs =
+        elige(e)?.id === comando.jugador
+          ? TIEMPOS.bajarBot
+          : e.fase === 'elegir' && e.jugadores.every(yaEligio)
+            ? TIEMPOS.gracia
+            : null;
+      return enMs === null ? quieto(e) : { ok: true, estado: e, efectos: [{ t: 'agendar', enMs }, { t: 'publicar' }] };
     }
     case 'se_fue': {
       if (estado.fase !== 'final') return rechazo('fuera_de_fase');

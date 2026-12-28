@@ -2,7 +2,10 @@
 
 import { useEffect, useRef } from 'react';
 import { ESQUINAS, REGLAS, personaje, type Direccion, type MensajeEntrante, type VistaJugador } from '@avalancha/core';
+import { useSonidos } from '../../tv/src/sonar.js';
 import { Tablero } from '../../tv/src/Tablero.js';
+import { Abandonar, irse } from './Abandonar.js';
+import { BotonSonido } from './BotonSonido.js';
 import { CambiarJuego } from './CambiarJuego.js';
 import { Marco } from './Marco.js';
 
@@ -18,7 +21,16 @@ const TECLAS: Record<string, Direccion> = {
   ArrowRight: 'derecha',
 };
 
-export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (m: MensajeEntrante) => void }) {
+export function JuegoControl({
+  vista,
+  mandar,
+  sinTele,
+}: {
+  vista: VistaJugador;
+  mandar: (m: MensajeEntrante) => void;
+  sinTele: boolean;
+}) {
+  useSonidos(vista);
   const { fase, jugadores, cierre, final, avalancha, yo: miId } = vista;
   const yo = jugadores.find((j) => j.id === miId)!;
   const rival = jugadores.find((j) => j.id !== miId);
@@ -55,13 +67,6 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
   if (final) {
     const voto = final.voto;
     const quiero = voto.otraVez.includes(miId);
-    const salir = () => {
-      mandar({ t: 'salir' });
-      localStorage.removeItem('avalancha.sesion');
-      localStorage.removeItem('avalancha.sala');
-      // Un respiro para que el aviso salga antes de irse de la página.
-      setTimeout(() => location.assign('/'), 200);
-    };
     return (
       <Marco ficha={ficha}>
         <div className="estado">
@@ -86,7 +91,7 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
           volver a la sala
         </button>
         <CambiarJuego mandar={mandar} />
-        <button type="button" className="salir" onClick={salir}>
+        <button type="button" className="salir" onClick={() => irse(mandar)}>
           salir del juego
         </button>
       </Marco>
@@ -123,9 +128,13 @@ export function JuegoControl({ vista, mandar }: { vista: VistaJugador; mandar: (
     <Marco
       ficha={ficha}
       derecha={
-        <span className="mi-marcador">
-          {yo.rondas} – {rival?.rondas ?? 0}
-        </span>
+        <>
+          <span className="mi-marcador">
+            {yo.rondas} – {rival?.rondas ?? 0}
+          </span>
+          {sinTele && <BotonSonido />}
+          <Abandonar mandar={mandar} />
+        </>
       }
     >
       <div className="arriba" data-amenaza={meViene}>

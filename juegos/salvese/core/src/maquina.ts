@@ -38,6 +38,9 @@ export type Comando =
   | { t: 'vencio_fase' }
   | { t: 'jugar'; jugador: JugadorId; ir: Pos; bomba: Pos | null }
   | { t: 'revancha'; jugador: JugadorId; jugadores: Participante[] }
+  /** Alguien se va a mitad de partida: un bot sigue en su lugar. */
+  | { t: 'abandona'; jugador: JugadorId }
+  /** Alguien dejó la sala con la partida terminada. */
   | { t: 'se_fue'; jugador: JugadorId; jugadores: Participante[] };
 
 export type Efecto = { t: 'agendar'; enMs: number } | { t: 'publicar' };
@@ -88,6 +91,17 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
       if (!estado.jugadores.some((j) => j.id === comando.jugador)) return rechazo('jugador_desconocido');
       if (comando.jugadores.length < 2) return rechazo('pocos_jugadores');
       return listo(partidaNueva(estado.semilla, comando.jugadores, estado.ronda + 1, estado.paso), TIEMPOS.intro);
+    }
+    case 'abandona': {
+      if (estado.fase === 'final') return rechazo('fuera_de_fase');
+      if (!estado.jugadores.some((j) => j.id === comando.jugador)) return rechazo('jugador_desconocido');
+      const e = {
+        ...estado,
+        jugadores: estado.jugadores.map((j) => (j.id === comando.jugador ? { ...j, bot: true, jugada: null } : j)),
+      };
+      // Que nadie se quede esperando lo que ya no va a elegir.
+      if (e.fase === 'elegir' && e.jugadores.every((j) => j.bot || j.jugada !== null)) return resolver(e);
+      return { ok: true, estado: e, efectos: [{ t: 'publicar' }] };
     }
     case 'se_fue':
       // En el final no hay nada que recalcular: la revancha arma la mesa con los que estén.

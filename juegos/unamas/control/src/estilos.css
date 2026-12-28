@@ -118,6 +118,18 @@ input {
   padding: 0;
 }
 
+/* Celulares angostos: que se siga leyendo el nombre. */
+@media (max-width: 400px) {
+  .cabecera-derecha {
+    gap: 6px;
+  }
+
+  .cabecera-derecha .boton-ayuda {
+    width: 32px;
+    height: 32px;
+  }
+}
+
 .modal-contenido .abandonar {
   background: none;
   border: 2px solid #ff6a52;

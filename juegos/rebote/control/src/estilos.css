@@ -114,6 +114,30 @@ input {
   font-weight: 800;
 }
 
+.cabecera-derecha .boton-ayuda,
+.jugar-barra .boton-ayuda {
+  flex: none;
+  padding: 0;
+}
+
+/* Celulares angostos: que se siga leyendo el nombre. */
+@media (max-width: 400px) {
+  .cabecera-derecha {
+    gap: 6px;
+  }
+
+  .cabecera-derecha .boton-ayuda {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.modal-contenido .abandonar {
+  background: none;
+  border: 2px solid #ff6a52;
+  color: #ff8a75;
+}
+
 .enlace-volver,
 .sala-codigo {
   color: var(--suave);

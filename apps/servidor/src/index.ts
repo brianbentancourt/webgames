@@ -616,8 +616,7 @@ wss.on('connection', (socket: WebSocket, juego: IdMotor) => {
     if (msg.t === 'salir') {
       if (asiento === undefined) return;
       if (!sala.partida || terminada(sala)) salir(sala, asiento);
-      // Donde no se puede abandonar, el asiento sigue y juega por defecto.
-      else if (motor.seAbandona && !enPausa(sala)) abandonar(sala, asiento);
+      else abandonar(sala, asiento);
       return;
     }
 

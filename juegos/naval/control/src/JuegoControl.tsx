@@ -3,9 +3,12 @@
 import { useEffect } from 'react';
 import { NOMBRES_EQUIPO, nombreCelda, type EquipoId, type MensajeEntrante, type VistaJugador } from '@naval/core';
 import { Mar } from './Mar.js';
+import { Abandonar, irse } from './Abandonar.js';
+import { BotonSonido } from './BotonSonido.js';
 import { CambiarJuego } from './CambiarJuego.js';
 import { Marco } from './Marco.js';
 import { useRestante } from './reloj.js';
+import { useSonidos } from '../../tv/src/sonar.js';
 
 type Mandar = (m: MensajeEntrante) => void;
 type Props = { vista: VistaJugador; mandar: Mandar };
@@ -158,12 +161,6 @@ function Final({ vista, mandar }: Props) {
   const gane = vista.ganador === equipo;
   const yaVote = f.otraVez.includes(id);
   const faltan = f.faltan.length;
-  const salir = () => {
-    mandar({ t: 'salir' });
-    localStorage.removeItem('naval.sesion');
-    localStorage.removeItem('naval.sala');
-    location.assign('/');
-  };
   return (
     <>
       <div className="estado">
@@ -195,14 +192,15 @@ function Final({ vista, mandar }: Props) {
         volver a la sala
       </button>
       <CambiarJuego mandar={mandar} />
-      <button type="button" className="salir" onClick={salir}>
+      <button type="button" className="salir" onClick={() => irse(mandar)}>
         salir del juego
       </button>
     </>
   );
 }
 
-export function JuegoControl({ vista, mandar }: Props) {
+export function JuegoControl({ vista, mandar, sinTele }: Props & { sinTele: boolean }) {
+  useSonidos(vista);
   const segundos = useRestante(vista.restanteMs, vista.paso);
   const { equipo, id } = vista.yo;
 
@@ -224,7 +222,13 @@ export function JuegoControl({ vista, mandar }: Props) {
   );
 
   return (
-    <Marco ficha={ficha} derecha={marcador}>
+    <Marco ficha={ficha} derecha={
+        <>
+          {marcador}
+          {sinTele && <BotonSonido />}
+          {vista.fase !== 'final' && <Abandonar mandar={mandar} />}
+        </>
+      }>
       {yo.dormido && (vista.fase === 'turno' || vista.fase === 'disparo') && (
         <button type="button" className="dormido" onClick={() => mandar({ t: 'volvi' })}>
           💤 Juegan sin esperarte · <strong>volver</strong>

@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { NOMBRES_EQUIPO, nombreCelda, type EquipoId, type VistaTV } from '@naval/core';
 import { Mar } from './Mar.js';
 import { useRestante } from './reloj.js';
-import { sonidos } from './sonido.js';
+import { useSonidos } from './sonar.js';
 
 const COLOR_EQUIPO = ['#ff6b57', '#4db5ff'] as const;
 const RESULTADO = { agua: '💧 Agua', tocado: '💥 ¡Tocado!', hundido: '🔥 ¡Hundido!' } as const;
@@ -56,12 +56,7 @@ function Cartel({ vista, segundos }: { vista: VistaTV; segundos: number | null }
 export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | null }) {
   const segundos = useRestante(vista.restanteMs, vista.paso);
 
-  useEffect(() => {
-    if (vista.fase === 'disparo') sonidos[vista.ultimo!.resultado]();
-    if (vista.fase === 'final') sonidos.victoria();
-    // Cada paso suena una vez: una vista repetida del mismo paso no repite.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vista.paso]);
+  useSonidos(vista);
 
   // El mar que está recibiendo.
   const apuntado = vista.fase === 'turno' ? otro(vista.turno) : vista.fase === 'disparo' ? otro(vista.ultimo!.equipo) : null;

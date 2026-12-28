@@ -33,6 +33,8 @@ export interface EstadoPartida {
   /** Sube en cada transición; los clientes lo usan para animar. */
   paso: number;
   ronda: number;
+  /** La ronda arrancó de nuevo porque se fue el colado. */
+  repetida: boolean;
   jugadores: Jugador[];
 
   categoria: string;
@@ -54,7 +56,7 @@ export interface EstadoPartida {
 
   /** Al final: quiénes ya pidieron otra. */
   otraVez: JugadorId[];
-  /** Los que se fueron de la sala al terminar: la revancha no los espera. */
+  /** Los que se fueron, a mitad de partida o al terminar: no se los espera. */
   idos: JugadorId[];
   /** Ya pasó la espera: cualquiera que haya votado puede arrancar. */
   sinEsperar: boolean;

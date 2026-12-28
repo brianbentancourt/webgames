@@ -6,8 +6,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MensajeEntrante, Pos, VistaJugador } from '@salvese/core';
 import { adentro, clave, explosion, igual, personaje, total } from '@salvese/core';
+import { Abandonar, irse } from './Abandonar.js';
+import { BotonSonido } from './BotonSonido.js';
 import { CambiarJuego } from './CambiarJuego.js';
 import { Marco } from './Marco.js';
+import { sonidos } from './sonido.js';
 
 function useSegundos(restanteMs: number | null, paso: number): number | null {
   const [vence, setVence] = useState<number | null>(null);
@@ -171,6 +174,24 @@ function Eleccion({ vista, mandar }: { vista: VistaJugador; mandar: (m: MensajeE
   );
 }
 
+/** Lo que me pasó suena cuando se lo cuenta: el celular no ve la jugada de los demás. */
+function useSonidos(vista: VistaJugador, contado: boolean): void {
+  useEffect(() => {
+    if (vista.fase === 'elegir') sonidos.turno();
+    if (vista.fase === 'final') sonidos.fanfarria();
+  }, [vista.fase, vista.turno]);
+  useEffect(() => {
+    const r = vista.resumen;
+    if (!contado || r === null) return;
+    if (r.volado !== null || r.pegue !== null) sonidos.boom();
+    else if (r.mojado !== null) sonidos.agua();
+    else if (r.guardado > 0) sonidos.guardar();
+    else if (r.ganado < 0) sonidos.choque();
+    else if (r.ganado > 0) sonidos.moneda();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vista.paso, contado]);
+}
+
 /** `false` mientras la tele todavía está contando el turno: el celu no se adelanta. */
 function useContado(vista: VistaJugador): boolean {
   const enMs = vista.resumen?.enMs ?? null;
@@ -247,6 +268,7 @@ export function JuegoControl({
   const yo = vista.jugadores.find((j) => j.id === vista.yo.id)!;
   const ficha = { ...personaje(yo.asiento), nombre: yo.nombre };
   const contado = useContado(vista);
+  useSonidos(vista, contado);
   // Hasta que la tele lo cuente, arriba queda el oro de antes.
   const visto = useRef({ oro: yo.oro, guardado: yo.guardado });
   if (contado) visto.current = { oro: yo.oro, guardado: yo.guardado };
@@ -264,13 +286,6 @@ export function JuegoControl({
 
   if (vista.fase === 'final' && vista.final) {
     const f = vista.final;
-    const salir = () => {
-      mandar({ t: 'salir' });
-      localStorage.removeItem('salvese.sesion');
-      localStorage.removeItem('salvese.sala');
-      // Un respiro para que el aviso salga antes de irse de la página.
-      setTimeout(() => location.assign('/'), 200);
-    };
     return (
       <Marco ficha={ficha} derecha={oro}>
         <div className="estado">
@@ -299,7 +314,7 @@ export function JuegoControl({
           volver a la sala
         </button>
         <CambiarJuego mandar={mandar} />
-        <button type="button" className="salir" onClick={salir}>
+        <button type="button" className="salir" onClick={() => irse(mandar)}>
           salir del juego
         </button>
       </Marco>
@@ -307,7 +322,16 @@ export function JuegoControl({
   }
 
   return (
-    <Marco ficha={ficha} derecha={oro}>
+    <Marco
+      ficha={ficha}
+      derecha={
+        <>
+          {oro}
+          {lejos && <BotonSonido />}
+          <Abandonar mandar={mandar} />
+        </>
+      }
+    >
       {vista.fase === 'elegir' ? (
         <Eleccion key={vista.turno} vista={vista} mandar={mandar} />
       ) : (

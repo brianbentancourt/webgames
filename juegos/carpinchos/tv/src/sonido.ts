@@ -7,32 +7,50 @@
 import { useEffect, useState } from 'react';
 
 let ctx: AudioContext | null = null;
+let salida: AudioNode | null = null;
+/** Hasta dónde baja: el parlante de un celular casi no da graves. */
+let piso = 0;
+
+/** El celular, cuando es la única pantalla, pone su propia salida. Con `null` se calla. */
+export function sonarPor(audio: AudioContext | null, nodo: AudioNode | null): void {
+  ctx = audio;
+  salida = nodo;
+  piso = 200;
+}
+
+/** La misma nota, las octavas más arriba que hagan falta. */
+function altura(freq: number): number {
+  let f = freq;
+  while (f < piso) f *= 2;
+  return f;
+}
 
 function activarSonido(): void {
   // Hay teles viejas sin Web Audio: ahí no hay nada que encender.
   if (typeof AudioContext === 'undefined') return;
   ctx ??= new AudioContext();
+  salida ??= ctx.destination;
   void ctx.resume();
 }
 
 function tono(freq: number, dur: number, opts: { tipo?: OscillatorType; hasta?: number; vol?: number; en?: number } = {}) {
-  if (!ctx || ctx.state !== 'running') return;
+  if (!ctx || !salida || ctx.state !== 'running') return;
   const t = ctx.currentTime + (opts.en ?? 0);
   const osc = ctx.createOscillator();
   const gan = ctx.createGain();
   osc.type = opts.tipo ?? 'square';
-  osc.frequency.setValueAtTime(freq, t);
-  if (opts.hasta) osc.frequency.exponentialRampToValueAtTime(opts.hasta, t + dur);
+  osc.frequency.setValueAtTime(altura(freq), t);
+  if (opts.hasta) osc.frequency.exponentialRampToValueAtTime(altura(opts.hasta), t + dur);
   gan.gain.setValueAtTime(opts.vol ?? 0.08, t);
   gan.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  osc.connect(gan).connect(ctx.destination);
+  osc.connect(gan).connect(salida);
   osc.start(t);
   osc.stop(t + dur);
 }
 
 /** Un soplido de ruido filtrado: sirve de dado, de barro y de tribuna. */
 function ruido(dur: number, opts: { freq: number; hasta?: number; q?: number; vol?: number; en?: number; sube?: number }) {
-  if (!ctx || ctx.state !== 'running') return;
+  if (!ctx || !salida || ctx.state !== 'running') return;
   const t = ctx.currentTime + (opts.en ?? 0);
   const muestras = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
   const datos = muestras.getChannelData(0);
@@ -42,13 +60,13 @@ function ruido(dur: number, opts: { freq: number; hasta?: number; q?: number; vo
   const filtro = ctx.createBiquadFilter();
   filtro.type = 'bandpass';
   filtro.Q.value = opts.q ?? 1;
-  filtro.frequency.setValueAtTime(opts.freq, t);
-  if (opts.hasta) filtro.frequency.exponentialRampToValueAtTime(opts.hasta, t + dur);
+  filtro.frequency.setValueAtTime(altura(opts.freq), t);
+  if (opts.hasta) filtro.frequency.exponentialRampToValueAtTime(altura(opts.hasta), t + dur);
   const gan = ctx.createGain();
   gan.gain.setValueAtTime(0.0001, t);
   gan.gain.exponentialRampToValueAtTime(opts.vol ?? 0.2, t + (opts.sube ?? 0.01));
   gan.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  fuente.connect(filtro).connect(gan).connect(ctx.destination);
+  fuente.connect(filtro).connect(gan).connect(salida);
   fuente.start(t);
 }
 

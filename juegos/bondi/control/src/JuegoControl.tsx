@@ -22,10 +22,14 @@ import {
   type VistaJugador,
 } from '@bondi/core';
 import { Bondis } from './Bondis.js';
+import { Abandonar, irse } from './Abandonar.js';
+import { BotonSonido } from './BotonSonido.js';
 import { CambiarJuego } from './CambiarJuego.js';
 import { Marco } from './Marco.js';
 import { Mesa } from './Mesa.js';
 import { Pasajero } from './Pasajero.js';
+import { useSonidos } from '../../tv/src/sonar.js';
+import { sonidos } from './sonido.js';
 
 type Mandar = (m: MensajeEntrante) => void;
 
@@ -59,6 +63,9 @@ function useEtapa(vista: VistaJugador): Etapa {
 
 function Segundos({ vista }: { vista: VistaJugador }) {
   const s = useSegundos(vista.restanteMs, vista.paso);
+  useEffect(() => {
+    if (s !== null && s > 0 && s <= 4) sonidos.tic();
+  }, [s]);
   return <span className={`segundos ${s !== null && s <= 4 ? 'urgente' : ''}`}>{s}</span>;
 }
 
@@ -240,13 +247,6 @@ function Despues({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
   const nombres = (ids: string[]) =>
     ids.map((id) => vista.jugadores.find((j) => j.id === id)?.nombre ?? '?').join(', ');
 
-  const salir = () => {
-    mandar({ t: 'salir' });
-    localStorage.removeItem('bondi.sesion');
-    localStorage.removeItem('bondi.sala');
-    // Un respiro para que el aviso salga antes de irse de la página.
-    setTimeout(() => location.assign('/'), 200);
-  };
 
   // Sin un div que los agrupe: la barra de abajo se fija contra toda la pantalla.
   return (
@@ -272,7 +272,7 @@ function Despues({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
         <small>para cambiar jugadores o bots</small>
       </button>
       <CambiarJuego mandar={mandar} />
-      <button type="button" className="salir" onClick={salir}>
+      <button type="button" className="salir" onClick={() => irse(mandar)}>
         salir del juego
       </button>
     </>
@@ -313,6 +313,7 @@ function Final({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
 export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; mandar: Mandar; sinTele: boolean }) {
   const yo = vista.jugadores[vista.yo.asiento]!;
   const etapa = useEtapa(vista);
+  useSonidos(vista, etapa);
   const mias = quejasEn(vista, yo, etapa);
 
   // Que el teléfono avise cuando hay que decidir algo, y cuando me como un bondi.
@@ -335,7 +336,13 @@ export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; 
   const puesto = 1 + vista.jugadores.filter((j) => j.quejas < yo.quejas).length;
 
   return (
-    <Marco ficha={ficha} derecha={puntaje} clase={`${sinTele ? 'sin-tele' : ''} ${vista.vale > 1 && vista.fase !== 'final' ? 'hora-pico' : ''}`}>
+    <Marco ficha={ficha} derecha={
+        <>
+          {puntaje}
+          {sinTele && <BotonSonido />}
+          {vista.fase !== 'final' && <Abandonar mandar={mandar} />}
+        </>
+      } clase={`${sinTele ? 'sin-tele' : ''} ${vista.vale > 1 && vista.fase !== 'final' ? 'hora-pico' : ''}`}>
       {meToca && <div key={vista.paso} className="destello" aria-hidden />}
       {vista.fase === 'intro' ? (
         <div className="estado">

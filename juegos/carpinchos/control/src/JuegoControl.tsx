@@ -20,10 +20,13 @@ import {
   type VistaJugador,
 } from '@carpinchos/core';
 import { Carpincho } from './Carpincho.js';
+import { Abandonar, irse } from './Abandonar.js';
+import { BotonSonido } from './BotonSonido.js';
 import { CambiarJuego } from './CambiarJuego.js';
 import { Marco } from './Marco.js';
 import { Mesa } from './Mesa.js';
 import { Pistita } from './Pistita.js';
+import { sonidos } from './sonido.js';
 
 type Mandar = (m: MensajeEntrante) => void;
 
@@ -42,19 +45,36 @@ function useSegundos(restanteMs: number | null, paso: number): number | null {
   return vence === null ? null : Math.max(0, Math.ceil((vence - ahora) / 1000));
 }
 
+/** Lo que suena fuera de la película: igual que en la tele. */
+function useSonidos(vista: VistaJugador): void {
+  const trampas = useRef(vista.trampas.length);
+  useEffect(() => {
+    if (vista.trampas.length > trampas.current) sonidos.trampa();
+    trampas.current = vista.trampas.length;
+  }, [vista.trampas.length]);
+  useEffect(() => {
+    if (vista.fase === 'largada') sonidos.largada();
+    if (vista.fase === 'cobrar') {
+      const { cobro } = vista.jugadores.find((j) => j.id === vista.yo.id)!;
+      for (let i = 0; i < Math.min(5, cobro.fichas + cobro.favorito); i++) sonidos.moneda(0.5 + i * 0.13);
+    }
+    if (vista.fase === 'final') sonidos.meta();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vista.paso]);
+}
+
 /** La misma película que pasa la tele, para que el celu no cuente el final antes. */
 function usePelicula(vista: VistaJugador): Toma {
   const [actual, setActual] = useState({ paso: -1, toma: quieta(vista) });
   useEffect(() => {
     const relojes = guion(vista).map((corte) =>
-      setTimeout(
-        () =>
-          setActual((a) => ({
-            paso: vista.paso,
-            toma: { ...(a.paso === vista.paso ? a.toma : quieta(vista)), ...corte.toma },
-          })),
-        corte.en,
-      ),
+      setTimeout(() => {
+        if (corte.suena) sonidos[corte.suena]();
+        setActual((a) => ({
+          paso: vista.paso,
+          toma: { ...(a.paso === vista.paso ? a.toma : quieta(vista)), ...corte.toma },
+        }));
+      }, corte.en),
     );
     return () => relojes.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -64,6 +84,9 @@ function usePelicula(vista: VistaJugador): Toma {
 
 function Segundos({ vista }: { vista: VistaJugador }) {
   const s = useSegundos(vista.restanteMs, vista.paso);
+  useEffect(() => {
+    if (s !== null && s > 0 && s <= 4) sonidos.tic();
+  }, [s]);
   return <span className={`segundos ${s !== null && s <= 4 ? 'urgente' : ''}`}>{s}</span>;
 }
 
@@ -289,13 +312,6 @@ function Despues({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
   const nombres = (ids: string[]) =>
     ids.map((id) => vista.jugadores.find((j) => j.id === id)?.nombre ?? '?').join(', ');
 
-  const salir = () => {
-    mandar({ t: 'salir' });
-    localStorage.removeItem('carpinchos.sesion');
-    localStorage.removeItem('carpinchos.sala');
-    // Un respiro para que el aviso salga antes de irse de la página.
-    setTimeout(() => location.assign('/'), 200);
-  };
 
   // Sin un div que los agrupe: la barra de abajo se fija contra toda la pantalla.
   return (
@@ -321,7 +337,7 @@ function Despues({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
         <small>para cambiar jugadores o bots</small>
       </button>
       <CambiarJuego mandar={mandar} />
-      <button type="button" className="salir" onClick={salir}>
+      <button type="button" className="salir" onClick={() => irse(mandar)}>
         salir del juego
       </button>
     </>
@@ -365,6 +381,7 @@ function Final({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
 export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; mandar: Mandar; sinTele: boolean }) {
   const yo = vista.jugadores.find((j) => j.id === vista.yo.id)!;
   const toma = usePelicula(vista);
+  useSonidos(vista);
 
   // Que el teléfono avise cuando hay que decidir algo.
   const meToca = vista.fase === 'favorito' || (vista.abierta && yo.quedan > 0);
@@ -381,7 +398,13 @@ export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; 
   );
 
   return (
-    <Marco ficha={ficha} derecha={puntaje} clase={sinTele ? 'sin-tele' : ''}>
+    <Marco ficha={ficha} derecha={
+        <>
+          {puntaje}
+          {sinTele && <BotonSonido />}
+          {vista.fase !== 'final' && <Abandonar mandar={mandar} />}
+        </>
+      } clase={sinTele ? 'sin-tele' : ''}>
       {meToca && <div key={vista.paso} className="destello" aria-hidden />}
       {vista.fase === 'intro' ? (
         <div className="estado">

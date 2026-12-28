@@ -5,8 +5,12 @@
 
 import { personaje, simplificar, type MensajeEntrante, type Punto, type Trazo, type VistaJugador } from '@colado/core';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { Abandonar, irse } from './Abandonar.js';
+import { BotonSonido } from './BotonSonido.js';
 import { CambiarJuego } from './CambiarJuego.js';
 import { Marco } from './Marco.js';
+import { useSonidos } from '../../tv/src/sonar.js';
+import { sonidos } from './sonido.js';
 
 type Mandar = (m: MensajeEntrante) => void;
 
@@ -31,8 +35,11 @@ function Segundos({ vista }: { vista: VistaJugador }) {
     const id = setInterval(() => setAhora(Date.now()), 250);
     return () => clearInterval(id);
   }, []);
-  if (vence === null) return null;
-  const s = Math.max(0, Math.ceil((vence - ahora) / 1000));
+  const s = vence === null ? null : Math.max(0, Math.ceil((vence - ahora) / 1000));
+  useEffect(() => {
+    if (s !== null && s > 0 && s <= 4) sonidos.tic();
+  }, [s]);
+  if (s === null) return null;
   return <p className={`segundos ${s <= 4 ? 'urgente' : ''}`}>{s}</p>;
 }
 
@@ -181,7 +188,7 @@ function Turno({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
 }
 
 function Votar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
-  const otros = vista.jugadores.filter((j) => j.id !== vista.yo.id);
+  const otros = vista.jugadores.filter((j) => j.id !== vista.yo.id && !j.seFue);
   return (
     <>
       <div className="titulo-reloj">
@@ -272,13 +279,6 @@ function Final({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
   const f = vista.final!;
   const yaVote = f.otraVez.includes(vista.yo.id);
   const ganadores = f.ranking.filter((p) => p.puesto === 1);
-  const salir = () => {
-    mandar({ t: 'salir' });
-    localStorage.removeItem('colado.sesion');
-    localStorage.removeItem('colado.sala');
-    // Un respiro para que el aviso salga antes de irse de la página.
-    setTimeout(() => location.assign('/'), 200);
-  };
   return (
     <>
       <div className="estado">
@@ -316,7 +316,7 @@ function Final({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
         volver a la sala
       </button>
       <CambiarJuego mandar={mandar} />
-      <button type="button" className="salir" onClick={salir}>
+      <button type="button" className="salir" onClick={() => irse(mandar)}>
         salir del juego
       </button>
     </>
@@ -339,6 +339,7 @@ function Pantalla({ vista, mandar, sinTele }: { vista: VistaJugador; mandar: Man
       return (
         <>
           <p className="estado-titulo">Mirá tu palabra sin que te vean</p>
+          {vista.repetida && <p>Se fue el colado: hay otro y otra palabra.</p>}
           <Segundos vista={vista} />
           <Secreto vista={vista} />
           <button type="button" className="grande" disabled={listo} onClick={() => mandar({ t: 'visto' })}>
@@ -362,7 +363,8 @@ function Pantalla({ vista, mandar, sinTele }: { vista: VistaJugador; mandar: Man
 }
 
 export function Juego(props: { vista: VistaJugador; mandar: Mandar; sinTele: boolean }) {
-  const { vista } = props;
+  const { vista, mandar, sinTele } = props;
+  useSonidos(vista);
   const yo = jugador(vista, vista.yo.id)!;
   const meToca = vista.dibuja === vista.yo.id;
 
@@ -372,7 +374,13 @@ export function Juego(props: { vista: VistaJugador; mandar: Mandar; sinTele: boo
   }, [meToca, vista.turno]);
 
   return (
-    <Marco ficha={{ ...personaje(yo.asiento), nombre: yo.nombre }} derecha={<span>⭐ {yo.total}</span>}>
+    <Marco ficha={{ ...personaje(yo.asiento), nombre: yo.nombre }} derecha={
+        <>
+          <span>⭐ {yo.total}</span>
+          {sinTele && <BotonSonido />}
+          {vista.fase !== 'final' && <Abandonar mandar={mandar} alcanzan={vista.jugadores.filter((j) => !j.seFue).length > 3} />}
+        </>
+      }>
       {vista.fase !== 'intro' && vista.fase !== 'final' && (
         <p className="categoria">
           {vista.categoria} · ronda {vista.ronda} de {vista.rondas}

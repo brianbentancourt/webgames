@@ -27,6 +27,8 @@ export type Comando =
   | { t: 'votar'; jugador: JugadorId; a: JugadorId }
   | { t: 'adivinar'; jugador: JugadorId; palabra: string }
   | { t: 'revancha'; jugador: JugadorId; jugadores: Participante[]; forzar?: boolean }
+  /** Alguien se va a mitad de partida. No hay bots: se sigue sin esa persona. */
+  | { t: 'abandona'; jugador: JugadorId }
   /** Alguien dejó la sala con la partida terminada. */
   | { t: 'se_fue'; jugador: JugadorId; jugadores: Participante[] };
 
@@ -54,6 +56,13 @@ const avanzar = (estado: EstadoPartida, enMs?: number): Resultado => ({
 const quieto = (estado: EstadoPartida): Resultado => ({ ok: true, estado, efectos: [{ t: 'publicar' }] });
 
 export const vueltas = (e: EstadoPartida) => (e.orden.length <= REGLAS.maxParaDosVueltas ? 2 : 1);
+
+/** Los que siguen jugando: a los que abandonaron no se los espera ni se los puede votar. */
+export const siguen = (e: EstadoPartida) => e.jugadores.filter((j) => !e.idos.includes(j.id));
+
+const yaVieron = (e: EstadoPartida) => siguen(e).every((j) => e.vistos.includes(j.id));
+
+const yaVotaron = (e: EstadoPartida) => siguen(e).every((j) => j.id in e.votos);
 
 export const turnos = (e: EstadoPartida) => e.orden.length * vueltas(e);
 
@@ -102,7 +111,7 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
       if (estado.fase !== 'ver') return rechazo('fuera_de_fase');
       if (!esta(comando.jugador)) return rechazo('jugador_desconocido');
       const siguiente = { ...estado, vistos: [...new Set([...estado.vistos, comando.jugador])] };
-      return siguiente.vistos.length === estado.jugadores.length ? empezarADibujar(siguiente) : quieto(siguiente);
+      return yaVieron(siguiente) ? empezarADibujar(siguiente) : quieto(siguiente);
     }
     case 'trazo': {
       if (estado.fase !== 'dibujar') return rechazo('fuera_de_fase');
@@ -115,11 +124,9 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
     case 'votar': {
       if (estado.fase !== 'votar') return rechazo('fuera_de_fase');
       if (!esta(comando.jugador)) return rechazo('jugador_desconocido');
-      if (!esta(comando.a) || comando.a === comando.jugador) return rechazo('jugada_invalida');
+      if (!siguen(estado).some((j) => j.id === comando.a) || comando.a === comando.jugador) return rechazo('jugada_invalida');
       const siguiente = { ...estado, votos: { ...estado.votos, [comando.jugador]: comando.a } };
-      return Object.keys(siguiente.votos).length === estado.jugadores.length
-        ? contarVotos(siguiente)
-        : quieto(siguiente);
+      return yaVotaron(siguiente) ? contarVotos(siguiente) : quieto(siguiente);
     }
     case 'adivinar': {
       if (estado.fase !== 'adivinar') return rechazo('fuera_de_fase');
@@ -143,6 +150,29 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
       return primero
         ? { ok: true, estado: siguiente, efectos: [{ t: 'agendar', enMs: TIEMPOS.revanchaSinEsperar }, { t: 'publicar' }] }
         : quieto(siguiente);
+    }
+    case 'abandona': {
+      if (estado.fase === 'final') return rechazo('fuera_de_fase');
+      const { jugador } = comando;
+      if (!siguen(estado).some((j) => j.id === jugador)) return rechazo('jugador_desconocido');
+      const e = {
+        ...estado,
+        idos: [...estado.idos, jugador],
+        // Quien había votado a esa persona vuelve a elegir.
+        votos: Object.fromEntries(Object.entries(estado.votos).filter(([de, a]) => de !== jugador && a !== jugador)),
+      };
+      if (siguen(e).length < LIMITES.jugadoresMin) return avanzar({ ...e, fase: 'final' });
+      if (e.fase === 'intro' || e.fase === 'revelar') return quieto(estado.fase === 'revelar' ? { ...e, votos: estado.votos } : e);
+      if (jugador === e.colado) {
+        // Ya lo habían agarrado: cobran. Si no, sin colado no hay ronda y se juega de nuevo.
+        return e.fase === 'adivinar'
+          ? puntuar({ ...e, votos: estado.votos }, 'atrapado')
+          : nuevaRonda({ ...e, ronda: e.ronda - 1 }, true);
+      }
+      if (e.fase === 'ver' && yaVieron(e)) return empezarADibujar(e);
+      if (dibuja(e) === jugador) return siguienteTurno(e);
+      if (e.fase === 'votar' && yaVotaron(e)) return contarVotos(e);
+      return quieto(e);
     }
     case 'se_fue': {
       if (estado.fase !== 'final') return rechazo('fuera_de_fase');
@@ -180,6 +210,7 @@ function partidaNueva(semilla: string, participantes: Participante[], revancha: 
     fase: 'intro',
     paso,
     ronda: 0,
+    repetida: false,
     jugadores: participantes.map((p) => ({ id: p.id, nombre: p.nombre, total: 0, vecesColado: 0 })),
     categoria: '',
     palabra: '',
@@ -207,24 +238,26 @@ function sortearColado(jugadores: Jugador[], rng: Rng): JugadorId {
   return jugadores[i < 0 ? jugadores.length - 1 : i]!.id;
 }
 
-function nuevaRonda(estado: EstadoPartida): Resultado {
+/** `repetida`: se fue el colado y la ronda arranca de nuevo, con otra palabra. */
+function nuevaRonda(estado: EstadoPartida, repetida = false): Resultado {
   const ronda = estado.ronda + 1;
   const rng = crearRng(`${estado.semilla}:${estado.revancha}:ronda:${ronda}`);
-  // Hay más categorías que rondas, así que no se repite ninguna (ni, por lo tanto, palabra).
-  const libres = Object.keys(CATEGORIAS).filter((c) => !estado.categoriasUsadas.includes(c));
-  const categoria = rng.elegir(libres);
-  const colado = sortearColado(estado.jugadores, rng);
+  // Hay más categorías que rondas: solo se repite una si se fueron muchos colados.
+  const sinUsar = Object.keys(CATEGORIAS).filter((c) => !estado.categoriasUsadas.includes(c));
+  const categoria = rng.elegir(sinUsar.length > 0 ? sinUsar : Object.keys(CATEGORIAS));
+  const colado = sortearColado(siguen(estado), rng);
   return avanzar(
     {
       ...estado,
       fase: 'ver',
       ronda,
+      repetida,
       categoria,
       categoriasUsadas: [...estado.categoriasUsadas, categoria],
       palabra: rng.elegir(CATEGORIAS[categoria]!),
       colado,
       jugadores: estado.jugadores.map((j) => (j.id === colado ? { ...j, vecesColado: j.vecesColado + 1 } : j)),
-      orden: rng.barajar(estado.jugadores.map((j) => j.id)),
+      orden: rng.barajar(siguen(estado).map((j) => j.id)),
       turno: 0,
       trazos: [],
       vistos: [],
@@ -237,10 +270,11 @@ function nuevaRonda(estado: EstadoPartida): Resultado {
   );
 }
 
-const empezarADibujar = (e: EstadoPartida) => avanzar({ ...e, fase: 'dibujar' }, TIEMPOS.dibujar);
+const empezarADibujar = (e: EstadoPartida) => siguienteTurno({ ...e, fase: 'dibujar', turno: -1 });
 
 function siguienteTurno(e: EstadoPartida): Resultado {
-  const turno = e.turno + 1;
+  let turno = e.turno + 1;
+  while (turno < turnos(e) && e.idos.includes(e.orden[turno % e.orden.length]!)) turno += 1;
   return turno < turnos(e)
     ? avanzar({ ...e, turno }, TIEMPOS.dibujar)
     : avanzar({ ...e, fase: 'votar' }, TIEMPOS.votar);
@@ -268,6 +302,7 @@ function contarVotos(e: EstadoPartida): Resultado {
 function puntuar(e: EstadoPartida, que: Desenlace['que']): Resultado {
   const p = REGLAS.puntos;
   const suma = (id: JugadorId) => {
+    if (e.idos.includes(id)) return 0;
     if (id === e.colado) return que === 'zafa' ? p.zafa : que === 'adivina' ? p.adivina : 0;
     if (que === 'zafa') return 0;
     const loVoto = e.votos[id] === e.colado;

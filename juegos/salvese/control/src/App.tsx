@@ -15,6 +15,7 @@ import { Ficha, Marco } from './Marco.js';
 import { CambiarJuego } from './CambiarJuego.js';
 import { SinTele } from './SinTele.js';
 import { guardarNombre, nombreGuardado } from './nombre.js';
+import { useSonido } from './sonido.js';
 import { BotonInvitar, direccion, estaLejos, invitado } from './invitacion.js';
 
 /** Lo que el servidor dice en código, dicho para una persona con el celu en la mano. */
@@ -205,6 +206,7 @@ export function App() {
   const [bots, setBots] = useState(true);
   /** La sala tiene tele, pero este celu está en otro lado y no la ve. */
   const [lejos, setLejos] = useState(false);
+  useSonido(lejos);
   /** La página de este juego desde internet: es la que va en las invitaciones. */
   const [publica, setPublica] = useState<string | null>(null);
 

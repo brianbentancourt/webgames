@@ -31,6 +31,8 @@ export type Comando =
   /** Seguían sin esperarlo y tocó el celu. */
   | { t: 'volvi'; jugador: JugadorId }
   | { t: 'revancha'; jugador: JugadorId; jugadores: Participante[]; forzar?: boolean }
+  /** Alguien se va a mitad de partida: un bot sigue en su lugar. */
+  | { t: 'abandona'; jugador: JugadorId }
   /** Alguien dejó la sala con la partida terminada. */
   | { t: 'se_fue'; jugador: JugadorId; jugadores: Participante[] };
 
@@ -137,6 +139,19 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
       return primero
         ? { ok: true, estado: siguiente, efectos: [{ t: 'agendar', enMs: TIEMPOS.revanchaSinEsperar }, { t: 'publicar' }] }
         : quieto(siguiente);
+    }
+    case 'abandona': {
+      if (estado.fase === 'final') return rechazo('fuera_de_fase');
+      if (!estado.jugadores.some((j) => j.id === comando.jugador)) return rechazo('jugador_desconocido');
+      const e = cambiar(estado, comando.jugador, { bot: true, dormido: 0, mira: null, fuego: false });
+      // Que nadie se quede esperando lo que ya no va a elegir.
+      if (e.fase === 'armar' && e.jugadores.every((j) => j.bot || j.listo || estaDormido(j))) return abrirTurno(e, e.turno);
+      if (e.fase === 'turno') {
+        const equipo = tripulacion(e, e.turno);
+        if (!tiraSolo(estado, e.turno) && tiraSolo(e, e.turno)) return avanzar(e, TIEMPOS.turnoBot);
+        if (equipo.some(despierto) && equipo.every((j) => !despierto(j) || j.fuego)) return disparar(e);
+      }
+      return quieto(e);
     }
     case 'se_fue': {
       if (estado.fase !== 'final') return rechazo('fuera_de_fase');

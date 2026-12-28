@@ -35,6 +35,8 @@ export interface JugadorVista {
   /** En `ver` ya miró su palabra; en `votar` ya votó. No dice a quién. */
   listo: boolean;
   conectado: boolean;
+  /** Abandonó la partida. */
+  seFue: boolean;
 }
 
 export interface Puesto {
@@ -49,6 +51,7 @@ interface VistaComun {
   paso: number;
   ronda: number;
   rondas: number;
+  repetida: boolean;
   restanteMs: number | null;
   jugadores: JugadorVista[];
   categoria: string;
@@ -96,6 +99,7 @@ function comun(e: EstadoPartida, ctx: Contexto): VistaComun {
     paso: e.paso,
     ronda: e.ronda,
     rondas: REGLAS.rondas,
+    repetida: e.repetida,
     restanteMs: ctx.restanteMs,
     jugadores: e.jugadores.map((j, asiento) => ({
       id: j.id,
@@ -103,7 +107,8 @@ function comun(e: EstadoPartida, ctx: Contexto): VistaComun {
       asiento,
       total: j.total,
       listo: e.fase === 'ver' ? e.vistos.includes(j.id) : e.fase === 'votar' && j.id in e.votos,
-      conectado: ctx.conectados?.has(j.id) ?? true,
+      conectado: !e.idos.includes(j.id) && (ctx.conectados?.has(j.id) ?? true),
+      seFue: e.idos.includes(j.id),
     })),
     categoria: e.categoria,
     orden: e.orden,

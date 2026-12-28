@@ -15,6 +15,7 @@ import { Marco } from './Marco.js';
 import { CambiarJuego } from './CambiarJuego.js';
 import { SinTele } from './SinTele.js';
 import { guardarNombre, nombreGuardado } from './nombre.js';
+import { useSonido } from './sonido.js';
 import { Invitar } from './Invitar.js';
 import { BotonInvitar, direccion, estaLejos, invitado } from './invitacion.js';
 
@@ -223,6 +224,7 @@ export function App() {
   const [sinTele, setSinTele] = useState(false);
   /** La sala tiene tele, pero este celu está en otro lado y no la ve. */
   const [lejos, setLejos] = useState(false);
+  useSonido(sinTele || lejos);
   /** La página de este juego desde internet: es la que va en las invitaciones. */
   const [publica, setPublica] = useState<string | null>(null);
 

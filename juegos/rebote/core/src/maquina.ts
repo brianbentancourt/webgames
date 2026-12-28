@@ -30,6 +30,8 @@ export type Comando =
   /** Apretó o soltó el botón de tirar. */
   | { t: 'gatillo'; jugador: JugadorId; v: boolean }
   | { t: 'revancha'; jugador: JugadorId; jugadores: Participante[]; forzar?: boolean }
+  /** Alguien se va a mitad de partida: un bot sigue en su lugar. */
+  | { t: 'abandona'; jugador: JugadorId }
   /** Alguien dejó la sala con la partida terminada. */
   | { t: 'se_fue'; jugador: JugadorId; jugadores: Participante[] };
 
@@ -110,6 +112,15 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
       return primero
         ? { ok: true, estado: siguiente, efectos: [{ t: 'agendar', enMs: TIEMPOS.revanchaSinEsperar }, { t: 'publicar' }] }
         : quieto(siguiente);
+    }
+    case 'abandona': {
+      if (estado.fase === 'final') return rechazo('fuera_de_fase');
+      if (!estado.jugadores.some((j) => j.id === comando.jugador)) return rechazo('jugador_desconocido');
+      const e = {
+        ...estado,
+        jugadores: estado.jugadores.map((j) => (j.id === comando.jugador ? { ...j, bot: true, dormido: false, mando: { x: 0, y: 0, gatillo: false, toque: false, ultimo: estado.tick } } : j)),
+      };
+      return quieto(e);
     }
     case 'se_fue': {
       if (estado.fase !== 'final') return rechazo('fuera_de_fase');
