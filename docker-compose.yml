@@ -2,6 +2,11 @@ services:
   juegos:
     build: .
     restart: unless-stopped
+    # En esta PC también corre la domótica: si algo falla acá, que no la arrastre.
+    # Con 30 jugando a la vez usa unos 70 MB y un décimo de núcleo.
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 2
     # Solo escucha en la red local: a internet se sale por el túnel, no por el
     # router. No hay ningún puerto abierto hacia afuera.
     ports:
