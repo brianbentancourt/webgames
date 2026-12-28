@@ -401,13 +401,6 @@ body::before {
   }
 }
 
-/* En un celular no se puede jugar: no se ofrece. */
-@media (hover: none) and (pointer: coarse) {
-  .compu {
-    display: none;
-  }
-}
-
 /* Pantalla angosta: una columna y sin overscan de tele. */
 @media (max-width: 640px) {
   .pantalla {
@@ -425,6 +418,11 @@ body::before {
 
   .pasos {
     flex-direction: column;
+  }
+
+  .compu-juego {
+    flex-direction: column;
+    text-align: center;
   }
 }
 

@@ -58,13 +58,13 @@ function Tarjeta({ juego }: { juego: FichaJuego }) {
 }
 
 /**
- * Juegos que no son de este servidor: no usan la tele de tablero ni el celu, y cada
- * persona necesita su compu. Van aparte para que nadie los abra esperando un QR.
+ * Juegos que no son de este servidor: no usan la tele de tablero, y cada
+ * persona juega en su pantalla. Van aparte para que nadie los abra esperando un QR.
  */
-const PARA_LA_COMPU = [
+const SIN_TELE = [
   {
     nombre: 'Vantage Strike',
-    resumen: 'Tiros tácticos, cinco contra cinco. Cada uno en su compu, con teclado y mouse.',
+    resumen: 'Tiros tácticos, cinco contra cinco. En compu o en el celu, cada uno en su pantalla.',
     url: 'https://strike.brianbentancourt.com/',
   },
 ];
@@ -115,9 +115,9 @@ export function App() {
 
       <section className="compu" aria-labelledby="compu-titulo">
         <h2 id="compu-titulo" className="compu-titulo">
-          <span aria-hidden>🖥️</span> Para la compu
+          <span aria-hidden>🎮</span> Sin tele
         </h2>
-        {PARA_LA_COMPU.map((juego) => (
+        {SIN_TELE.map((juego) => (
           <p key={juego.url} className="compu-juego">
             <b>{juego.nombre}</b>
             <span className="compu-resumen">{juego.resumen}</span>
