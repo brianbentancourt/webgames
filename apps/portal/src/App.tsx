@@ -57,6 +57,18 @@ function Tarjeta({ juego }: { juego: FichaJuego }) {
   );
 }
 
+/**
+ * Juegos que no son de este servidor: no usan la tele de tablero ni el celu, y cada
+ * persona necesita su compu. Van aparte para que nadie los abra esperando un QR.
+ */
+const PARA_LA_COMPU = [
+  {
+    nombre: 'Vantage Strike',
+    resumen: 'Tiros tácticos, cinco contra cinco. Cada uno en su compu, con teclado y mouse.',
+    url: 'https://strike.brianbentancourt.com/',
+  },
+];
+
 const PASOS = [
   'Abrí un juego en la tele',
   'Escaneen el código con el celu',
@@ -100,6 +112,21 @@ export function App() {
           <Tarjeta key={juego.id} juego={juego} />
         ))}
       </ul>
+
+      <section className="compu" aria-labelledby="compu-titulo">
+        <h2 id="compu-titulo" className="compu-titulo">
+          <span aria-hidden>🖥️</span> Para la compu
+        </h2>
+        {PARA_LA_COMPU.map((juego) => (
+          <p key={juego.url} className="compu-juego">
+            <b>{juego.nombre}</b>
+            <span className="compu-resumen">{juego.resumen}</span>
+            <a className="boton boton-compu" href={juego.url}>
+              Abrir
+            </a>
+          </p>
+        ))}
+      </section>
     </main>
   );
 }

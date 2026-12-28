@@ -238,6 +238,42 @@ body::before {
   color: var(--papel);
 }
 
+/* Lo que no se juega desde el sillón: una tira al pie, no una tarjeta más. */
+.compu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 3vh;
+  font-family: var(--sans);
+  font-size: max(1.8vh, 14px);
+}
+
+.compu-titulo {
+  font-size: inherit;
+  color: var(--brasa);
+}
+
+.compu-juego {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 1.6vh;
+}
+
+.compu-resumen {
+  color: var(--tinta-suave);
+}
+
+.boton-compu {
+  flex: none;
+  min-height: max(4vh, 44px);
+  padding: 0 18px;
+  font-size: inherit;
+  background: var(--papel);
+  color: var(--papel-tinta);
+}
+
 /* Dos columnas solo si la pantalla es angosta de verdad: una tele de 960×540 lleva tres. */
 @media (max-width: 1000px) and (max-aspect-ratio: 3/2), (max-width: 800px) {
   .lista {
@@ -308,7 +344,7 @@ body::before {
 
 @media (orientation: landscape) and (min-width: 1000px) and (min-height: 601px) {
   .lista:has(> :nth-child(7)) .tarjeta-portada {
-    height: clamp(72px, calc(22vh - 106px), 17vh);
+    height: clamp(50px, calc(22vh - 118px), 17vh);
   }
 }
 
@@ -340,6 +376,35 @@ body::before {
   .boton-tele {
     background: var(--papel-tinta);
     color: var(--papel);
+  }
+}
+
+/* En la tele y en la compu tiene que entrar sin bajar, debajo de las dos filas. */
+@media (orientation: landscape) and (min-width: 800px) {
+  .compu,
+  .compu-juego {
+    flex-wrap: nowrap;
+  }
+
+  .boton-compu {
+    min-height: 32px;
+  }
+}
+
+@media (max-height: 600px) and (min-width: 800px) and (orientation: landscape) {
+  .compu {
+    margin-block: -6px;
+  }
+
+  .boton-compu {
+    min-height: 26px;
+  }
+}
+
+/* En un celular no se puede jugar: no se ofrece. */
+@media (hover: none) and (pointer: coarse) {
+  .compu {
+    display: none;
   }
 }
 
