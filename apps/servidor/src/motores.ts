@@ -66,6 +66,8 @@ export interface Motor {
   limites: { jugadoresMin: number; jugadoresMax: number; mesaConBots: number };
   nombresBot: readonly string[];
   leer(crudo: string): { ok: true; mensaje: Entrante } | { ok: false; codigo: salvese.CodigoError };
+  /** Entiende `abandona`: alguien se va a mitad de partida y un bot sigue en su lugar. */
+  seAbandona?: true;
   /** El comando que corresponde a un mensaje de un celular en partida, o `null` si no es una jugada. */
   jugada(mensaje: Entrante, jugador: string): Comando | null;
   reducir(estado: Estado | null, comando: Comando): Resultado;
@@ -98,6 +100,7 @@ export const MOTORES = {
     limites: unamas.LIMITES,
     nombresBot: ['Tuerca', 'Chispa', 'Pampa'],
     leer: unamas.leerEntrante,
+    seAbandona: true,
     jugada: (m, jugador) => {
       if (m.t === 'pedir') return { t: 'pedir', jugador, otra: m.otra } as Comando;
       if (m.t === 'apuntar') return { t: 'apuntar', jugador, a: m.a } as Comando;

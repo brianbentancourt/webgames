@@ -10,6 +10,7 @@ import {
   aspecto,
   cierreDeRonda,
   cuentaDe,
+  demorasEnPantalla,
   numeros,
   personaje,
   rastro,
@@ -18,9 +19,11 @@ import {
   type MensajeEntrante,
   type VistaJugador,
 } from '@unamas/core';
+import { Abandonar, irse } from './Abandonar.js';
 import { CambiarJuego } from './CambiarJuego.js';
 import { Marco } from './Marco.js';
-import { Cartitas, Mesa } from './Mesa.js';
+import { Cartitas, Mesa, useReparto } from './Mesa.js';
+import { sonarEvento, sonarFinal, sonarTic, useSilencio } from './sonido.js';
 
 type Mandar = (m: MensajeEntrante) => void;
 
@@ -61,6 +64,9 @@ function Mano({ cartas, quemado }: { cartas: Carta[]; quemado: boolean }) {
 
 function Segundos({ vista }: { vista: VistaJugador }) {
   const s = useSegundos(vista.restanteMs, vista.paso);
+  useEffect(() => {
+    if (s !== null && s > 0 && s <= 4) sonarTic();
+  }, [s]);
   return <p className={`segundos ${s !== null && s <= 4 ? 'urgente' : ''}`}>{s}</p>;
 }
 
@@ -87,10 +93,10 @@ function Apuntar({ vista, mandar, sinTele }: { vista: VistaJugador; mandar: Mand
   const blancos = opciones
     .map((id) => vista.jugadores.find((x) => x.id === id)!)
     .sort((a, b) => Number(a.id === vista.yo.id) - Number(b.id === vista.yo.id) || b.total - a.total);
-  const muchos = blancos.length > 2;
+  const muchos = blancos.length > (robo ? 3 : 4);
   return (
     <>
-      <div className={`estado ${muchos ? 'estado-corto' : ''}`}>
+      <div className={`estado ${blancos.length > 2 ? 'estado-corto' : ''}`}>
         <span className="estado-icono">{ATAQUES[tipo].icono}</span>
         <p className="estado-titulo">{PREGUNTAS[tipo]}</p>
         <p>
@@ -197,14 +203,6 @@ function Despues({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
   const nombres = (ids: string[]) =>
     ids.map((id) => vista.jugadores.find((j) => j.id === id)?.nombre ?? '?').join(', ');
 
-  const salir = () => {
-    mandar({ t: 'salir' });
-    localStorage.removeItem('unamas.sesion');
-    localStorage.removeItem('unamas.sala');
-    // Un respiro para que el aviso salga antes de irse de la página.
-    setTimeout(() => location.assign('/'), 200);
-  };
-
   // Sin un div que los agrupe: la barra de abajo se fija contra toda la pantalla.
   return (
     <>
@@ -229,18 +227,30 @@ function Despues({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
         <small>para cambiar jugadores o bots</small>
       </button>
       <CambiarJuego mandar={mandar} />
-      <button type="button" className="salir" onClick={salir}>
+      <button type="button" className="salir" onClick={() => irse(mandar)}>
         salir del juego
       </button>
     </>
   );
 }
 
-function Turno({ vista, mandar, sinTele }: { vista: VistaJugador; mandar: Mandar; sinTele: boolean }) {
+function Turno({
+  vista,
+  contados,
+  mandar,
+  sinTele,
+}: {
+  vista: VistaJugador;
+  contados: number;
+  mandar: Mandar;
+  sinTele: boolean;
+}) {
   const yo = vista.jugadores.find((j) => j.id === vista.yo.id)!;
   const quemado = yo.situacion === 'quemado';
 
   const golpe = yo.golpe;
+  // Mientras no se contó que quedaste afuera, apostar lo adelantaría.
+  const apostar = yo.situacion === 'jugando' ? [] : vista.yo.apostar;
 
   let titulo: string;
   if (quemado) titulo = '🔥 Una de más: 0 puntos';
@@ -279,10 +289,10 @@ function Turno({ vista, mandar, sinTele }: { vista: VistaJugador; mandar: Mandar
           {suma} = <strong>{yo.puntos}</strong>
         </p>
       )}
-      {vista.yo.apostar.length > 0 && <Apostar vista={vista} mandar={mandar} />}
+      {apostar.length > 0 && <Apostar vista={vista} mandar={mandar} />}
       <MiApuesta vista={vista} />
       {vista.fase === 'resumen' && <Cierre vista={vista} total={yo.total} />}
-      <Mesa vista={vista} sinTele={sinTele} salvo={vista.yo.apostar} />
+      <Mesa vista={vista} sinTele={sinTele} contados={contados} salvo={apostar} />
       {eligiendo && (
         <div className="decidir">
           <Segundos vista={vista} />
@@ -319,12 +329,35 @@ export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; 
   useEffect(() => {
     if (puedoApostar) navigator.vibrate?.(20);
   }, [puedoApostar]);
+  const { ahora, contados } = useReparto(vista);
+  useEffect(() => {
+    const demoras = demorasEnPantalla(vista);
+    vista.eventos.forEach((e, i) => sonarEvento(e, demoras[i]! / 1000));
+    if (vista.fase === 'final') sonarFinal();
+    // Cada paso suena una vez: una vista repetida del mismo paso no repite.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vista.paso]);
+  const [callado, cambiarSonido] = useSilencio();
   const ficha = { ...personaje(yo.asiento), nombre: yo.nombre };
   const puntaje = (
-    <span className="mi-oro">
-      ⭐ {yo.total}
-      <small>total, de {vista.meta}</small>
-    </span>
+    <>
+      <span className="mi-oro">
+        ⭐ {yo.total}
+        <small>total, de {vista.meta}</small>
+      </span>
+      {/* Con tele suena ella. */}
+      {sinTele && (
+        <button
+          type="button"
+          className="boton-ayuda"
+          onClick={cambiarSonido}
+          aria-label={callado ? 'Encender el sonido' : 'Silenciar'}
+        >
+          {callado ? '🔇' : '🔊'}
+        </button>
+      )}
+      {vista.fase !== 'final' && <Abandonar mandar={mandar} />}
+    </>
   );
 
   if (vista.fase === 'final' && vista.final) {
@@ -399,7 +432,7 @@ export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; 
       ) : vista.yo.apuntar ? (
         <Apuntar vista={vista} mandar={mandar} sinTele={sinTele} />
       ) : (
-        <Turno vista={vista} mandar={mandar} sinTele={sinTele} />
+        <Turno vista={ahora} contados={contados} mandar={mandar} sinTele={sinTele} />
       )}
     </Marco>
   );

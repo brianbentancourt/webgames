@@ -452,6 +452,26 @@ function salir(sala: Sala, asiento: Asiento): void {
   revisarListos(sala);
 }
 
+/** Se va a mitad de partida. Si era la última persona, no queda partida que seguir. */
+function abandonar(sala: Sala, asiento: Asiento): void {
+  const motor: Motor = MOTORES[sala.juego];
+  sala.asientos.delete(asiento.id);
+  registrar(sala, `${comillas(asiento.nombre)} abandona la partida`);
+  if (seJuegaSinTele(sala) && sala.asientos.size === 0) {
+    registrar(sala, 'no queda nadie: sala cerrada');
+    cerrarSala(sala.codigo);
+    return;
+  }
+  if (!motor.marcador(sala.partida).puntos.some((j) => sala.asientos.has(j.id))) {
+    historial.termina(sala.codigo);
+    volverALaSala(sala, asiento);
+  } else {
+    correr(sala, { t: 'abandona', jugador: asiento.id });
+  }
+  // Los que quedan pueden tener el celu bloqueado: se los espera como siempre.
+  if (seJuegaSinTele(sala) && conectados(sala).length === 0) esperarAlguien(sala);
+}
+
 wss.on('connection', (socket: WebSocket, juego: IdMotor) => {
   const motor: Motor = MOTORES[juego];
 
@@ -594,9 +614,10 @@ wss.on('connection', (socket: WebSocket, juego: IdMotor) => {
     }
 
     if (msg.t === 'salir') {
-      // A mitad de partida no se sale: el asiento sigue y juega por defecto.
-      if (asiento === undefined || (sala.partida && !terminada(sala))) return;
-      salir(sala, asiento);
+      if (asiento === undefined) return;
+      if (!sala.partida || terminada(sala)) salir(sala, asiento);
+      // Donde no se puede abandonar, el asiento sigue y juega por defecto.
+      else if (motor.seAbandona && !enPausa(sala)) abandonar(sala, asiento);
       return;
     }
 

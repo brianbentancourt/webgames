@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import type { CodigoError, MensajeEntrante, VistaJugador } from '@unamas/core';
 import { LIMITES, personaje } from '@unamas/core';
 import { useConexion } from './conexion.js';
+import { useSonido } from './sonido.js';
 import { useDespierto } from './despierto.js';
 import { JuegoControl } from './JuegoControl.js';
 import { Marco } from './Marco.js';
@@ -225,6 +226,7 @@ export function App() {
   const [lejos, setLejos] = useState(false);
   /** La página de este juego desde internet: es la que va en las invitaciones. */
   const [publica, setPublica] = useState<string | null>(null);
+  useSonido(sinTele || lejos);
 
   const [volviendoSolo, setVolviendoSolo] = useState(false);
   const [tele, setTele] = useState<'cortada' | 'volvio' | 'cerrada'>('volvio');

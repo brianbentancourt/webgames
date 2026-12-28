@@ -32,6 +32,8 @@ export type Comando =
   /** Quien ya quedó afuera dice quién se quema. `null`: nadie más. */
   | { t: 'apostar'; jugador: JugadorId; a: JugadorId | null }
   | { t: 'revancha'; jugador: JugadorId; jugadores: Participante[]; forzar?: boolean }
+  /** Alguien se va a mitad de partida: un bot sigue en su lugar. */
+  | { t: 'abandona'; jugador: JugadorId }
   /** Alguien dejó la sala con la partida terminada. */
   | { t: 'se_fue'; jugador: JugadorId; jugadores: Participante[] };
 
@@ -176,6 +178,25 @@ export function reducir(estado: EstadoPartida | null, comando: Comando): Resulta
       return primero
         ? { ok: true, estado: siguiente, efectos: [{ t: 'agendar', enMs: TIEMPOS.revanchaSinEsperar }, { t: 'publicar' }] }
         : quieto(siguiente);
+    }
+    case 'abandona': {
+      if (estado.fase === 'final') return rechazo('fuera_de_fase');
+      if (!estado.jugadores.some((j) => j.id === comando.jugador)) return rechazo('jugador_desconocido');
+      const e = {
+        ...estado,
+        jugadores: estado.jugadores.map((j) => (j.id === comando.jugador ? { ...j, bot: true, pide: null } : j)),
+      };
+      // Que nadie se quede esperando lo que ya no va a elegir.
+      if (e.fase === 'elegir' && activos(e).every((j) => j.bot || j.pide !== null)) return repartirPedidos(copiar(e));
+      if (e.fase === 'apuntar') {
+        const rng = crearRng(`${e.semilla}:${e.revancha}:abandona:${e.paso}`);
+        const autor = e.jugadores.find((j) => j.id === comando.jugador)!;
+        e.pendientes = e.pendientes.map((p) =>
+          p.de === autor.id && p.a === null ? { ...p, a: apuntaBot(autor, p, blancosDe(e, p), rng) } : p,
+        );
+        if (e.pendientes.every((p) => p.a !== null)) return aplicarApuntes(copiar(e));
+      }
+      return quieto(e);
     }
     case 'se_fue': {
       if (estado.fase !== 'final') return rechazo('fuera_de_fase');

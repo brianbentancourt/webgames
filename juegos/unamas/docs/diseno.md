@@ -60,6 +60,8 @@ erra no pierde nada.
 | Las apuestas | De a muchos, el que quedó afuera miraba un celu vacío más de un minuto |
 | Las cartas comunes salen a 150 ms y lo demás a 450 | De a 10 el reparto se hacía largo. La que quema va despacio: tiene que caer antes de que se diga |
 | El celu muestra siempre tus cartas y las de todos | Para especular: a quién tirarle y si conviene otra. Con tele, las ajenas aparecen al mismo tiempo que allá, para no adelantar quién se quema |
+| El celu suena solo si no hay tele | Con tele suena ella, y todos los celulares a la vez serían un lío. Se silencia con el 🔊 |
+| Quien abandona deja un bot en su lugar, con sus puntos | Los demás no esperan a alguien que ya no está, ni cambia el reparto. Si era la última persona, la sala vuelve a la espera |
 | Rondas cortas | El que se plantó o se quemó espera poco |
 | El mosquito saca 5 | Se resta de cabeza. De 4 a 10 la duración casi no cambia |
 | El mapache roba al azar | Si se eligiera la carta, robar no tendría riesgo |
