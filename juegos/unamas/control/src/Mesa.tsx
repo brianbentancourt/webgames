@@ -1,6 +1,32 @@
-/** Sin tele: lo que pasó y cómo está cada uno, en el celular. */
+/** Cómo está cada uno, con sus cartas, en el celular. Sin tele, también lo que pasó. */
 
-import { ATAQUES, aspecto, noticia, personaje, type Carta, type VistaJugador } from '@unamas/core';
+import { useEffect, useState } from 'react';
+import {
+  ATAQUES,
+  aspecto,
+  demorasEnPantalla,
+  hastaAhora,
+  noticia,
+  personaje,
+  type Carta,
+  type JugadorId,
+  type VistaJugador,
+} from '@unamas/core';
+
+/** Con tele, las cartas ajenas aparecen al mismo tiempo que allá: el celu no adelanta quién se quema. */
+function useAlRitmoDeLaTele(vista: VistaJugador, sinTele: boolean): VistaJugador {
+  const [hasta, setHasta] = useState({ paso: vista.paso, n: 0 });
+  useEffect(() => {
+    if (sinTele) return;
+    const relojes = demorasEnPantalla(vista).map((ms, i) =>
+      setTimeout(() => setHasta({ paso: vista.paso, n: i + 1 }), ms),
+    );
+    return () => relojes.forEach(clearTimeout);
+    // Un reparto es un paso: la misma vista repetida no vuelve a empezar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vista.paso, sinTele]);
+  return sinTele ? vista : hastaAhora(vista, hasta.paso === vista.paso ? hasta.n : 0);
+}
 
 /** Las cartas de otro, chiquitas. `quema` marca las que te sacarían de la ronda si te las llevás. */
 export function Cartitas({ mano, quema }: { mano: Carta[]; quema?: (c: Carta) => boolean }) {
@@ -18,7 +44,9 @@ export function Cartitas({ mano, quema }: { mano: Carta[]; quema?: (c: Carta) =>
   );
 }
 
-export function Mesa({ vista }: { vista: VistaJugador }) {
+/** `salvo`: los que ya se ven en otro lado de la pantalla. */
+export function Mesa({ vista, sinTele, salvo = [] }: { vista: VistaJugador; sinTele: boolean; salvo?: JugadorId[] }) {
+  const ahora = useAlRitmoDeLaTele(vista, sinTele);
   const nombre = (id: string) => vista.jugadores.find((j) => j.id === id)?.nombre ?? '?';
   const noticias = vista.eventos.flatMap((e) => noticia(e, nombre) ?? []);
   const tiran = vista.apuntando.map((p) => `${nombre(p.de)} elige a quién tirarle ${ATAQUES[p.tipo].icono}`);
@@ -43,23 +71,28 @@ export function Mesa({ vista }: { vista: VistaJugador }) {
     );
   }
 
+  // Lo tuyo ya está grande arriba.
+  const otros = ahora.jugadores.filter((j) => j.id !== vista.yo.id && !salvo.includes(j.id));
   return (
-    <section className="mesa">
-      {[...noticias, ...tiran].map((t, i) => (
-        <p key={i} className="noticia">
-          {t}
+    <section className="mesa mesa-ronda-actual">
+      {sinTele &&
+        [...noticias, ...tiran].map((t, i) => (
+          <p key={i} className="noticia">
+            {t}
+          </p>
+        ))}
+      {otros.length > 0 && (
+        <p className="mesa-encabezado">
+          <span>Ronda {vista.ronda}</span>
+          <span>esta ronda</span>
+          <span>total</span>
         </p>
-      ))}
-      <p className="mesa-encabezado">
-        <span>Ronda {vista.ronda}</span>
-        <span>esta ronda</span>
-        <span>total</span>
-      </p>
+      )}
       <ul>
-        {vista.jugadores.map((j) => (
+        {otros.map((j) => (
           <li key={j.id} className={`mesa-${j.situacion}`} style={{ borderColor: personaje(j.asiento).color }}>
             <span className="mesa-nombre">
-              {personaje(j.asiento).emoji} {j.id === vista.yo.id ? 'Vos' : j.nombre}
+              {personaje(j.asiento).emoji} {j.nombre}
               {j.eligio && !j.bot && ' ✓'}
               {j.golpe && ` ${ATAQUES[j.golpe.tipo].icono}`}
             </span>
@@ -69,8 +102,7 @@ export function Mesa({ vista }: { vista: VistaJugador }) {
                 : `${j.situacion === 'plantado' && j.golpe?.tipo !== 'hielo' ? '✋ ' : ''}+${j.puntos}`}
             </span>
             <strong className="mesa-total">{j.total}</strong>
-            {/* Tus cartas ya están grandes arriba. */}
-            {j.id !== vista.yo.id && <Cartitas mano={j.mano} />}
+            <Cartitas mano={j.mano} />
           </li>
         ))}
       </ul>

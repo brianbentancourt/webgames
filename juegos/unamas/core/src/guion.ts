@@ -8,7 +8,16 @@ import { esAtaque, type Carta } from './cartas.js';
 import { TIEMPOS } from './config.js';
 import type { Evento, JugadorId } from './estado.js';
 import { puntosDe } from './puntos.js';
-import type { JugadorVista, VistaTV } from './vistas.js';
+import type { JugadorVista } from './vistas.js';
+
+/** Lo que hace falta para contarlo: lo tienen la vista de la tele y la del celu. */
+interface Contable {
+  eventos: Evento[];
+  jugadores: JugadorVista[];
+}
+
+/** Un respiro para que se vea la mesa antes de la primera carta. */
+const RESPIRO_MS = 200;
 
 /** Cuánto se lleva cada cosa antes de la que sigue. Lo que hay que leer, o ver caer, va despacio. */
 function espera(e: Evento, sigue: Evento | undefined): number {
@@ -30,7 +39,10 @@ export function ritmo(eventos: readonly Evento[]): { demoras: number[]; total: n
   return { demoras, total: t };
 }
 
-export function hastaAhora(vista: VistaTV, revelados: number): VistaTV {
+/** Lo mismo que `ritmo`, contado desde que la vista llega a la pantalla. */
+export const demorasEnPantalla = (vista: Contable) => ritmo(vista.eventos).demoras.map((ms) => RESPIRO_MS + ms);
+
+export function hastaAhora<V extends Contable>(vista: V, revelados: number): V {
   const faltan = vista.eventos.slice(revelados).reverse();
   if (faltan.length === 0) return vista;
 

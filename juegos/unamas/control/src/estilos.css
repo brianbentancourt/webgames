@@ -230,6 +230,15 @@ button:disabled {
   text-wrap: balance;
 }
 
+/* Con muchas caras para elegir, el dibujo les deja el lugar. */
+.estado-corto .estado-icono {
+  display: none;
+}
+
+.estado-corto .estado-titulo {
+  font-size: 24px;
+}
+
 .estado-icono {
   font-size: 56px;
   line-height: 1.1;
@@ -326,8 +335,8 @@ button:disabled {
 }
 
 .carta {
-  width: 62px;
-  height: 86px;
+  width: 48px;
+  height: 66px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -339,7 +348,7 @@ button:disabled {
 }
 
 .carta strong {
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 900;
 }
 
@@ -358,16 +367,23 @@ button:disabled {
   margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   background: var(--fondo);
   padding: 4px 0 max(4px, env(safe-area-inset-bottom));
 }
 
+.decidir-botones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
 .marco .decidir button {
+  min-height: 96px;
   border: 4px solid transparent;
   border-radius: 20px;
-  padding: 26px;
-  font-size: 28px;
+  padding: 10px 6px;
+  font-size: 21px;
   font-weight: 900;
   color: #1a0d00;
 }
@@ -390,7 +406,8 @@ button:disabled {
 
 .marco .decidir button small {
   display: block;
-  font-size: 15px;
+  text-wrap: balance;
+  font-size: 14px;
   font-weight: 700;
   margin-top: 4px;
 }
@@ -412,7 +429,7 @@ button:disabled {
 
 .segundos {
   text-align: center;
-  font-size: 44px;
+  font-size: 34px;
   line-height: 1;
   font-weight: 900;
 }
@@ -561,19 +578,19 @@ button:disabled {
   outline: 3px solid #ff3b2f;
 }
 
-/* Con la mesa en pantalla, los botones se achican. */
-.sin-tele .decidir {
-  gap: 8px;
+/* Mientras elegís a quién tirarle. */
+.mis-cartas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 10px;
+  font-weight: 800;
 }
 
-.sin-tele .carta {
-  width: 48px;
-  height: 66px;
-}
-
-.marco.sin-tele .decidir button {
-  padding: 14px;
-  font-size: 22px;
+.mis-cartas .cartitas span {
+  min-width: 30px;
+  font-size: 18px;
 }
 
 /* Ayuda */
@@ -780,6 +797,37 @@ button:disabled {
   text-align: right;
 }
 
+/* En dos columnas se ven todos sin deslizar. */
+.mesa-ronda-actual ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mesa.mesa-ronda-actual ul li {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-content: start;
+  gap: 2px 6px;
+  padding: 4px 6px;
+  font-size: 14px;
+}
+
+.mesa-ronda-actual .mesa-total {
+  font-size: 16px;
+}
+
+/* De a pocos sobra lugar: las cartas, más grandes. */
+.mesa-ronda-actual ul:not(:has(> :nth-child(5))) .cartitas span {
+  min-width: 30px;
+  padding: 3px 5px;
+  font-size: 18px;
+}
+
+.mesa-nombre {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .posiciones {
   list-style: none;
 }
@@ -871,13 +919,19 @@ button:disabled {
     font-size: 20px;
   }
 
-  .estado-corto .estado-icono {
+  .marco .decidir button {
+    min-height: 84px;
+    padding: 6px;
+    font-size: 19px;
+  }
+
+  /* El título ya dice cuánto llevás. */
+  .estado + .mano + .suma {
     display: none;
   }
 
-  .marco .decidir button {
-    padding: 12px;
-    font-size: 22px;
+  .apostar-titulo {
+    font-size: 20px;
   }
 
   /* Diez en la mesa: nueve caras con sus cartas, sin deslizar. */
@@ -893,17 +947,21 @@ button:disabled {
     margin: 2px 0;
   }
 
+  .estado-corto .estado-titulo {
+    font-size: 20px;
+  }
+
   .segundos {
-    font-size: 30px;
+    font-size: 24px;
   }
 
   .carta {
-    width: 48px;
-    height: 66px;
+    width: 42px;
+    height: 56px;
   }
 
   .carta strong {
-    font-size: 24px;
+    font-size: 22px;
   }
 }
 

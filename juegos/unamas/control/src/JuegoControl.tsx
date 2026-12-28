@@ -75,7 +75,7 @@ const PREGUNTAS: Record<Ataque, string> = {
 const riesgo = (malas: number, cuantas: number) =>
   malas === 0 ? 'sin riesgo' : malas === cuantas ? 'te quemás' : `quema ${malas} de ${cuantas}`;
 
-function Apuntar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
+function Apuntar({ vista, mandar, sinTele }: { vista: VistaJugador; mandar: Mandar; sinTele: boolean }) {
   const { tipo, opciones } = vista.yo.apuntar!;
   const yo = vista.jugadores.find((j) => j.id === vista.yo.id)!;
   const sigo = yo.situacion === 'jugando';
@@ -87,7 +87,7 @@ function Apuntar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
   const blancos = opciones
     .map((id) => vista.jugadores.find((x) => x.id === id)!)
     .sort((a, b) => Number(a.id === vista.yo.id) - Number(b.id === vista.yo.id) || b.total - a.total);
-  const muchos = blancos.length > (robo ? 2 : 4);
+  const muchos = blancos.length > 2;
   return (
     <>
       <div className={`estado ${muchos ? 'estado-corto' : ''}`}>
@@ -102,6 +102,10 @@ function Apuntar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
         </p>
       </div>
       <Segundos vista={vista} />
+      <p className="mis-cartas">
+        <span>{sigo ? `Llevás ${yo.puntos}` : yo.situacion === 'quemado' ? 'Te quemaste' : `Guardaste ${yo.puntos}`}</span>
+        <Cartitas mano={yo.mano} />
+      </p>
       <ul className={`blancos ${muchos ? 'blancos-muchos' : ''}`}>
         {blancos.map((j) => (
           <li key={j.id}>
@@ -118,12 +122,13 @@ function Apuntar({ vista, mandar }: { vista: VistaJugador; mandar: Mandar }) {
               {j.id === vista.yo.id && (
                 <small>{tipo === 'hielo' ? `me planto con ${j.puntos}` : 'como yo las 3 cartas'}</small>
               )}
-              {/* Robar es al azar: antes de elegir se ve qué puede salir. */}
-              {robo && <Cartitas mano={j.mano} quema={quema} />}
+              {/* Al robar, en rojo las que te queman. Las tuyas ya están arriba. */}
+              {j.id !== vista.yo.id && <Cartitas mano={j.mano} {...(robo ? { quema } : {})} />}
             </button>
           </li>
         ))}
       </ul>
+      <Mesa vista={vista} sinTele={sinTele} salvo={opciones} />
     </>
   );
 }
@@ -277,20 +282,22 @@ function Turno({ vista, mandar, sinTele }: { vista: VistaJugador; mandar: Mandar
       {vista.yo.apostar.length > 0 && <Apostar vista={vista} mandar={mandar} />}
       <MiApuesta vista={vista} />
       {vista.fase === 'resumen' && <Cierre vista={vista} total={yo.total} />}
-      {sinTele && <Mesa vista={vista} />}
+      <Mesa vista={vista} sinTele={sinTele} salvo={vista.yo.apostar} />
       {eligiendo && (
         <div className="decidir">
           <Segundos vista={vista} />
-          <button type="button" className={`pedir ${clase(true)}`} onClick={() => mandar({ t: 'pedir', otra: true })}>
-            🃏 ¡Una más!
-            <small>{aviso}</small>
-          </button>
-          <button type="button" className={`plantar ${clase(false)}`} onClick={() => mandar({ t: 'pedir', otra: false })}>
-            ✋ Me planto
-            <small>
-              Guardo {yo.puntos} y quedo en {yo.total + yo.puntos}
-            </small>
-          </button>
+          <div className="decidir-botones">
+            <button type="button" className={`pedir ${clase(true)}`} onClick={() => mandar({ t: 'pedir', otra: true })}>
+              🃏 ¡Una más!
+              <small>{aviso}</small>
+            </button>
+            <button type="button" className={`plantar ${clase(false)}`} onClick={() => mandar({ t: 'pedir', otra: false })}>
+              ✋ Me planto
+              <small>
+                Guardo {yo.puntos} y quedo en {yo.total + yo.puntos}
+              </small>
+            </button>
+          </div>
         </div>
       )}
     </>
@@ -341,7 +348,7 @@ export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; 
             </p>
           )}
         </div>
-        <Mesa vista={vista} />
+        <Mesa vista={vista} sinTele={sinTele} />
         <ul className="premios-celu">
           {f.todos.map((p) => (
             <li key={p.titulo} className="premio-celu">
@@ -356,7 +363,7 @@ export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; 
   }
 
   return (
-    <Marco ficha={ficha} derecha={puntaje} clase={sinTele ? 'sin-tele' : ''}>
+    <Marco ficha={ficha} derecha={puntaje}>
       {meToca && <div key={`${vista.fase}-${vista.paso}`} className="destello" aria-hidden />}
       {vista.fase === 'intro' ? (
         <div className="estado">
@@ -390,7 +397,7 @@ export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; 
           </p>
         </div>
       ) : vista.yo.apuntar ? (
-        <Apuntar vista={vista} mandar={mandar} />
+        <Apuntar vista={vista} mandar={mandar} sinTele={sinTele} />
       ) : (
         <Turno vista={vista} mandar={mandar} sinTele={sinTele} />
       )}

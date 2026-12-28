@@ -9,11 +9,11 @@ import {
   REGLAS,
   cierreDeRonda,
   cuentaDe,
+  demorasEnPantalla,
   hastaAhora,
   noticia,
   personaje,
   rastro,
-  ritmo,
   type Ataque,
   type Carta as Datos,
   type JugadorId,
@@ -25,9 +25,6 @@ import { Confeti, useContado } from './efectos.js';
 import { useRestante } from './reloj.js';
 import { sonidos } from './sonido.js';
 
-/** Un respiro para que se vea la mesa antes de la primera carta. */
-const demorasDe = (vista: VistaTV) => ritmo(vista.eventos).demoras.map((ms) => 200 + ms);
-
 const nombreDe = (vista: VistaTV, id: JugadorId) => vista.jugadores.find((j) => j.id === id)?.nombre ?? '?';
 
 const lista = (n: string[]) => (n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} y ${n.at(-1)}`);
@@ -36,7 +33,7 @@ const lista = (n: string[]) => (n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1)
 function useRevelados(vista: VistaTV): number {
   const [hasta, setHasta] = useState({ paso: -1, n: 0 });
   useEffect(() => {
-    const relojes = demorasDe(vista).map((ms, i) => setTimeout(() => setHasta({ paso: vista.paso, n: i + 1 }), ms));
+    const relojes = demorasEnPantalla(vista).map((ms, i) => setTimeout(() => setHasta({ paso: vista.paso, n: i + 1 }), ms));
     return () => relojes.forEach(clearTimeout);
     // Un reparto es un paso: la misma vista repetida no vuelve a empezar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -285,7 +282,7 @@ export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | nu
   }, [eligiendo, entero]);
 
   useEffect(() => {
-    const demoras = demorasDe(vista);
+    const demoras = demorasEnPantalla(vista);
     vista.eventos.forEach((e, i) => {
       const en = demoras[i]! / 1000;
       if (e.t === 'carta') sonidos.carta(en);
