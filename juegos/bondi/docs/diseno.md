@@ -7,7 +7,7 @@ Cartas de números para toda la mesa a la vez, con la idea de *6 nimmt!* (en ing
 - 2 viajes de 8 turnos. Entre 4 y 7 minutos, según cuánta gente haya.
 - Cada uno recibe 8 pasajeros con número. En cada turno todos mandan uno, a la vez y en secreto.
 - Suben de menor a mayor, cada uno al bondi que termina en el número más cercano por abajo.
-- Entran cinco. El sexto se come las quejas de los cinco y se queda con el bondi.
+- Entran cinco. El sexto se come las quejas de los cinco, ellos se bajan y queda solo.
 - El que es más bajo que todos elige un bondi, lo vacía y se lleva sus quejas.
 - El segundo viaje es la hora pico: cada queja vale doble.
 - Gana quien menos quejas junta.
@@ -26,7 +26,10 @@ Cartas de números para toda la mesa a la vez, con la idea de *6 nimmt!* (en ing
 | Regla | Para qué |
 |---|---|
 | Todos eligen a la vez | Con 10 personas dura casi lo mismo que con 4 |
-| Tocar una carta muestra adónde iría | La regla de «el más cercano por abajo» se entiende sola |
+| El cartel de cada bondi dice qué números suben («20 a 30») | La regla de «el más cercano por abajo» se lee, no se calcula |
+| Al pie de cada carta dice detrás de quién sube, o cuántas quejas costaría | Se comparan las ocho sin tocarlas una por una |
+| Los bondis se nombran por el color | Un nombre inventado era una cosa más para aprender |
+| La explicación son dos turnos armados, y se marca la regla que se está viendo | Con jugadas al azar, lo que se veía no era lo que se leía |
 | Tocar no manda: hay un botón para mandar | Nadie juega una carta por error |
 | El mazo crece con la mesa: 10 por persona y 5 más | Con uno fijo, cuatro personas casi nunca se amontonan |
 | La hora pico vale doble | Sin eso, casi siempre ganaba el que iba primero a mitad de partida |
@@ -58,5 +61,5 @@ En navegador, con 3 celulares que tardan entre 3 y 9 segundos en elegir, la part
 ## Qué falta saber
 
 - Si 18 segundos por turno alcanzan para pensar sin que la mesa se aburra.
-- Si se entiende sin explicarlo que cada uno va detrás del número más cercano.
+- Si con los carteles y el pie de las cartas ya se entiende sin explicarlo. Antes no: tras jugarlo, «no es del todo intuitivo» (2026-12-28).
 - Si con 10 personas la fila de la parada se hace larga de mirar.

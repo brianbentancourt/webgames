@@ -473,16 +473,24 @@ ul {
 .destino {
   flex: none;
   width: calc(15.6 * var(--v));
-  padding: calc(1 * var(--v)) 0;
+  padding: calc(0.7 * var(--v)) 0;
   border-radius: calc(0.8 * var(--v));
   background: #14161a;
   color: #ffb52e;
   text-align: center;
-  text-transform: uppercase;
-  font-size: calc(2.5 * var(--v));
+  font-size: calc(3.1 * var(--v));
+  line-height: 1.1;
+  white-space: nowrap;
   font-weight: 900;
-  letter-spacing: 0.03em;
+  letter-spacing: -0.02em;
   text-shadow: 0 0 calc(1 * var(--v)) rgba(255, 160, 30, 0.8);
+}
+
+.destino small {
+  display: block;
+  font-size: calc(2.2 * var(--v));
+  font-weight: 700;
+  letter-spacing: 0;
 }
 
 .ventanas {
@@ -980,23 +988,19 @@ ul {
 .reglas-intro li {
   font-size: calc(3.3 * var(--v));
   background: rgba(255, 255, 255, 0.09);
-  animation: aparecer 0.4s ease-out both;
+  opacity: 0.4;
+  transition: opacity 0.3s, background 0.3s;
 }
 
-.reglas-intro li:nth-child(2) {
-  animation-delay: 1.4s;
+/* La que se está viendo en la muestra de al lado. */
+.reglas-intro li.ahora {
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: inset calc(1 * var(--v)) 0 0 var(--oro);
 }
 
-.reglas-intro li:nth-child(3) {
-  animation-delay: 2.8s;
-}
-
-.reglas-intro li:nth-child(4) {
-  animation-delay: 4.2s;
-}
-
-.reglas-intro li:nth-child(5) {
-  animation-delay: 5.6s;
+.reglas-intro li.ahora,
+.reglas-intro li.vista {
+  opacity: 1;
 }
 
 .reglas-intro li > span {
@@ -1329,7 +1333,7 @@ ul {
 
   .destino {
     width: calc(14 * var(--v));
-    font-size: calc(2.1 * var(--v));
+    font-size: calc(2.7 * var(--v));
   }
 
   .quejas {

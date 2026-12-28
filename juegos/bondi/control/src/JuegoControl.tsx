@@ -12,6 +12,7 @@ import {
   lista,
   masLiviano,
   personaje,
+  REGLAS,
   quejasDelBondi,
   quejasEn,
   siSubeAhora,
@@ -73,17 +74,41 @@ const quejas = (n: number) => `${n} queja${Math.abs(n) === 1 ? '' : 's'}`;
 function siVa(vista: VistaJugador, carta: number): Dicho {
   const va = siSubeAhora(vista.bondis, carta);
   if (va === null) {
-    return { titulo: `El ${carta} es más bajo que todos`, detalle: 'Vaciarías un bondi, el que quieras, y te llevás sus quejas.' };
+    return { titulo: `El ${carta} no tiene bondi`, detalle: 'Es más bajo que todos: vaciás uno, el que quieras, y te comés sus quejas.' };
   }
-  const { nombre } = BONDIS[va.bondi]!;
   const fila = vista.bondis[va.bondi]!;
   if (!va.entra) {
     const n = quejasDelBondi(vista, fila);
     return n < 0
-      ? { titulo: `El ${nombre} está lleno, ¡y conviene!`, detalle: `Hoy descuenta ${quejas(-n)}.`, tono: 'bien' }
-      : { titulo: `El ${nombre} está lleno`, detalle: `Te comerías ${quejas(n)}, salvo que alguien lo vacíe antes.`, tono: 'mal' };
+      ? { titulo: `Serías el sexto, ¡y conviene!`, detalle: `Te descuenta ${quejas(-n)}.`, tono: 'bien' }
+      : { titulo: `Serías el sexto: ${quejas(n)}`, detalle: 'Está lleno. Zafás solo si alguien lo vacía antes.', tono: 'mal' };
   }
-  return { titulo: `Iría al ${nombre}, detrás del ${ultimo(fila)}`, detalle: 'Si nadie se mete antes en el medio.' };
+  const lugares = REGLAS.asientos - fila.length;
+  const desde = ultimo(fila) + 1;
+  const quedan = lugares === 1 ? 'Queda 1 lugar' : `Quedan ${lugares} lugares`;
+  return {
+    titulo: `Sube detrás del ${ultimo(fila)}`,
+    detalle:
+      carta === desde
+        ? `${quedan} y nadie se puede meter en el medio.`
+        : `${quedan}. Si aparece ${carta - 1 === desde ? `el ${desde}` : `alguno del ${desde} al ${carta - 1}`}, va antes.`,
+  };
+}
+
+/** Lo mismo, en dos palabras: va al pie de cada carta para compararlas sin tocarlas. */
+function Pie({ vista, carta }: { vista: VistaJugador; carta: number }) {
+  const va = siSubeAhora(vista.bondis, carta);
+  if (va === null) return <em className="pie">vacía uno</em>;
+  const fila = vista.bondis[va.bondi]!;
+  if (va.entra) {
+    return (
+      <em className="pie pie-sube" style={{ background: BONDIS[va.bondi]!.color }}>
+        tras {ultimo(fila)}
+      </em>
+    );
+  }
+  const n = quejasDelBondi(vista, fila);
+  return <em className={`pie ${n < 0 ? 'pie-suerte' : 'pie-lleno'}`}>{n < 0 ? `🍀 ${n}` : `😠 +${n}`}</em>;
 }
 
 /** Lo mío en este turno, contado cuando se lo ve en la tele. */
@@ -92,12 +117,12 @@ function loMio(vista: VistaJugador, etapa: Etapa): Dicho {
   const carta = vista.parada[i]?.carta ?? 0;
   const m = vista.fase === 'subir' && vista.movida?.asiento === vista.yo.asiento ? vista.movida : null;
   if (m) {
-    if (m.motivo === null) return { titulo: `✓ Tu ${carta} subió al ${BONDIS[m.bondi]!.nombre}`, detalle: 'Sin problemas.', tono: 'bien' };
-    if (etapa === 'sube') return { titulo: `Va tu ${carta}…`, detalle: `al ${BONDIS[m.bondi]!.nombre}` };
-    if (etapa === 'lio') return { titulo: m.motivo === 'lleno' ? '¡No entra!' : '¡Se bajan todos!', detalle: '…', tono: 'mal' };
+    if (m.motivo === null) return { titulo: `✓ Tu ${carta} subió`, detalle: 'Sin problemas: 0 quejas.', tono: 'bien' };
+    if (etapa === 'sube') return { titulo: `Va tu ${carta}…`, detalle: m.motivo === 'lleno' ? `detrás del ${ultimo(m.bajan)}` : `al bondi ${BONDIS[m.bondi]!.nombre}` };
+    if (etapa === 'lio') return { titulo: m.motivo === 'lleno' ? '¡No entra!' : '¡Se bajan todos!', detalle: m.motivo === 'lleno' ? 'Ya había cinco: sos el sexto.' : 'Te llevás sus quejas.', tono: 'mal' };
     return m.quejas < 0
       ? { titulo: `¡Te sacás ${quejas(-m.quejas)}!`, detalle: 'El capicúa trae suerte.', tono: 'bien' }
-      : { titulo: `Te comés ${quejas(m.quejas)}`, detalle: 'Ahora el bondi es tuyo.', tono: 'mal' };
+      : { titulo: `Te comés ${quejas(m.quejas)}`, detalle: `Bajaron todos y tu ${m.carta} quedó solo.`, tono: 'mal' };
   }
   if (i < vista.subidos) return { titulo: `Tu ${carta} ya subió`, detalle: 'Mirá cómo les va a los demás.' };
   return { titulo: `Tu ${carta} espera en la parada`, detalle: 'Suben de menor a mayor.' };
@@ -135,12 +160,12 @@ function Viaje({ vista, mandar, sinTele, etapa }: { vista: VistaJugador; mandar:
   const mandada = firme && carta === elegida;
 
   const dicho: Dicho = meTocaVaciar
-    ? { titulo: '¿Qué bondi vaciás?', detalle: `Tu ${vista.parada[vista.subidos]!.carta} es el más bajo. Te llevás sus quejas.`, tono: 'mal' }
+    ? { titulo: '¿Qué bondi vaciás?', detalle: `Tu ${vista.parada[vista.subidos]!.carta} es más bajo que todos. Te comés las quejas del que elijas.`, tono: 'mal' }
     : vista.fase === 'elegir'
       ? ultimoTurno
         ? { titulo: 'Te queda uno', detalle: 'Va derecho a la parada.' }
         : carta === null
-          ? { titulo: '¿A quién mandás?', detalle: 'Tocá uno y mirá adónde iría.' }
+          ? { titulo: '¿A quién mandás?', detalle: 'Abajo de cada uno dice detrás de quién sube.' }
           : siVa(vista, carta)
       : vista.fase === 'mano'
         ? { titulo: vista.vale > 1 ? '¡Hora pico!' : 'Estos son tus pasajeros', detalle: vista.vale > 1 ? 'Cada queja vale doble.' : 'Mandás uno por turno.' }
@@ -167,7 +192,7 @@ function Viaje({ vista, mandar, sinTele, etapa }: { vista: VistaJugador; mandar:
       />
       {meTocaVaciar && (
         <p className="consejo">
-          El más liviano es el <strong>{BONDIS[liviano]!.nombre}</strong>.
+          El que menos quejas tiene es el <strong>{BONDIS[liviano]!.nombre}</strong>.
         </p>
       )}
       {sinTele && <Parada vista={vista} />}
@@ -185,6 +210,7 @@ function Viaje({ vista, mandar, sinTele, etapa }: { vista: VistaJugador; mandar:
               }}
             >
               <Pasajero n={n} vale={vista.vale} />
+              {eligiendo && <Pie vista={vista} carta={n} />}
             </button>
           </li>
         ))}
@@ -303,7 +329,7 @@ export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; 
   const puntaje = (
     <span className="mi-oro">
       😠 {mias}
-      <small>{vista.fase === 'intro' || vista.fase === 'final' ? 'quejas' : `turno ${vista.turno} de ${vista.turnos}`}</small>
+      <small>{vista.fase === 'intro' || vista.fase === 'final' ? 'quejas' : `quejas · turno ${vista.turno}/${vista.turnos}`}</small>
     </span>
   );
   const puesto = 1 + vista.jugadores.filter((j) => j.quejas < yo.quejas).length;
@@ -315,19 +341,23 @@ export function JuegoControl({ vista, mandar, sinTele }: { vista: VistaJugador; 
         <div className="estado">
           <span className="estado-icono">{ficha.emoji}</span>
           <p className="estado-titulo">Sos este</p>
-          <ul className="reglas-celu">
-            <li>
-              🤳 En cada turno mandás <strong>un pasajero</strong>. Todos a la vez.
-            </li>
-            <li>
-              🚌 Se sienta <strong>detrás del número más cercano</strong> que sea más bajo.
-            </li>
-            <li>
-              😡 Entran cinco. <strong>El sexto se come las quejas</strong> de todos.
-            </li>
-          </ul>
+          {sinTele ? (
+            <ul className="reglas-celu">
+              <li>
+                🤳 En cada turno mandás <strong>un pasajero</strong>. Todos a la vez.
+              </li>
+              <li>
+                🚌 El cartel de cada bondi dice <strong>qué números suben</strong>.
+              </li>
+              <li>
+                😡 Entran cinco. <strong>El sexto se come las quejas</strong> de todos.
+              </li>
+            </ul>
+          ) : (
+            <p className="mira-la-tele">📺 Mirá la tele: ahí se explica.</p>
+          )}
           <p>
-            {sinTele ? 'Gana quien junta menos quejas.' : 'Miren la tele: ya llegan.'} El <strong>?</strong> tiene todas las reglas.
+            <strong>Gana quien junta menos quejas.</strong> El <strong>?</strong> tiene todas las reglas.
           </p>
         </div>
       ) : vista.fase === 'final' && vista.final ? (

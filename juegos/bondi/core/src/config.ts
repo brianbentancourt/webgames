@@ -8,7 +8,8 @@ export const LIMITES = {
 } as const;
 
 export const TIEMPOS = {
-  intro: 18_000,
+  /** Lo que dura la lección de la tele, y un respiro. */
+  intro: 21_000,
   /** Se reparte y llegan los cuatro bondis. */
   mano: 3_200,
   /** El primer turno se piensa más: es la primera vez que se ven las cartas. */

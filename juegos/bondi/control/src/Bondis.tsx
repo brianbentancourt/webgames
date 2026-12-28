@@ -1,8 +1,9 @@
-/** Los cuatro bondis en chiquito. El último número de cada uno es el que manda. */
+/** Los cuatro bondis en chiquito. El cartel de cada uno dice qué números suben. */
 
 import {
   BONDIS,
   REGLAS,
+  cartelDe,
   quejasDelBondi,
   sentadosEn,
   siSubeAhora,
@@ -28,6 +29,10 @@ export function Bondis({
   const m = vista.fase === 'subir' ? vista.movida : null;
   return (
     <ul className={`bondis ${elegir ? 'bondis-elegir' : ''}`}>
+      <li className="bondis-titulos" aria-hidden>
+        <span>suben</span>
+        <span>quejas</span>
+      </li>
       {vista.bondis.map((_, i) => {
         const b = BONDIS[i]!;
         const sentados = sentadosEn(vista, i, etapa);
@@ -36,7 +41,7 @@ export function Bondis({
         const lio = m?.bondi === i && m.motivo !== null && etapa !== 'sienta';
         const adentro = (
           <>
-            <span className="bondi-nombre">{b.nombre}</span>
+            <span className="bondi-nombre">{cartelDe(vista, i, etapa)}</span>
             {Array.from({ length: REGLAS.asientos }, (_, k) => {
               const n = sentados[k];
               const fantasma = iria && va.entra && k === sentados.length;

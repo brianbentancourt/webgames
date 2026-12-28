@@ -65,10 +65,10 @@ function Ayuda({ cerrar }: { cerrar: () => void }) {
           <ul className="modal-lista-ayuda">
             <li>Todos mandan un pasajero a la vez, en secreto. Suben de menor a mayor.</li>
             <li>
-              Cada uno se sienta <strong>detrás del número más cercano que sea más bajo.</strong>
+              Cada uno se sienta <strong>detrás del número más cercano que sea más bajo.</strong> El cartel del bondi dice qué números suben ahora.
             </li>
             <li>
-              En cada bondi entran {REGLAS.asientos}. <strong>El sexto se come las quejas de todos</strong> y se queda con el bondi.
+              En cada bondi entran {REGLAS.asientos}. <strong>El sexto se come las quejas de todos</strong>, ellos se bajan y queda solo.
             </li>
             <li>Si tu número es más bajo que todos, elegís un bondi, lo vaciás y te llevás sus quejas.</li>
           </ul>

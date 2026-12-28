@@ -4,7 +4,7 @@
  */
 
 import { REGLAS } from './config.js';
-import { BONDIS, destino, sumar, tipoDe, type Bondi } from './pasajeros.js';
+import { BONDIS, destino, mazoPara, suben, sumar, tipoDe, ultimo, type Bondi } from './pasajeros.js';
 import { lista } from './premios.js';
 import type { Movida } from './estado.js';
 import type { JugadorVista, VistaTV, VistaJugador } from './vistas.js';
@@ -32,6 +32,10 @@ type Vista = VistaTV | VistaJugador;
 /** Los que van sentados en ese momento. Hasta que se bajan, siguen ahí. */
 export const sentadosEn = (v: Vista, bondi: number, etapa: Etapa): Bondi =>
   v.movida !== null && v.movida.bondi === bondi && etapa !== 'sienta' ? v.movida.bajan : v.bondis[bondi]!;
+
+/** El cartel de un bondi en ese momento, sin adelantar cómo termina el lío. */
+export const cartelDe = (v: Vista, bondi: number, etapa: Etapa): string =>
+  suben(v.bondis.map((_, i) => sentadosEn(v, i, etapa)), bondi, mazoPara(v.jugadores.length).length);
 
 /** Cuántas quejas junta quien se lo lleve ahora. */
 export const quejasDelBondi = (v: Vista, sentados: Bondi): number => sumar(sentados) * v.vale;
@@ -76,7 +80,7 @@ export function frase(v: Vista, etapa: Etapa): Frase {
       return { titulo: '¡Todos a la parada!', texto: 'Suben de menor a mayor.' };
     case 'bajar': {
       const p = v.parada[v.subidos]!;
-      return { titulo: `El ${p.carta} de ${nombre(p.asiento)} es el más bajo`, texto: 'Elige qué bondi vaciar, y se come las quejas.' };
+      return { titulo: `El ${p.carta} de ${nombre(p.asiento)} no tiene bondi`, texto: 'Vacía uno y se come sus quejas.' };
     }
     case 'subir': {
       const m = v.movida!;
@@ -89,11 +93,11 @@ export function frase(v: Vista, etapa: Etapa): Frase {
           texto: m.carta === antes + 1 ? `justito detrás del ${antes}` : `sube detrás del ${antes}`,
         };
       }
-      if (etapa === 'sube') return { titulo: `El ${m.carta} de ${quien}…`, texto: `va al ${BONDIS[m.bondi]!.nombre}` };
+      if (etapa === 'sube') return { titulo: `El ${m.carta} de ${quien}…`, texto: m.motivo === 'lleno' ? `va detrás del ${ultimo(m.bajan)}` : `vacía el bondi ${BONDIS[m.bondi]!.nombre}` };
       if (etapa === 'lio') {
         return m.motivo === 'lleno'
-          ? { titulo: una(NO_ENTRA, v.paso), texto: 'Ya hay cinco sentados.' }
-          : { titulo: una(ABAJO, v.paso), texto: `${quien} vacía el ${BONDIS[m.bondi]!.nombre}.` };
+          ? { titulo: una(NO_ENTRA, v.paso), texto: `Ya hay cinco: el ${m.carta} es el sexto.` }
+          : { titulo: una(ABAJO, v.paso), texto: `${quien} se lleva sus quejas.` };
       }
       return m.quejas > 0
         ? { titulo: `¡${quien} se come ${m.quejas} ${cuantas(m.quejas)}!`, texto: m.quejas / v.vale >= 8 ? 'Un viaje inolvidable.' : '' }

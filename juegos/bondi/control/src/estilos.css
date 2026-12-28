@@ -348,7 +348,7 @@ button:disabled {
   width: 100%;
   height: 46px;
   display: grid;
-  grid-template-columns: 62px repeat(5, minmax(0, 1fr)) 50px;
+  grid-template-columns: 66px repeat(5, minmax(0, 1fr)) 50px;
   align-items: center;
   gap: 5px;
   padding: 0 6px 0 8px;
@@ -359,10 +359,23 @@ button:disabled {
   text-align: left;
 }
 
+/* El cartel: qué números suben. */
 .bondi-nombre {
+  color: #ffb52e;
+  font-size: 14px;
+  font-weight: 900;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+
+.bondis-titulos {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: -4px;
+  padding: 0 6px 0 16px;
   color: var(--suave);
   font-size: 13px;
-  font-weight: 800;
+  line-height: 1.1;
 }
 
 .asiento {
@@ -468,8 +481,9 @@ button:disabled {
 }
 
 .carta {
+  position: relative;
   width: 100%;
-  height: 92px;
+  height: 98px;
   padding: 0;
   border: 0;
   border-radius: 12px;
@@ -481,9 +495,43 @@ button:disabled {
   opacity: 1;
 }
 
+/* Qué le pasaría si subiera ahora. */
+.pie {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 20px;
+  border-radius: 0 0 12px 12px;
+  background: #14222e;
+  color: #fff6e0;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.pie-sube {
+  color: #14222e;
+}
+
+.pie-lleno {
+  background: #8e3226;
+}
+
+.pie-suerte {
+  background: #2a7539;
+}
+
+.mira-la-tele {
+  font-size: 20px;
+}
+
 .pasajero {
   position: relative;
   height: 100%;
+  padding-bottom: 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -869,7 +917,7 @@ button:disabled {
   }
 
   .carta {
-    height: 78px;
+    height: 82px;
   }
 
   .pasajero {
@@ -897,7 +945,16 @@ button:disabled {
   }
 
   .carta {
-    height: 66px;
+    height: 68px;
+  }
+
+  .pie {
+    height: 17px;
+    line-height: 17px;
+  }
+
+  .pasajero {
+    padding-bottom: 16px;
   }
 
   .pasajero {

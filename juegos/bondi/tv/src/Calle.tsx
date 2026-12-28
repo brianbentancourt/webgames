@@ -8,6 +8,7 @@ import {
   BONDIS,
   REGLAS,
   TIEMPOS,
+  cartelDe,
   cortes,
   personaje,
   quejasDelBondi,
@@ -48,7 +49,10 @@ function Bondi({ vista, i, etapa }: { vista: VistaTV; i: number; etapa: Etapa })
       style={{ '--color': b.color, '--oscuro': b.oscuro, '--i': i } as React.CSSProperties}
     >
       <div className="carroceria">
-        <span className="destino">{b.nombre}</span>
+        <span className="destino">
+          <small>suben</small>
+          {cartelDe(vista, i, etapa)}
+        </span>
         <span className="ventanas">
           {Array.from({ length: REGLAS.asientos }, (_, k) => (
             <span key={k} className={`ventana ${k === sentados.length - 1 ? 'ultimo' : ''}`}>

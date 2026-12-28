@@ -18,7 +18,7 @@ import {
 } from '@bondi/core';
 import { Calle, useEtapa } from './Calle.js';
 import { Confeti, useContado } from './efectos.js';
-import { Muestra } from './Muestra.js';
+import { Escena, useLeccion, type Regla } from './Muestra.js';
 import { Pasajero } from './Pasajero.js';
 import { useRestante } from './reloj.js';
 import { sonidos } from './sonido.js';
@@ -96,53 +96,47 @@ function Quejas({ vista, etapa }: { vista: VistaTV; etapa: Etapa }) {
 }
 
 function Intro() {
+  const { vista, regla } = useLeccion();
+  const clase = (r: Regla) => (r === regla ? 'ahora' : r < regla ? 'vista' : '');
   return (
     <div className="velo">
       <h2 className="intro-titulo">Cómo se juega</h2>
       <div className="intro-cuerpo">
         <ol className="reglas reglas-intro">
-          <li>
+          <li className={clase(0)}>
             <span>🤳</span>
             <p>
               <strong>Todos mandan un pasajero a la vez,</strong> desde el celu y en secreto.
             </p>
           </li>
-          <li>
+          <li className={clase(1)}>
             <span className="regla-fila">
-              <Pasajero n={19} />
-              <Pasajero n={23} />
+              <Pasajero n={7} />
+              <Pasajero n={9} />
             </span>
             <p>
-              <strong>Sube detrás del número más cercano</strong> que sea más bajo.
+              <strong>El cartel dice qué números suben.</strong> El 9 va detrás del 7.
             </p>
           </li>
-          <li>
+          <li className={clase(2)}>
             <span>😡</span>
             <p>
-              <strong>Entran cinco.</strong> El sexto se come las quejas de todos y se queda con el bondi.
+              <strong>Entran cinco.</strong> El sexto se come las quejas de todos, y ellos se bajan.
             </p>
           </li>
-          <li>
+          <li className={clase(3)}>
             <span className="regla-fila">
-              <Pasajero n={2} />
+              <Pasajero n={3} />
             </span>
             <p>
-              <strong>¿Tu número es el más bajo?</strong> Elegís un bondi, lo vaciás y te llevás sus quejas.
-            </p>
-          </li>
-          <li>
-            <span className="regla-fila">
-              <Pasajero n={33} />
-            </span>
-            <p>
-              <strong>Los capicúas traen suerte:</strong> descuentan quejas.
+              <strong>¿Más bajo que todos?</strong> Vaciás un bondi, el que quieras, y te comés sus quejas.
             </p>
           </li>
         </ol>
-        <Muestra />
+        <div className="muestra">{vista && <Escena vista={vista} />}</div>
       </div>
       <p className="intro-pie">
-        {REGLAS.vale.length} viajes de {REGLAS.cartas} pasajeros. En el último, cada queja vale doble. Gana quien menos junta.
+        <strong>Gana quien junta menos quejas.</strong> Los capicúas 🍀 (11, 22, 33…) descuentan.
       </p>
     </div>
   );

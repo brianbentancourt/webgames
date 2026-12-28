@@ -25,12 +25,12 @@ const CARAS = [
 /** Siempre la misma cara para el mismo número. */
 export const caraDe = (n: number): string => CARAS[(n * 7) % CARAS.length]!;
 
-/** Los cuatro bondis, siempre en el mismo lugar. */
+/** Los cuatro bondis, siempre en el mismo lugar. Se los nombra por el color, que es lo que se ve. */
 export const BONDIS = [
-  { nombre: 'Centro', color: '#e8503a', oscuro: '#a52d1c' },
-  { nombre: 'Playa', color: '#2f9be0', oscuro: '#1a639a' },
-  { nombre: 'Cancha', color: '#46b35a', oscuro: '#2a7539' },
-  { nombre: 'Terminal', color: '#f0a92b', oscuro: '#a96f0c' },
+  { nombre: 'rojo', color: '#e8503a', oscuro: '#a52d1c' },
+  { nombre: 'azul', color: '#2f9be0', oscuro: '#1a639a' },
+  { nombre: 'verde', color: '#46b35a', oscuro: '#2a7539' },
+  { nombre: 'amarillo', color: '#f0a92b', oscuro: '#a96f0c' },
 ] as const;
 
 /** Cada bondi es la lista de los que van sentados, en orden. Nunca está vacío. */
@@ -48,6 +48,18 @@ export function destino(bondis: readonly Bondi[], carta: number): number | null 
     if (ultimo(b) < carta && (mejor === null || ultimo(b) > ultimo(bondis[mejor]!))) mejor = i;
   });
   return mejor;
+}
+
+/**
+ * Lo que dice el cartel del bondi: qué números suben ahí. Es la misma regla que
+ * `destino`, dicha para que no haya que calcularla. `tope` es el número más alto del mazo.
+ */
+export function suben(bondis: readonly Bondi[], i: number, tope: number): string {
+  const desde = ultimo(bondis[i]!) + 1;
+  const hasta = Math.min(...bondis.map(ultimo).filter((n) => n >= desde)) - 1;
+  if (desde > Math.min(hasta, tope)) return 'nadie';
+  if (hasta === Infinity) return desde === tope ? `el ${desde}` : `${desde} o más`;
+  return desde === hasta ? `el ${desde}` : `${desde} a ${hasta}`;
 }
 
 /** El que tiene menos quejas; si empatan, el más vacío. */

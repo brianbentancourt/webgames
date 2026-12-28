@@ -17,6 +17,8 @@ import {
   reducir,
   sentadosEn,
   siSubeAhora,
+  suben,
+  cartelDe,
   tipoDe,
   ultimo,
   type Comando,
@@ -69,6 +71,32 @@ describe('los pasajeros', () => {
     expect(destino(bondis, 35)).toBe(1);
     expect(destino(bondis, 99)).toBe(3);
     expect(destino(bondis, 3)).toBeNull();
+  });
+
+  it('el cartel de cada bondi dice qué números suben', () => {
+    const bondis = [[4], [20, 31], [18], [33]];
+    expect(bondis.map((_, i) => suben(bondis, i, 45))).toEqual(['5 a 17', 'el 32', '19 a 30', '34 o más']);
+    expect(suben([[4], [5], [44], [30]], 0, 45)).toBe('nadie');
+    expect(suben([[4], [5], [44], [30]], 2, 45)).toBe('el 45');
+    expect(suben([[4], [5], [45], [30]], 2, 45)).toBe('nadie');
+  });
+
+  it('el cartel coincide siempre con adónde sube cada número', () => {
+    for (let s = 0; s < 40; s++) {
+      const e = hasta(empezar(4, 0, `cartel${s}`), (x) => x.fase === 'elegir' && x.turno === 1 + (s % 8));
+      const tope = mazoPara(4).length;
+      const sentados = new Set(e.bondis.flat());
+      for (let n = 1; n <= tope; n++) {
+        if (sentados.has(n)) continue;
+        const va = e.bondis.flatMap((_, i) => {
+          const [desde, hastaN] = suben(e.bondis, i, tope).match(/\d+/g)?.map(Number) ?? [];
+          if (desde === undefined) return [];
+          const fin = hastaN ?? (suben(e.bondis, i, tope).startsWith('el') ? desde : tope);
+          return n >= desde && n <= fin ? [i] : [];
+        });
+        expect(va).toEqual(destino(e.bondis, n) === null ? [] : [destino(e.bondis, n)]);
+      }
+    }
   });
 
   it('el celu avisa si ahora mismo entraría', () => {
@@ -184,6 +212,8 @@ describe('lo que ve cada pantalla', () => {
     const v = proyectarTV(e, { restanteMs: null });
     expect(sentadosEn(v, 0, 'sube')).toEqual([1, 2, 3, 4, 6]);
     expect(quejasEn(v, v.jugadores[0]!, 'bajan')).toBe(0);
+    expect(cartelDe(v, 0, 'sube')).toBe('7 a 19');
+    expect(cartelDe(v, 0, 'sienta')).toBe('13 a 19');
     expect(sentadosEn(v, 0, 'sienta')).toEqual([12]);
     expect(quejasEn(v, v.jugadores[0]!, 'sienta')).toBe(5);
     expect(cortes(v.movida).at(-1)!.en).toBeLessThan(TIEMPOS.lio);

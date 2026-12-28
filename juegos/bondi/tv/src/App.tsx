@@ -136,7 +136,7 @@ function Sala({
         <li>
           <span>🚌</span>
           <p>
-            <strong>Se sienta detrás</strong> del número más cercano por abajo
+            <strong>El cartel del bondi</strong> dice qué números suben
           </p>
         </li>
         <li>
