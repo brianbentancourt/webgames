@@ -22,6 +22,8 @@ export interface Asiento {
   socket: WebSocket | null;
   /** La sala cambió de juego y este celu todavía no llegó: ni se lo espera ni juega hasta que venga. */
   porVenir?: true;
+  /** Cuándo mandó la última reacción, para que nadie tape la pantalla a toques. */
+  reaccionoEn?: number;
 }
 
 export interface Sala {

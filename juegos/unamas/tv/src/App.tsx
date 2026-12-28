@@ -17,6 +17,7 @@ import { LIMITES, REGLAS, personaje } from '@unamas/core';
 import { ESPEJO_DE, useConexion } from './conexion.js';
 import { OtraTele, SalaPerdida, TeleCortada } from './OtraTele.js';
 import { JuegoTV } from './JuegoTV.js';
+import { useReacciones } from './reacciones.js';
 import { useSonido } from './sonido.js';
 
 interface JugadorEnSala {
@@ -153,7 +154,8 @@ function Sala({
 }
 
 export function App() {
-  const { estado, ultimo, mandar, desactualizado, salaPerdida, teleCortada } = useConexion();
+  const [reacciones, alReaccionar] = useReacciones();
+  const { estado, ultimo, mandar, desactualizado, salaPerdida, teleCortada } = useConexion(alReaccionar);
   const [codigo, setCodigo] = useState<string | null>(null);
   const [jugadores, setJugadores] = useState<JugadorEnSala[]>([]);
   const [cuentaRegresiva, setCuentaRegresiva] = useState<number | null>(null);
@@ -202,7 +204,7 @@ export function App() {
 
   if (teleCortada) return <TeleCortada />;
 
-  if (vistaJuego) return <JuegoTV vista={vistaJuego} codigo={codigo} />;
+  if (vistaJuego) return <JuegoTV vista={vistaJuego} codigo={codigo} reacciones={reacciones} />;
 
   return (
     <Sala

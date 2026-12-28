@@ -6,6 +6,7 @@ export * from './noticias.js';
 export * from './premios.js';
 export * from './vistas.js';
 export * from './guion.js';
+export * from './reacciones.js';
 export * from './protocolo.js';
 export * from './esquema.js';
 export * from './maquina.js';

@@ -22,6 +22,7 @@ import {
 } from '@unamas/core';
 import { Carta, type Origen } from './Carta.js';
 import { Confeti, useContado } from './efectos.js';
+import type { Reacciones } from './reacciones.js';
 import { useRestante } from './reloj.js';
 import { sonidos } from './sonido.js';
 
@@ -122,7 +123,21 @@ function Cartel({ vista, segundos, revelados }: { vista: VistaTV; segundos: numb
   );
 }
 
-function Fila({ vista, j }: { vista: VistaTV; j: JugadorVista }) {
+/** La cara de alguien y, encima, lo que acaba de mandar. */
+function Cara({ j, reaccion, clase = '' }: { j: JugadorVista; reaccion: Reacciones[string]; clase?: string }) {
+  return (
+    <span className={`cara ${clase}`}>
+      {personaje(j.asiento).emoji}
+      {reaccion && (
+        <span key={reaccion.n} className="globo">
+          {reaccion.cual}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Fila({ vista, j, reaccion }: { vista: VistaTV; j: JugadorVista; reaccion: Reacciones[string] }) {
   const p = personaje(j.asiento);
   const quemado = j.situacion === 'quemado';
   const plantado = j.situacion === 'plantado';
@@ -149,7 +164,7 @@ function Fila({ vista, j }: { vista: VistaTV; j: JugadorVista }) {
           {j.golpe.tipo === 'hielo' ? '❄️' : ATAQUES[j.golpe.tipo].icono}
         </span>
       )}
-      <span className="fila-emoji">{p.emoji}</span>
+      <Cara j={j} reaccion={reaccion} clase="fila-emoji" />
       <span className="fila-nombre">
         <span className="fila-quien">
           {primero && '👑 '}
@@ -225,7 +240,7 @@ function Fila({ vista, j }: { vista: VistaTV; j: JugadorVista }) {
   );
 }
 
-function Final({ vista }: { vista: VistaTV }) {
+function Final({ vista, reacciones }: { vista: VistaTV; reacciones: Reacciones }) {
   const f = vista.final!;
   const ganadores = f.ranking.filter((p) => p.puesto === 1).map((p) => nombreDe(vista, p.jugador));
   return (
@@ -243,7 +258,7 @@ function Final({ vista }: { vista: VistaTV }) {
               style={{ animationDelay: `${(f.ranking.length - 1 - i) * 400}ms` }}
             >
               <span>{p.puesto}º</span>
-              <span>{personaje(j.asiento).emoji}</span>
+              <Cara j={j} reaccion={reacciones[j.id]} />
               <span className="podio-nombre">{j.nombre}</span>
               <strong>{p.total}</strong>
             </li>
@@ -270,7 +285,7 @@ function Final({ vista }: { vista: VistaTV }) {
   );
 }
 
-export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | null }) {
+export function JuegoTV({ vista, codigo, reacciones }: { vista: VistaTV; codigo: string | null; reacciones: Reacciones }) {
   const segundos = useRestante(vista.restanteMs, vista.paso);
   const entero = segundos === null ? null : Math.ceil(segundos);
   const eligiendo = vista.fase === 'elegir' || vista.fase === 'apuntar';
@@ -317,7 +332,7 @@ export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | nu
         className={`filas ${vista.jugadores.length > 5 || matchMedia('(orientation: portrait)').matches ? 'filas-dos' : ''} ${vista.jugadores.length <= 4 ? 'filas-grandes' : ''}`}
       >
         {mesa.jugadores.map((j) => (
-          <Fila key={j.id} vista={mesa} j={j} />
+          <Fila key={j.id} vista={mesa} j={j} reaccion={reacciones[j.id]} />
         ))}
       </ul>
       {vista.fase === 'intro' && (
@@ -364,7 +379,7 @@ export function JuegoTV({ vista, codigo }: { vista: VistaTV; codigo: string | nu
           <p className="intro-especiales">🍀 te salva una vez de un repetido · ×2 duplica tus números · 🎯 si quedás afuera, apostá quién se quema: +{REGLAS.apuesta}</p>
         </div>
       )}
-      {vista.fase === 'final' && vista.final && <Final vista={vista} />}
+      {vista.fase === 'final' && vista.final && <Final vista={vista} reacciones={reacciones} />}
     </div>
   );
 }

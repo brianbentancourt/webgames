@@ -15,6 +15,7 @@ import { MOTORES, ganadores, type Comando, type Efecto, type IdMotor, type Marca
 import { comillas, registrar } from './registro.js';
 import { cerrarSala as soltarSala, crearSala, dejarDeMirar, desconectar, enPausa, obtenerSala, salaDe, salaEnOtroJuego, salaPorCodigo, seJuegaSinTele, todasLasSalas, unirse, type Sala, type Asiento } from './salas.js';
 import { randomUUID } from 'node:crypto';
+import { REACCION } from '@unamas/core';
 
 /**
  * `reducir()` con red: una excepción del motor rechaza el comando en vez de
@@ -617,6 +618,16 @@ wss.on('connection', (socket: WebSocket, juego: IdMotor) => {
       if (asiento === undefined) return;
       if (!sala.partida || terminada(sala)) salir(sala, asiento);
       else abandonar(sala, asiento);
+      return;
+    }
+
+    if (msg.t === 'reaccion') {
+      const ahora = Date.now();
+      if (asiento === undefined || !sala.partida || ahora - (asiento.reaccionoEn ?? 0) < REACCION.pausa) return;
+      asiento.reaccionoEn = ahora;
+      const reaccion = { t: 'reaccion', jugador: asiento.id, cual: msg.cual };
+      enviarAPantallas(sala, reaccion);
+      for (const a of sala.asientos.values()) enviar(a.socket, reaccion);
       return;
     }
 

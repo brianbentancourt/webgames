@@ -5,6 +5,7 @@
 
 import { z } from 'zod';
 import type { CodigoError } from './protocolo.js';
+import { REACCIONES } from './reacciones.js';
 
 export const MensajeEntranteSchema = z.discriminatedUnion('t', [
   z.object({
@@ -30,6 +31,8 @@ export const MensajeEntranteSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('apuntar'), a: z.string() }),
   /** Ya quedé afuera: quién se quema. `null` es "nadie más". */
   z.object({ t: z.literal('apostar_quema'), a: z.string().nullable() }),
+  /** Se la muestra a todos un momento. No toca la partida. */
+  z.object({ t: z.literal('reaccion'), cual: z.enum(REACCIONES) }),
   /** "Voy de nuevo". Con `forzar`, arrancar sin los que faltan. */
   z.object({ t: z.literal('revancha'), forzar: z.boolean().optional() }),
   /** Con la partida terminada: todos vuelven a la sala de espera. */

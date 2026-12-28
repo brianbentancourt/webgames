@@ -602,3 +602,14 @@ El celular suena solo cuando es la única pantalla: con tele, diez celulares a l
 ruido. Usa los sonidos de `tv/src/sonido.ts`, más fuertes y con los graves más arriba,
 porque su parlante casi no los da. En Rebote ya sonaba: la pista del celular es la misma
 página de la tele.
+
+### D37 — «¡Una más!» en el celular: todo en su lugar, y reacciones
+
+Arriba, qué pasa; en el medio, la mesa; abajo, tus cartas pegadas a los botones. Nada cambia de
+sitio entre una fase y otra: para robar o apostar se toca el renglón de esa persona. La pantalla
+ocupa justo el alto del celular y, si falta lugar, se achica la mesa. Siempre en una columna,
+también con diez. Es la misma vista con tele y sin tele; con tele, el cartel no adelanta nada.
+
+**Reacciones.** Seis, siempre a mano. Tapan la cara de quien la mandó durante 3 segundos, en
+todos los celulares y en la tele. No son parte de la partida: el servidor las reparte y las olvida,
+con un segundo de pausa por persona. Los bots no reaccionan.

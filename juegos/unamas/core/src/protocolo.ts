@@ -4,10 +4,11 @@
  */
 
 import type { JugadorId } from './estado.js';
+import type { Reaccion } from './reacciones.js';
 import type { VistaJugador, VistaTV } from './vistas.js';
 
 /** Se sube cuando un cliente viejo deja de funcionar contra un servidor nuevo. */
-export const VERSION_PROTOCOLO = 6;
+export const VERSION_PROTOCOLO = 7;
 
 /** Para que un proxy no corte el socket en los silencios de la sala. */
 export const INTERVALO_PING_MS = 25_000;
@@ -36,6 +37,7 @@ export type MensajeSaliente =
   | { t: 'tele'; estado: 'cortada' | 'volvio' | 'cerrada' }
   /** La sala pasó a otro juego: hay que ir a su página. Con `sesion` se entra solo. */
   | { t: 'mudar'; juego: string; sala: string; sesion?: string; sinTele?: boolean }
+  | { t: 'reaccion'; jugador: JugadorId; cual: Reaccion }
   | { t: 'en_espera' }
   | { t: 'error'; codigo: CodigoError; mensaje: string }
   | { t: 'pong' };

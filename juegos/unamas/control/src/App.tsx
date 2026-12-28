@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import type { CodigoError, MensajeEntrante, VistaJugador } from '@unamas/core';
 import { LIMITES, personaje } from '@unamas/core';
 import { useConexion } from './conexion.js';
+import { useReacciones } from '../../tv/src/reacciones.js';
 import { useSonido } from './sonido.js';
 import { useDespierto } from './despierto.js';
 import { JuegoControl } from './JuegoControl.js';
@@ -231,7 +232,10 @@ export function App() {
   const [volviendoSolo, setVolviendoSolo] = useState(false);
   const [tele, setTele] = useState<'cortada' | 'volvio' | 'cerrada'>('volvio');
 
+  const [reacciones, alReaccionar] = useReacciones();
+
   const { estado, mandar, desactualizado } = useConexion((msg) => {
+    if (msg.t === 'reaccion') alReaccionar(msg.jugador, msg.cual);
     if (msg.t === 'bienvenida' && msg.jugador !== undefined) {
       setVolviendoSolo(false);
       setDentro(true);
@@ -395,7 +399,7 @@ export function App() {
     );
   }
 
-  if (vistaJuego) return <JuegoControl vista={vistaJuego} mandar={mandar} sinTele={sinTele || lejos} />;
+  if (vistaJuego) return <JuegoControl vista={vistaJuego} mandar={mandar} sinTele={sinTele || lejos} reacciones={reacciones} />;
 
   if (!dentro && volviendoSolo) {
     return (

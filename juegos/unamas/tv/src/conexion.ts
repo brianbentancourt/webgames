@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import type { MensajeEntrante, MensajeSaliente } from '@unamas/core';
+import type { JugadorId, MensajeEntrante, MensajeSaliente, Reaccion } from '@unamas/core';
 import { decidirPorVersion, CLAVE_REINTENTO_VERSION, INTERVALO_PING_MS } from '@unamas/core';
 
 export const URL_SERVIDOR: string =
@@ -38,7 +38,7 @@ function saludo(): MensajeEntrante {
   return guardada ? { t: 'abrir_sala', retomar: JSON.parse(guardada) as { sala: string; sesion: string } } : { t: 'abrir_sala' };
 }
 
-export function useConexion() {
+export function useConexion(alReaccionar: (jugador: JugadorId, cual: Reaccion) => void) {
   const [estado, setEstado] = useState<'conectando' | 'abierta' | 'cerrada'>('conectando');
   const [ultimo, setUltimo] = useState<MensajeSaliente | null>(null);
   /** El servidor habla otra versión y recargarse no alcanzó. */
@@ -48,6 +48,8 @@ export function useConexion() {
   /** Solo en un espejo: la tele que manda se cortó y la partida está en pausa. */
   const [teleCortada, setTeleCortada] = useState(false);
   const socket = useRef<WebSocket | null>(null);
+  const reaccionar = useRef(alReaccionar);
+  reaccionar.current = alReaccionar;
 
   useEffect(() => {
     let vivo = true;
@@ -117,6 +119,11 @@ export function useConexion() {
         }
         if (msg.t === 'tele') {
           setTeleCortada(msg.estado === 'cortada');
+          return;
+        }
+        // Aparte de `ultimo`: si llega junto con una vista, la pisaría antes de pintarla.
+        if (msg.t === 'reaccion') {
+          reaccionar.current(msg.jugador, msg.cual);
           return;
         }
         // Recién con algo que pintar: si no, se vería un instante lo de antes del corte.
