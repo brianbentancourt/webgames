@@ -12,6 +12,7 @@ import {
   demorasEnPantalla,
   hastaAhora,
   noticia,
+  numeros,
   personaje,
   rastro,
   vieneDe,
@@ -21,10 +22,17 @@ import {
   type VistaTV,
 } from '@unamas/core';
 import { Carta } from './Carta.js';
-import { Confeti, useContado } from './efectos.js';
+import { Confeti, Contado, ContadoTrasLaCarta, TrasLaCarta } from './efectos.js';
 import type { Reacciones } from './reacciones.js';
 import { useRestante } from './reloj.js';
 import { sonidos } from './sonido.js';
+import { volarAtaque } from './vuelos.js';
+
+/** Cruza una pantalla entera: más despacio que en el celu, para que se siga con la vista. */
+const ATAQUE_MS = 650;
+
+/** Lo que tarda en entrar cada puesto, del último al primero. */
+const PUESTO_MS = 400;
 
 const nombreDe = (vista: VistaTV, id: JugadorId) => vista.jugadores.find((j) => j.id === id)?.nombre ?? '?';
 
@@ -133,14 +141,14 @@ function Fila({ vista, j, reaccion }: { vista: VistaTV; j: JugadorVista; reaccio
   const quemado = j.situacion === 'quemado';
   const plantado = j.situacion === 'plantado';
   const ultima = j.mano.at(-1);
-  const total = useContado(j.total);
-  const enRonda = useContado(quemado ? 0 : j.puntos);
   const primero = j.total > 0 && j.total === Math.max(...vista.jugadores.map((x) => x.total));
   const suma = cuentaDe(j.mano);
   const apretada = vista.jugadores.length > 5;
   const conSuma = !quemado && suma.includes(' ') && !apretada;
   // Mientras la tele todavía lo muestra jugando, su apuesta se adelantaría.
   const apuesta = j.situacion === 'jugando' ? null : j.apuesta;
+  // Se desliza en vez de cambiar de ancho: así no se recalcula la pantalla en cada cuadro.
+  const hasta = (puntos: number) => ({ transform: `translateX(${Math.min(100, (puntos / vista.meta) * 100) - 100}%)` });
   const golpe = j.golpe && rastro(j.golpe, j.id, (id) => nombreDe(vista, id));
 
   return (
@@ -150,12 +158,10 @@ function Fila({ vista, j, reaccion }: { vista: VistaTV; j: JugadorVista; reaccio
       style={{ '--color': p.color } as React.CSSProperties}
     >
       {j.golpe && (
-        // La clave hace que el segundo ataque de la ronda también cruce la fila.
-        <span key={`${j.golpe.tipo}-${j.golpe.de}`} className={`golpe-paso golpe-${j.golpe.tipo}`} aria-hidden>
-          {j.golpe.tipo === 'hielo' ? '❄️' : ATAQUES[j.golpe.tipo].icono}
-        </span>
+        // La clave hace que el segundo ataque de la ronda también se note.
+        <span key={`${j.golpe.tipo}-${j.golpe.de}`} className={`golpe golpe-${j.golpe.tipo}`} aria-hidden />
       )}
-      <Cara j={j} reaccion={reaccion} clase="fila-emoji" />
+      <Cara j={j} reaccion={reaccion} clase="fila-emoji blanco-vuelo" />
       <span className="fila-nombre">
         <span className="fila-quien">
           {primero && '👑 '}
@@ -183,11 +189,12 @@ function Fila({ vista, j, reaccion }: { vista: VistaTV; j: JugadorVista; reaccio
       <span className="fila-cartas">
         {/* Cuántas son, para que se solapen en abanico cuando no entran. */}
         <span className="naipes" style={{ '--n': j.mano.length } as React.CSSProperties}>
-          {j.mano.map((c) => (
+          {j.mano.map((c, i) => (
             <Carta
               key={c.id}
               carta={c}
               repetida={quemado && ultima?.tipo === 'numero' && c.tipo === 'numero' && c.n === ultima.n}
+              tensa={numeros(j.mano.slice(0, i)).length > 0}
               girando={j.golpe?.tipo === 'remolino'}
               desde={vieneDe(vista.eventos, j.id, c)}
             />
@@ -203,7 +210,7 @@ function Fila({ vista, j, reaccion }: { vista: VistaTV; j: JugadorVista; reaccio
         <span className="fila-suma">
           {conSuma && (
             <>
-              {suma} = <strong>{j.puntos}</strong>
+              <TrasLaCarta valor={suma} /> = <strong><TrasLaCarta valor={j.puntos} /></strong>
             </>
           )}
           {conSuma && golpe && ' · '}
@@ -213,18 +220,24 @@ function Fila({ vista, j, reaccion }: { vista: VistaTV; j: JugadorVista; reaccio
       </span>
       <span className="fila-ronda">
         <small>ronda</small>
-        <strong>{quemado ? 0 : `+${enRonda}`}</strong>
+        <strong>
+          {quemado ? 0 : <>+<ContadoTrasLaCarta valor={j.puntos} /></>}
+        </strong>
       </span>
       <span className="fila-total">
         <small>total</small>
-        <strong key={j.total}>{total}</strong>
+        <strong className={vista.fase === 'resumen' && plantado ? 'late' : ''}>
+          <Contado valor={j.total} />
+        </strong>
         {vista.fase === 'resumen' && plantado && j.puntos > 0 && (
           <span className="vuela" aria-hidden>
             +{j.puntos}
           </span>
         )}
         <span className="barra-meta">
-          <span style={{ width: `${Math.min(100, (total / vista.meta) * 100)}%` }} />
+          {/* Rayado, lo que está en juego: se llena cuando se guarda. */}
+          <span className="barra-juego" style={hasta(j.total + (vista.fase === 'resumen' ? 0 : j.puntos))} />
+          <span style={hasta(j.total)} />
         </span>
       </span>
     </li>
@@ -234,11 +247,12 @@ function Fila({ vista, j, reaccion }: { vista: VistaTV; j: JugadorVista; reaccio
 function Final({ vista, reacciones }: { vista: VistaTV; reacciones: Reacciones }) {
   const f = vista.final!;
   const ganadores = f.ranking.filter((p) => p.puesto === 1).map((p) => nombreDe(vista, p.jugador));
+  // Quién ganó se dice cuando ya entraron todos los puestos.
+  const alFinal = (f.ranking.length - 1) * PUESTO_MS + 200;
   return (
     <div className="velo">
-      {/* Cuando el ganador ya entró: es el último del podio. */}
-      <Confeti desdeMs={(f.ranking.length - 1) * 400 + 200} />
-      <h2 className="final-titulo">{ganadores.length === 1 ? `¡Ganó ${ganadores[0]}!` : `Empate: ${lista(ganadores)}`}</h2>
+      <Confeti desdeMs={alFinal} />
+      <h2 className="final-titulo" style={{ animationDelay: `${alFinal}ms` }}>{ganadores.length === 1 ? `¡Ganó ${ganadores[0]}!` : `Empate: ${lista(ganadores)}`}</h2>
       <ol className="podio">
         {f.ranking.map((p, i) => {
           const j = vista.jugadores.find((x) => x.id === p.jugador)!;
@@ -246,7 +260,7 @@ function Final({ vista, reacciones }: { vista: VistaTV; reacciones: Reacciones }
             <li
               key={p.jugador}
               className={p.puesto === 1 ? 'primero' : ''}
-              style={{ animationDelay: `${(f.ranking.length - 1 - i) * 400}ms` }}
+              style={{ animationDelay: `${(f.ranking.length - 1 - i) * PUESTO_MS}ms` }}
             >
               <span>{p.puesto}º</span>
               <Cara j={j} reaccion={reacciones[j.id]} />
@@ -256,7 +270,7 @@ function Final({ vista, reacciones }: { vista: VistaTV; reacciones: Reacciones }
           );
         })}
       </ol>
-      <ul className="premios">
+      <ul className="premios" style={{ animationDelay: `${alFinal + 500}ms` }}>
         {f.premios.map((p) => (
           <li key={p.titulo}>
             <strong>{p.titulo}</strong>
@@ -282,6 +296,12 @@ export function JuegoTV({ vista, codigo, reacciones }: { vista: VistaTV; codigo:
   const eligiendo = vista.fase === 'elegir' || vista.fase === 'apuntar';
   const revelados = useRevelados(vista);
   const mesa = hastaAhora(vista, revelados);
+
+  useEffect(() => {
+    if (revelados > 0) volarAtaque(vista.eventos[revelados - 1], ATAQUE_MS);
+    // Cada cosa del reparto vuela una vez.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vista.paso, revelados]);
 
   useEffect(() => {
     if (eligiendo && entero !== null && entero <= 4 && entero > 0) sonidos.tic();

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 /** El número sube contando en vez de cambiar de golpe. Para abajo, salta. */
-export function useContado(valor: number): number {
+function useContado(valor: number): number {
   const [visto, setVisto] = useState(valor);
   const actual = useRef(valor);
 
@@ -24,6 +24,21 @@ export function useContado(valor: number): number {
 
   return visto;
 }
+
+/** El valor, recién cuando la carta terminó de darse vuelta: la cuenta diría cuál es antes de verla. */
+function useTrasLaCarta<T>(valor: T): T {
+  const [visto, setVisto] = useState(valor);
+  useEffect(() => {
+    const reloj = setTimeout(() => setVisto(valor), 380);
+    return () => clearTimeout(reloj);
+  }, [valor]);
+  return visto;
+}
+
+/** Un número que sube contando. Aparte, para que al contar se repinte solo él y no la fila. */
+export const Contado = ({ valor }: { valor: number }) => <>{useContado(valor)}</>;
+export const TrasLaCarta = ({ valor }: { valor: number | string }) => <>{useTrasLaCarta(valor)}</>;
+export const ContadoTrasLaCarta = ({ valor }: { valor: number }) => <Contado valor={useTrasLaCarta(valor)} />;
 
 const COLORES = ['#ff7a3c', '#ffcb3d', '#5fc45a', '#3fa9f5', '#e0559b', '#a877f0'];
 

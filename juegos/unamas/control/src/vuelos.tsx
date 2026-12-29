@@ -1,51 +1,11 @@
-/**
- * Lo que se mueve de un lado a otro de la mesa. Vuela en una copia sobre la pantalla:
- * la lista de jugadores recorta lo que se sale de ella. Solo mueve y gira, que es lo
- * que un celular viejo anima sin esfuerzo.
- */
+/** Las cartas del celular: cómo llegan a la mesa. */
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ATAQUES, aspecto, type Carta, type Evento, type JugadorId, type Origen } from '@unamas/core';
+import { aspecto, type Carta, type Origen } from '@unamas/core';
+import { lugarDe, quieto, volar } from '../../tv/src/vuelos.js';
 
 /** Menos que `TIEMPOS.porEvento`: lo que cae aterriza antes de que se cuente lo que sigue. */
-const VUELO_MS = 420;
-
-const quieto = matchMedia('(prefers-reduced-motion: reduce)');
-
-const lugarDe = (jugador: JugadorId, que: string) =>
-  document.querySelector(`[data-jugador="${jugador}"] ${que}`)?.getBoundingClientRect();
-
-/** De un punto a otro en arco, y se borra solo. */
-function volar(nodo: HTMLElement, dx: number, dy: number, escala: number): void {
-  nodo.classList.add('vuela');
-  nodo.setAttribute('aria-hidden', 'true');
-  document.body.append(nodo);
-  nodo
-    .animate(
-      [
-        { transform: `translate(${dx}px, ${dy}px) scale(${escala})` },
-        { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 26}px) scale(1.5)`, offset: 0.55 },
-        { transform: 'none' },
-      ],
-      { duration: VUELO_MS, easing: 'ease-in-out' },
-    )
-    .finished.finally(() => nodo.remove());
-}
-
-/** El dibujo del ataque sale de quien lo tira. El mapache hace el camino de la carta que se lleva. */
-export function volarAtaque(e: Evento | undefined): void {
-  if (!e || !('de' in e) || quieto.matches) return;
-  const [desde, hasta] = e.t === 'mapache' ? [e.jugador, e.de] : [e.de, e.jugador];
-  const de = lugarDe(desde, '.blanco-vuelo');
-  const a = lugarDe(hasta, '.blanco-vuelo');
-  if (!de || !a) return;
-  const nodo = document.createElement('span');
-  nodo.textContent = ATAQUES[e.t].icono;
-  nodo.classList.add('vuela-ataque');
-  nodo.style.left = `${a.x + a.width / 2 - 22}px`;
-  nodo.style.top = `${a.y + a.height / 2 - 22}px`;
-  volar(nodo, de.x + de.width / 2 - a.x - a.width / 2, de.y + de.height / 2 - a.y - a.height / 2, 0.6);
-}
+export const VUELO_MS = 420;
 
 /**
  * Una carta sobre la mesa. Al aparecer llega boca abajo y se da vuelta; la robada llega
@@ -86,7 +46,7 @@ export function Naipe({
         borderRadius,
       });
       const x = mano.x + Math.min(origen.lugar * (hasta.width + 3), mano.width);
-      volar(copia, x - hasta.x, mano.y - hasta.y, mano.height / hasta.height);
+      volar(copia, x - hasta.x, mano.y - hasta.y, mano.height / hasta.height, VUELO_MS);
       const oculta = nodo.animate([{ opacity: 0 }, { opacity: 0 }], VUELO_MS);
       return () => oculta.cancel();
     }

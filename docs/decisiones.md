@@ -625,3 +625,6 @@ puntos suben contando y, al final, los puestos entran del último al primero.
 - **Solo se mueve, gira o se apaga,** que es lo que un celular viejo anima sin recalcular la
   pantalla. Por eso la barra se desliza en vez de cambiar de ancho.
 - **Con «menos movimiento» activado en el celular,** se ve lo mismo, quieto.
+- **La tele hace lo mismo:** la carta que puede quemar espera tapada, el ataque sale de quien lo
+  tira, lo que está en juego va rayado en la barra y quién ganó se dice recién con el primer puesto.
+- **La cuenta espera a la carta** en las dos pantallas: si no, el total la delata antes de darse vuelta.

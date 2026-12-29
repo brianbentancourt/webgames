@@ -12,6 +12,7 @@ export function Carta({
   carta,
   repetida = false,
   girando = false,
+  tensa = false,
   desde = null,
 }: {
   carta: Datos;
@@ -19,6 +20,8 @@ export function Carta({
   repetida?: boolean;
   /** Las del remolino llegan dando vueltas. */
   girando?: boolean;
+  /** Puede quemar: aterriza tapada y espera un instante. Siempre igual, para que no se adivine. */
+  tensa?: boolean;
   /** La robada y el mosquito no salen del mazo: llegan de otra mano, a cara descubierta. */
   desde?: Origen | null;
 }) {
@@ -35,10 +38,17 @@ export function Carta({
     const hasta = nodo.getBoundingClientRect();
     const x = de.x + (origen ? Math.min(origen.lugar * hasta.width, de.width - hasta.width) : 0);
     const giro = `rotateY(${origen ? 0 : 180}deg) rotate(${girando ? 720 : 0}deg)`;
+    const espera = tensa && !origen;
     const vuelo = nodo.animate(
       [
         { transform: `translate(${x - hasta.x}px, ${de.y - hasta.y}px) ${giro}`, zIndex: 5 },
-        { transform: 'translate(0, 0) rotateY(0deg) rotate(0deg)', zIndex: 5 },
+        ...(espera
+          ? [
+              { transform: 'translate(0, 0) rotateY(180deg) rotate(0deg) scale(1.3)', zIndex: 5, offset: 0.5 },
+              { transform: 'translate(0, 0) rotateY(180deg) rotate(0deg) scale(1.3)', zIndex: 5, offset: 0.7 },
+            ]
+          : []),
+        { transform: 'translate(0, 0) rotateY(0deg) rotate(0deg) scale(1)', zIndex: 5 },
       ],
       { duration: VUELO_MS, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' },
     );
@@ -54,7 +64,7 @@ export function Carta({
     >
       <strong>{a.grande}</strong>
       <small>{a.chico}</small>
-      {!origen && <span className="dorso" aria-hidden />}
+      {!origen && <span className={`dorso ${tensa ? 'dorso-tensa' : ''}`} aria-hidden />}
     </span>
   );
 }

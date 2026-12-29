@@ -653,7 +653,7 @@
 
 /* Lo que se mueve. Los tiempos entran en los de cada cosa del reparto (450 ms). */
 
-.vuela {
+.en-vuelo {
   position: fixed;
   z-index: 6;
   display: grid;
@@ -665,6 +665,7 @@
 .vuela-ataque {
   width: 44px;
   height: 44px;
+  margin: -22px;
   font-size: 34px;
 }
 

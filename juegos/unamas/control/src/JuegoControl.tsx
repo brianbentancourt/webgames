@@ -3,10 +3,9 @@
 import { useEffect } from 'react';
 import { ATAQUES, demorasEnPantalla, personaje, type MensajeEntrante, type VistaJugador } from '@unamas/core';
 import type { Reacciones } from '../../tv/src/reacciones.js';
-import { Confeti } from '../../tv/src/efectos.js';
+import { Confeti, Contado } from '../../tv/src/efectos.js';
 import { Abandonar, irse } from './Abandonar.js';
 import { CambiarJuego } from './CambiarJuego.js';
-import { Contado } from './Contado.js';
 import { Marco } from './Marco.js';
 import { PUESTO_MS, Posiciones, useReparto } from './Mesa.js';
 import { Partida, Reaccionar } from './Partida.js';

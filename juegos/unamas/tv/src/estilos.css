@@ -588,7 +588,10 @@ ul {
   color: var(--oro);
   font-size: calc(4.5 * var(--v));
   line-height: 1;
-  animation: latido 0.6s ease-out;
+}
+
+.fila-total .late {
+  animation: latido 0.6s 0.9s ease-out;
 }
 
 .barra-meta {
@@ -597,13 +600,18 @@ ul {
   border-radius: calc(1 * var(--v));
   background: rgba(255, 246, 224, 0.15);
   overflow: hidden;
+  position: relative;
 }
 
 .barra-meta span {
-  display: block;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   background: var(--oro);
-  transition: width 0.6s;
+  transition: transform 1s ease-out;
+}
+
+.barra-meta .barra-juego {
+  background: repeating-linear-gradient(135deg, #a08039 0 calc(0.6 * var(--v)), #5f4a3b calc(0.6 * var(--v)) calc(1.2 * var(--v)));
 }
 
 /* ------------------------------------------------------------------ */
@@ -718,6 +726,7 @@ ul {
   font-size: calc(8 * var(--v));
   color: var(--oro);
   font-weight: 900;
+  animation: aparecer 0.4s ease-out both;
 }
 
 .podio {
@@ -752,6 +761,7 @@ ul {
 .premios {
   display: flex;
   gap: 1.5vw;
+  animation: aparecer 0.4s ease-out both;
 }
 
 .premios li {
@@ -841,6 +851,22 @@ ul {
   }
 }
 
+/* Espera tapada un instante y recién ahí muestra la cara. */
+.dorso-tensa {
+  animation-name: destapar-tensa;
+}
+
+@keyframes destapar-tensa {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  86%,
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Quemarse: la fila tiembla, se pone roja y las dos gemelas chocan. */
 .fila {
   position: relative;
@@ -853,7 +879,12 @@ ul {
 }
 
 .carta-repetida {
-  animation: choque 0.7s 0.42s 2;
+  animation: choque 0.7s 2;
+}
+
+/* Lo que perdió: quedan encendidas solo las dos que chocaron. */
+.fila-quemado .carta:not(.carta-repetida) {
+  filter: brightness(0.5);
 }
 
 @keyframes temblar {
@@ -889,7 +920,8 @@ ul {
 .fila-congelada {
   background: linear-gradient(100deg, rgba(150, 220, 255, 0.42), rgba(60, 110, 190, 0.28));
   box-shadow: inset 0 0 calc(3 * var(--v)) rgba(220, 245, 255, 0.75);
-  animation: escarchar 0.9s ease-out;
+  /* Cuando el hielo ya llegó. */
+  animation: escarchar 0.9s 0.5s ease-out both;
 }
 
 @keyframes escarchar {
@@ -902,64 +934,52 @@ ul {
   }
 }
 
-/* Lo que le tiraron cruza la fila una vez. */
-.golpe-paso {
+/* Lo que le tiraron sale de quien lo tira y destella al llegar. */
+.en-vuelo {
+  position: fixed;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.vuela-ataque {
+  width: calc(12 * var(--v));
+  height: calc(12 * var(--v));
+  margin: calc(-6 * var(--v));
+  font-size: calc(9 * var(--v));
+}
+
+.golpe {
   position: absolute;
-  left: 100%;
-  top: 0;
+  inset: 0;
   z-index: 4;
-  font-size: calc(10 * var(--v));
+  border-radius: inherit;
+  background: var(--golpe);
   opacity: 0;
   pointer-events: none;
-  animation: cruzar 1.2s ease-in-out;
+  animation: destello-golpe 0.8s 0.55s;
 }
 
-@keyframes cruzar {
-  0% {
-    left: 0;
-    opacity: 1;
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    left: 92%;
-    opacity: 0;
-    rotate: 1080deg;
-  }
+.golpe-hielo {
+  --golpe: #bfeaff;
 }
 
-/* El copo y el remolino giran; el mosquito zigzaguea y el mapache pasa a los saltos. */
-.golpe-mosquito,
-.golpe-mapache {
-  --salto: 45%;
-  animation-name: zigzaguear;
+.golpe-remolino {
+  --golpe: #a877f0;
+}
+
+.golpe-mosquito {
+  --golpe: #d3386a;
 }
 
 .golpe-mapache {
-  --salto: 18%;
+  --golpe: #cfd6e0;
 }
 
-@keyframes zigzaguear {
-  0% {
-    left: 0;
-    opacity: 1;
-  }
-  15%,
-  45%,
-  75% {
-    translate: 0 calc(-1 * var(--salto));
-  }
-  30%,
-  60% {
-    translate: 0 var(--salto);
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    left: 92%;
-    opacity: 0;
+@keyframes destello-golpe {
+  20% {
+    opacity: 0.45;
   }
 }
 
@@ -993,10 +1013,6 @@ ul {
     scale: 0.7;
     opacity: 0;
   }
-}
-
-.barra-meta span {
-  transition: width 0.1s linear;
 }
 
 /* Final. */

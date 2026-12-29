@@ -23,9 +23,10 @@ import {
   type VistaJugador,
 } from '@unamas/core';
 import type { Reacciones } from '../../tv/src/reacciones.js';
-import { Contado } from './Contado.js';
+import { Contado, TrasLaCarta } from '../../tv/src/efectos.js';
 import { sonarTic } from './sonido.js';
-import { Naipe, volarAtaque } from './vuelos.js';
+import { volarAtaque } from '../../tv/src/vuelos.js';
+import { Naipe, VUELO_MS } from './vuelos.js';
 
 type Mandar = (m: MensajeEntrante) => void;
 
@@ -155,7 +156,7 @@ function Fila({
         <strong>
           <Contado valor={j.total} />
         </strong>
-        <small className={vista.fase === 'resumen' && j.situacion === 'plantado' ? 'puntos-suman' : ''}>{quemado ? '🔥 0' : `${icono} +${j.puntos}`}</small>
+        <small className={vista.fase === 'resumen' && j.situacion === 'plantado' ? 'puntos-suman' : ''}>{quemado ? '🔥 0' : <>{icono} +<TrasLaCarta valor={j.puntos} /></>}</small>
       </span>
       {/* El toque lo atiende el renglón entero; el botón es para verlo y para el teclado. */}
       {blanco && (
@@ -247,7 +248,7 @@ export function Partida({
   const novedad = ultimaNoticia(vista, contados);
 
   useEffect(() => {
-    if (contados > 0) volarAtaque(vista.eventos[contados - 1]);
+    if (contados > 0) volarAtaque(vista.eventos[contados - 1], VUELO_MS);
     // Cada cosa del reparto vuela una vez.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vista.paso, contados]);
@@ -392,7 +393,7 @@ export function Partida({
         <Cartas vista={vista} j={yo} mia />
         <span className="mia-puntos blanco-vuelo">
           <small>{quemado ? '🔥 te quemaste' : sigo ? 'llevás' : yo.golpe?.tipo === 'hielo' ? '🧊 guardaste' : '✋ guardaste'}</small>
-          <strong>{quemado ? 0 : yo.puntos}</strong>
+          <strong>{quemado ? 0 : <TrasLaCarta valor={yo.puntos} />}</strong>
         </span>
         <Barra total={yo.total} enJuego={vista.fase === 'resumen' ? 0 : yo.puntos} meta={vista.meta} />
         {yo.golpe && <small className="mia-golpe">{rastro(yo.golpe, yo.id, nombreEn(vista))}</small>}
