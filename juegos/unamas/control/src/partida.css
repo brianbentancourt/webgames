@@ -351,6 +351,12 @@
   line-height: 1;
 }
 
+.mia > .barra {
+  flex-basis: 100%;
+  height: 8px;
+  margin-top: 4px;
+}
+
 .mia-golpe {
   flex-basis: 100%;
   font-size: 13px;
@@ -380,10 +386,6 @@
 
 .pie b {
   color: var(--oro);
-}
-
-.pie .barra {
-  height: 14px;
 }
 
 .apuesta-bien strong {
@@ -437,7 +439,7 @@
 
 .filas-muchas .fila {
   flex-basis: 44px;
-  min-height: 35px;
+  min-height: 34px;
   gap: 8px;
   padding: 1px 8px;
   border-radius: 10px;
@@ -516,6 +518,15 @@
   height: 30px;
   border-radius: 9px;
   font-size: 17px;
+}
+
+/* Tus cartas ceden un poco de alto para que entren los diez. */
+.contenido:has(.filas-muchas) .mia .cartas > span {
+  height: 42px;
+}
+
+.contenido:has(.filas-muchas) .mia-puntos strong {
+  font-size: 26px;
 }
 
 /* Celulares bajos, o con las barras del navegador. */
@@ -597,23 +608,36 @@
     font-size: 12px;
   }
 
-  .pie .barra {
-    flex: none;
-    height: 8px;
+  .mia > .barra {
+    height: 6px;
+    margin-top: 2px;
   }
 }
 
 @media (max-height: 600px) {
   .cartel {
     min-height: 38px;
+    line-height: 1.1;
   }
 
   .reaccionar button {
     height: 30px;
   }
 
-  .mia .cartas > span {
+  .contenido .mia .cartas > span {
     height: 36px;
+  }
+
+  .contenido:has(.filas-muchas) .mia .cartas > span {
+    height: 28px;
+  }
+
+  .contenido:has(.filas-muchas) .mia {
+    padding-block: 3px;
+  }
+
+  .contenido:has(.filas-muchas) .mia-puntos strong {
+    font-size: 19px;
   }
 
   .pie {

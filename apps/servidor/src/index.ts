@@ -169,14 +169,27 @@ function publicarVistasPartida(sala: Sala, a: 'todos' | 'tv' | { jugador: string
 /** Corre un comando contra el motor y aplica lo que devuelve. */
 function correr(sala: Sala, comando: Comando): Resultado {
   const motor: Motor = MOTORES[sala.juego];
-  const antes = sala.partida ? motor.marcador(sala.partida).fase : null;
+  const previa = sala.partida;
+  const antes = previa ? motor.marcador(previa).fase : null;
   const res = reducir(motor, sala.partida ?? null, comando);
   if (res.ok) {
     sala.partida = res.estado;
     anotarCambio(sala, antes, motor.marcador(res.estado));
     aplicarEfectos(sala, res.efectos);
+    for (const { jugador, cual, enMs } of motor.reaccionesDeBots?.(previa, res.estado) ?? []) {
+      setTimeout(() => {
+        // Pudo cambiar todo mientras tanto: se cortó la tele, volvieron a la sala.
+        if (sala.partida && !enPausa(sala)) mostrarReaccion(sala, jugador, cual);
+      }, enMs);
+    }
   }
   return res;
+}
+
+function mostrarReaccion(sala: Sala, jugador: string, cual: string): void {
+  const mensaje = { t: 'reaccion', jugador, cual };
+  enviarAPantallas(sala, mensaje);
+  for (const a of sala.asientos.values()) enviar(a.socket, mensaje);
 }
 
 /** Anota cuándo arranca y cuándo termina cada partida, revanchas incluidas. */
@@ -625,9 +638,7 @@ wss.on('connection', (socket: WebSocket, juego: IdMotor) => {
       const ahora = Date.now();
       if (asiento === undefined || !sala.partida || ahora - (asiento.reaccionoEn ?? 0) < REACCION.pausa) return;
       asiento.reaccionoEn = ahora;
-      const reaccion = { t: 'reaccion', jugador: asiento.id, cual: msg.cual };
-      enviarAPantallas(sala, reaccion);
-      for (const a of sala.asientos.values()) enviar(a.socket, reaccion);
+      mostrarReaccion(sala, asiento.id, msg.cual);
       return;
     }
 

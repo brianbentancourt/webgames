@@ -40,7 +40,7 @@ export function ritmo(eventos: readonly Evento[]): { demoras: number[]; total: n
 }
 
 /** Lo mismo que `ritmo`, contado desde que la vista llega a la pantalla. */
-export const demorasEnPantalla = (vista: Contable) => ritmo(vista.eventos).demoras.map((ms) => RESPIRO_MS + ms);
+export const demorasEnPantalla = (vista: Pick<Contable, 'eventos'>) => ritmo(vista.eventos).demoras.map((ms) => RESPIRO_MS + ms);
 
 export function hastaAhora<V extends Contable>(vista: V, revelados: number): V {
   const faltan = vista.eventos.slice(revelados).reverse();

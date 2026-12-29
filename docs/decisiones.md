@@ -612,4 +612,5 @@ también con diez. Es la misma vista con tele y sin tele; con tele, el cartel no
 
 **Reacciones.** Seis, siempre a mano. Tapan la cara de quien la mandó durante 3 segundos, en
 todos los celulares y en la tele. No son parte de la partida: el servidor las reparte y las olvida,
-con un segundo de pausa por persona. Los bots no reaccionan.
+con un segundo de pausa por persona. Los bots también reaccionan a lo que pasa, hasta dos por
+reparto y nunca antes de que la pantalla lo cuente.

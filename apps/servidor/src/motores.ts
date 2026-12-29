@@ -70,6 +70,8 @@ export interface Motor {
   jugada(mensaje: Entrante, jugador: string): Comando | null;
   reducir(estado: Estado | null, comando: Comando): Resultado;
   marcador(estado: Estado): Marcador;
+  /** Lo que los bots le comentan al resto de un paso recién dado. Falta en los juegos sin reacciones. */
+  reaccionesDeBots?(antes: Estado | undefined, ahora: Estado): { jugador: string; cual: string; enMs: number }[];
   proyectarTV(estado: Estado, ctx: Contexto): unknown;
   proyectarJugador(estado: Estado, jugador: string, ctx: Contexto): unknown;
 }
@@ -108,6 +110,10 @@ export const MOTORES = {
     marcador: (e) => {
       const p = e as unamas.EstadoPartida;
       return { fase: p.fase, puntos: p.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, puntos: j.total })) };
+    },
+    reaccionesDeBots: (antes, ahora) => {
+      const e = ahora as unamas.EstadoPartida;
+      return (antes as unamas.EstadoPartida | undefined)?.paso === e.paso ? [] : unamas.reaccionesDeBots(e);
     },
     proyectarTV: (e, ctx) => unamas.proyectarTV(e as unamas.EstadoPartida, ctx),
     proyectarJugador: (e, id, ctx) => unamas.proyectarJugador(e as unamas.EstadoPartida, id, ctx),

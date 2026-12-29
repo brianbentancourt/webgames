@@ -338,7 +338,6 @@ export function Partida({
             </>
           )}
         </p>
-        <Barra total={yo.total} enJuego={0} meta={vista.meta} />
         <MiApuesta vista={vista} yo={yo} />
       </>
     );
@@ -365,6 +364,7 @@ export function Partida({
           <small>{quemado ? '🔥 te quemaste' : sigo ? 'llevás' : yo.golpe?.tipo === 'hielo' ? '🧊 guardaste' : '✋ guardaste'}</small>
           <strong>{quemado ? 0 : yo.puntos}</strong>
         </span>
+        <Barra total={yo.total} enJuego={vista.fase === 'resumen' ? 0 : yo.puntos} meta={vista.meta} />
         {yo.golpe && <small className="mia-golpe">{rastro(yo.golpe, yo.id, nombreEn(vista))}</small>}
       </div>
       <div className="pie">{pie}</div>
