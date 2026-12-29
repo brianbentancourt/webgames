@@ -42,6 +42,21 @@ export function ritmo(eventos: readonly Evento[]): { demoras: number[]; total: n
 /** Lo mismo que `ritmo`, contado desde que la vista llega a la pantalla. */
 export const demorasEnPantalla = (vista: Pick<Contable, 'eventos'>) => ritmo(vista.eventos).demoras.map((ms) => RESPIRO_MS + ms);
 
+/** La mano de alguien, y en qué lugar la tenía. */
+export interface Origen {
+  jugador: JugadorId;
+  lugar: number;
+}
+
+/** De qué mano llegó una carta que no salió del mazo: la que robó, o el mosquito que le tiraron. */
+export function vieneDe(eventos: readonly Evento[], jugador: JugadorId, c: Carta): Origen | null {
+  for (const e of eventos) {
+    if (e.t === 'mapache' && e.de === jugador && e.carta.id === c.id) return { jugador: e.jugador, lugar: e.lugar };
+    if (e.t === 'mosquito' && e.jugador === jugador && e.de !== jugador && e.carta.id === c.id) return { jugador: e.de, lugar: 0 };
+  }
+  return null;
+}
+
 export function hastaAhora<V extends Contable>(vista: V, revelados: number): V {
   const faltan = vista.eventos.slice(revelados).reverse();
   if (faltan.length === 0) return vista;

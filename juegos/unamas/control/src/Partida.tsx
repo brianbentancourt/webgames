@@ -10,6 +10,7 @@ import {
   REACCIONES,
   REGLAS,
   aspecto,
+  vieneDe,
   cierreDeRonda,
   noticia,
   numeros,
@@ -22,7 +23,9 @@ import {
   type VistaJugador,
 } from '@unamas/core';
 import type { Reacciones } from '../../tv/src/reacciones.js';
+import { Contado } from './Contado.js';
 import { sonarTic } from './sonido.js';
+import { Naipe, volarAtaque } from './vuelos.js';
 
 type Mandar = (m: MensajeEntrante) => void;
 
@@ -45,29 +48,44 @@ function Segundos({ vista }: { vista: VistaJugador }) {
 }
 
 /** Las cartas de alguien en un renglón: si son muchas, se achican. */
-function Cartas({ mano, repetida = false, quema }: { mano: Carta[]; repetida?: boolean; quema?: ((c: Carta) => boolean) | undefined }) {
+function Cartas({
+  vista,
+  j,
+  mia = false,
+  quema,
+}: {
+  vista: VistaJugador;
+  j: JugadorVista;
+  mia?: boolean;
+  quema?: ((c: Carta) => boolean) | undefined;
+}) {
+  const { mano } = j;
+  // La que quemó siempre es la última: chocan ella y su gemela.
+  const ultima = j.situacion === 'quemado' ? mano.at(-1) : undefined;
+  const choca = (c: Carta) => ultima?.tipo === 'numero' && c.tipo === 'numero' && c.n === ultima.n;
   return (
     <span className={`cartas ${mano.length > 5 ? 'cartas-muchas' : ''}`}>
-      {mano.map((c, i) => {
-        const a = aspecto(c);
-        const mala = quema?.(c) || (repetida && i === mano.length - 1);
-        return (
-          <span key={c.id} className={mala ? 'carta-mala' : ''} style={{ background: a.color, color: a.tinta }}>
-            {a.grande}
-          </span>
-        );
-      })}
+      {mano.map((c, i) => (
+        <Naipe
+          key={c.id}
+          carta={c}
+          mala={quema?.(c) || choca(c)}
+          tensa={mia && numeros(mano.slice(0, i)).length > 0}
+          desde={vieneDe(vista.eventos, j.id, c)}
+        />
+      ))}
     </span>
   );
 }
 
 /** Lo lleno es lo guardado; lo rayado, lo que suma si se planta. */
 function Barra({ total, enJuego, meta }: { total: number; enJuego: number; meta: number }) {
-  const guardado = Math.min(100, (total / meta) * 100);
+  // Se deslizan en vez de cambiar de ancho: así no se recalcula la pantalla en cada cuadro.
+  const hasta = (puntos: number) => ({ transform: `translateX(${Math.min(100, (puntos / meta) * 100) - 100}%)` });
   return (
     <span className="barra" aria-hidden>
-      <span style={{ width: `${guardado}%` }} />
-      <span className="barra-juego" style={{ width: `${Math.min(100 - guardado, (enJuego / meta) * 100)}%` }} />
+      <span className="barra-juego" style={hasta(total + enJuego)} />
+      <span style={hasta(total)} />
     </span>
   );
 }
@@ -108,8 +126,12 @@ function Fila({
   const quemado = j.situacion === 'quemado';
   const icono = j.golpe ? ATAQUES[j.golpe.tipo].icono : j.situacion === 'plantado' ? '✋' : '';
   return (
-    <li className={`fila fila-${j.situacion} ${foco ? 'fila-foco' : ''} ${blanco ? 'fila-blanco' : ''}`} onClick={blanco?.tocar}>
-      <span className="cara" style={{ background: p.color }}>
+    <li
+      data-jugador={j.id}
+      className={`fila fila-${j.situacion} ${j.golpe ? `golpe-${j.golpe.tipo}` : ''} ${foco ? 'fila-foco' : ''} ${blanco ? 'fila-blanco' : ''}`}
+      onClick={blanco?.tocar}
+    >
+      <span className="cara blanco-vuelo" style={{ background: p.color }}>
         {p.emoji}
         {(j.bot || j.eligio) && <span className="insignia">{j.bot ? '🤖' : '✓'}</span>}
         {reaccion && (
@@ -121,7 +143,7 @@ function Fila({
       <span className="fila-cuerpo">
         <span className="fila-renglon">
           <span className="fila-nombre">{j.nombre}</span>
-          <Cartas mano={j.mano} repetida={quemado} quema={blanco?.quema} />
+          <Cartas vista={vista} j={j} quema={blanco?.quema} />
         </span>
         {blanco?.nota ? (
           <small className="fila-nota">{blanco.nota}</small>
@@ -130,8 +152,10 @@ function Fila({
         )}
       </span>
       <span className="fila-puntos">
-        <strong>{j.total}</strong>
-        <small>{quemado ? '🔥 0' : `${icono} +${j.puntos}`}</small>
+        <strong>
+          <Contado valor={j.total} />
+        </strong>
+        <small className={vista.fase === 'resumen' && j.situacion === 'plantado' ? 'puntos-suman' : ''}>{quemado ? '🔥 0' : `${icono} +${j.puntos}`}</small>
       </span>
       {/* El toque lo atiende el renglón entero; el botón es para verlo y para el teclado. */}
       {blanco && (
@@ -221,6 +245,12 @@ export function Partida({
   // Mientras no se contó que quedaste afuera, apostar lo adelantaría.
   const apostar = sigo || apuntar ? [] : vista.yo.apostar;
   const novedad = ultimaNoticia(vista, contados);
+
+  useEffect(() => {
+    if (contados > 0) volarAtaque(vista.eventos[contados - 1]);
+    // Cada cosa del reparto vuela una vez.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vista.paso, contados]);
 
   const blancoDe = (j: JugadorVista): Blanco | null => {
     if (apuntar?.opciones.includes(j.id)) {
@@ -358,9 +388,9 @@ export function Partida({
         ))}
       </ul>
       <Reaccionar mia={reacciones[yo.id]} mandar={mandar} />
-      <div className={`mia mia-${yo.situacion}`}>
-        <Cartas mano={yo.mano} repetida={quemado} />
-        <span className="mia-puntos">
+      <div data-jugador={yo.id} className={`mia mia-${yo.situacion} ${yo.golpe ? `golpe-${yo.golpe.tipo}` : ''}`}>
+        <Cartas vista={vista} j={yo} mia />
+        <span className="mia-puntos blanco-vuelo">
           <small>{quemado ? '🔥 te quemaste' : sigo ? 'llevás' : yo.golpe?.tipo === 'hielo' ? '🧊 guardaste' : '✋ guardaste'}</small>
           <strong>{quemado ? 0 : yo.puntos}</strong>
         </span>

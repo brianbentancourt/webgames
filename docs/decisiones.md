@@ -614,3 +614,14 @@ también con diez. Es la misma vista con tele y sin tele; con tele, el cartel no
 todos los celulares y en la tele. No son parte de la partida: el servidor las reparte y las olvida,
 con un segundo de pausa por persona. Los bots también reaccionan a lo que pasa, hasta dos por
 reparto y nunca antes de que la pantalla lo cuente.
+
+### D38 — Lo que se mueve en el celular de «¡Una más!»
+
+La carta llega tapada y se da vuelta. La tuya, si te puede quemar, espera un instante más: siempre
+el mismo, te queme o no, para que no se adivine. Los ataques y la carta robada cruzan la mesa, los
+puntos suben contando y, al final, los puestos entran del último al primero.
+
+- **No alarga nada:** cada cosa entra en los 450 ms que ya tenía en el reparto.
+- **Solo se mueve, gira o se apaga,** que es lo que un celular viejo anima sin recalcular la
+  pantalla. Por eso la barra se desliza en vez de cambiar de ancho.
+- **Con «menos movimiento» activado en el celular,** se ve lo mismo, quieto.

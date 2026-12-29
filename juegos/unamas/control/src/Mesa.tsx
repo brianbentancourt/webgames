@@ -22,15 +22,21 @@ export function useReparto(vista: VistaJugador): { ahora: VistaJugador; contados
   return { ahora: hastaAhora(vista, contados), contados };
 }
 
+/** Lo que tarda en entrar cada puesto, del último al primero. */
+export const PUESTO_MS = 220;
+
 /** Cómo terminaron: el que ganó, arriba. */
 export function Posiciones({ vista, reacciones }: { vista: VistaJugador; reacciones: Reacciones }) {
   return (
     <ol className="mesa posiciones">
-      {vista.final!.ranking.map((p) => {
+      {vista.final!.ranking.map((p, i, todos) => {
         const j = vista.jugadores.find((x) => x.id === p.jugador)!;
         const reaccion = reacciones[j.id];
         return (
-          <li key={j.id} style={{ borderColor: personaje(j.asiento).color }}>
+          <li
+            key={j.id}
+            style={{ borderColor: personaje(j.asiento).color, animationDelay: `${(todos.length - 1 - i) * PUESTO_MS}ms` }}
+          >
             <span>{p.puesto}º</span>
             <span className="posicion-quien">
               <span className="cara">

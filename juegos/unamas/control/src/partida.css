@@ -65,7 +65,19 @@
   border-radius: 7px;
   font-size: 18px;
   font-weight: 900;
-  animation: cae 0.3s ease-out both;
+}
+
+.naipe {
+  position: relative;
+}
+
+.dorso {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--tinta);
+  border-radius: inherit;
+  background: repeating-linear-gradient(45deg, #ff7a3c 0 5px, #d9541c 5px 10px);
+  opacity: 0;
 }
 
 .cartas-muchas > span {
@@ -76,15 +88,8 @@
   outline: 3px solid #ff3b2f;
 }
 
-@keyframes cae {
-  from {
-    opacity: 0;
-    transform: translateY(-14px) scale(1.3);
-  }
-}
-
 .barra {
-  display: flex;
+  position: relative;
   height: 6px;
   overflow: hidden;
   border-radius: 9px;
@@ -92,12 +97,14 @@
 }
 
 .barra > span {
+  position: absolute;
+  inset: 0;
   background: var(--oro);
-  transition: width 0.4s;
+  transition: transform 1s ease-out;
 }
 
 .barra > .barra-juego {
-  background: repeating-linear-gradient(135deg, #ffcb3d99 0 4px, #ffcb3d44 4px 8px);
+  background: repeating-linear-gradient(135deg, #a08039 0 4px, #5f4a3b 4px 8px);
 }
 
 .filas {
@@ -332,7 +339,6 @@
 .mia-quemado {
   border-color: #ff5a43;
   background: #ff5a4326;
-  animation: temblar 0.55s;
 }
 
 .mia-puntos {
@@ -642,5 +648,175 @@
 
   .pie {
     height: 58px;
+  }
+}
+
+/* Lo que se mueve. Los tiempos entran en los de cada cosa del reparto (450 ms). */
+
+.vuela {
+  position: fixed;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  pointer-events: none;
+}
+
+.vuela-ataque {
+  width: 44px;
+  height: 44px;
+  font-size: 34px;
+}
+
+.cartel b {
+  display: inline-block;
+  animation: aparece 0.25s ease-out;
+}
+
+@keyframes aparece {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+/* Se quemó: chocan las dos iguales, tiembla todo y las cartas se apagan. */
+.fila-quemado,
+.mia-quemado {
+  animation: temblar 0.5s;
+}
+
+.fila-quemado .carta-mala,
+.mia-quemado .carta-mala {
+  z-index: 1;
+  animation: choca 0.5s;
+}
+
+.fila-quemado .naipe:not(.carta-mala),
+.mia-quemado .naipe:not(.carta-mala) {
+  opacity: 0.55;
+  transition: opacity 0.4s 0.3s;
+}
+
+@keyframes choca {
+  35% {
+    transform: scale(1.45) rotate(-12deg);
+  }
+  65% {
+    transform: scale(1.2) rotate(12deg);
+  }
+}
+
+/* Lo que hace cada ataque al llegar. */
+.fila,
+.mia {
+  position: relative;
+}
+
+[class*='golpe-']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--golpe);
+  opacity: 0;
+  pointer-events: none;
+  animation: destello-golpe 0.8s 0.36s;
+}
+
+.golpe-hielo {
+  --golpe: #bfeaff;
+}
+
+.golpe-remolino {
+  --golpe: #a877f0;
+}
+
+.golpe-mosquito {
+  --golpe: #d3386a;
+}
+
+.golpe-mapache {
+  --golpe: #cfd6e0;
+}
+
+/* Congelar dura: le queda la escarcha. */
+.golpe-hielo:not(.fila-quemado, .mia-quemado) {
+  box-shadow: inset 0 0 14px #bfeaff99;
+}
+
+@keyframes destello-golpe {
+  20% {
+    opacity: 0.45;
+  }
+}
+
+.puntos-suman {
+  animation: suman 0.9s ease-in-out;
+}
+
+@keyframes suman {
+  30% {
+    transform: translateY(4px) scale(1.5);
+    color: var(--oro);
+  }
+  70% {
+    transform: translateY(-10px) scale(1.2);
+    color: var(--oro);
+  }
+}
+
+/* El final: entran los puestos, del último al primero, y recién ahí se dice quién ganó. */
+.posiciones li {
+  animation: entra 0.4s ease-out both;
+}
+
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}
+
+.posiciones li:first-child {
+  background: #ffcb3d33;
+}
+
+.estado-final {
+  animation: aparece 0.35s ease-out both;
+}
+
+.confeti {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confeti span {
+  position: absolute;
+  top: -20px;
+  width: 8px;
+  height: 15px;
+  animation: caer linear 2 both;
+}
+
+@keyframes caer {
+  to {
+    transform: translate(30px, 110vh) rotate(900deg);
+  }
+}
+
+/* Quien pidió menos movimiento en su celular ve lo mismo, quieto. */
+@media (prefers-reduced-motion: reduce) {
+  .marco *,
+  .marco *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .confeti {
+    display: none;
   }
 }

@@ -1,14 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { aspecto, type Carta as Datos, type JugadorId } from '@unamas/core';
+import { aspecto, type Carta as Datos, type Origen } from '@unamas/core';
 
 /** Menos que `TIEMPOS.porEvento`: la carta que quema aterriza antes de que se diga. */
 const VUELO_MS = 420;
-
-/** La mano de alguien, y en qué lugar la tenía. */
-export interface Origen {
-  jugador: JugadorId;
-  lugar: number;
-}
 
 /**
  * Sale del mazo boca abajo, vuela hasta su lugar y se da vuelta. Solo al

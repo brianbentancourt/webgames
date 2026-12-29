@@ -14,13 +14,13 @@ import {
   noticia,
   personaje,
   rastro,
+  vieneDe,
   type Ataque,
-  type Carta as Datos,
   type JugadorId,
   type JugadorVista,
   type VistaTV,
 } from '@unamas/core';
-import { Carta, type Origen } from './Carta.js';
+import { Carta } from './Carta.js';
 import { Confeti, useContado } from './efectos.js';
 import type { Reacciones } from './reacciones.js';
 import { useRestante } from './reloj.js';
@@ -40,15 +40,6 @@ function useRevelados(vista: VistaTV): number {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vista.paso]);
   return hasta.paso === vista.paso ? hasta.n : 0;
-}
-
-/** De qué mano llegó una carta que no salió del mazo: la que robó, o el mosquito que le tiraron. */
-function vieneDe(vista: VistaTV, j: JugadorVista, c: Datos): Origen | null {
-  for (const e of vista.eventos) {
-    if (e.t === 'mapache' && e.de === j.id && e.carta.id === c.id) return { jugador: e.jugador, lugar: e.lugar };
-    if (e.t === 'mosquito' && e.jugador === j.id && e.de !== j.id && e.carta.id === c.id) return { jugador: e.de, lugar: 0 };
-  }
-  return null;
 }
 
 function Cartel({ vista, segundos, revelados }: { vista: VistaTV; segundos: number | null; revelados: number }) {
@@ -198,7 +189,7 @@ function Fila({ vista, j, reaccion }: { vista: VistaTV; j: JugadorVista; reaccio
               carta={c}
               repetida={quemado && ultima?.tipo === 'numero' && c.tipo === 'numero' && c.n === ultima.n}
               girando={j.golpe?.tipo === 'remolino'}
-              desde={vieneDe(vista, j, c)}
+              desde={vieneDe(vista.eventos, j.id, c)}
             />
           ))}
         </span>

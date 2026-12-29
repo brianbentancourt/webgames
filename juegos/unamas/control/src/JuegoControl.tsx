@@ -3,10 +3,12 @@
 import { useEffect } from 'react';
 import { ATAQUES, demorasEnPantalla, personaje, type MensajeEntrante, type VistaJugador } from '@unamas/core';
 import type { Reacciones } from '../../tv/src/reacciones.js';
+import { Confeti } from '../../tv/src/efectos.js';
 import { Abandonar, irse } from './Abandonar.js';
 import { CambiarJuego } from './CambiarJuego.js';
+import { Contado } from './Contado.js';
 import { Marco } from './Marco.js';
-import { Posiciones, useReparto } from './Mesa.js';
+import { PUESTO_MS, Posiciones, useReparto } from './Mesa.js';
 import { Partida, Reaccionar } from './Partida.js';
 import { sonarEvento, sonarFinal, useSilencio } from './sonido.js';
 
@@ -90,7 +92,7 @@ export function JuegoControl({
   const puntaje = (
     <>
       <span className="mi-oro">
-        ⭐ {yo.total}
+        ⭐ <Contado valor={yo.total} />
         <small>total, de {vista.meta}</small>
       </span>
       {/* Con tele suena ella. */}
@@ -120,7 +122,9 @@ export function JuegoControl({
           : `¡Ganó ${nombre(ganadores[0]!.jugador)} con ${ganadores[0]!.total}!`;
     return (
       <Marco ficha={ficha} derecha={puntaje}>
-        <div className="estado">
+        {/* Quién ganó se dice cuando ya entraron todos los puestos. */}
+        {f.puesto === 1 && <Confeti desdeMs={f.de * PUESTO_MS} />}
+        <div className="estado estado-final" style={{ animationDelay: `${f.de * PUESTO_MS}ms` }}>
           <span className="estado-icono">{f.puesto === 1 ? '🏆' : f.puesto === f.de ? '🪦' : '🃏'}</span>
           <p className="estado-titulo">{titulo}</p>
           {(f.puesto > 1 || ganadores.length > 1) && (
