@@ -279,7 +279,7 @@ function Panel({ datos, sinRed, salir }: { datos: Datos; sinRed: boolean; salir:
                     {p.personas.join(', ')}
                     {p.bots > 0 && ` + ${p.bots} bot${p.bots === 1 ? '' : 's'}`}
                   </td>
-                  <td>{!p.completa ? 'no terminó' : p.ganaron.length > 0 ? p.ganaron.join(', ') : p.bots > 0 ? 'un bot o empate' : 'empate'}</td>
+                  <td>{!p.completa ? 'no terminó' : p.ganaron.length > 0 ? p.ganaron.join(', ') : p.juego === 'asado' ? 'perdieron juntos' : p.bots > 0 ? 'un bot o empate' : 'empate'}</td>
                 </tr>
               ))}
           </Tabla>

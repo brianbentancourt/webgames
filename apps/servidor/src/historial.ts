@@ -10,6 +10,9 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { appendFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
+/** Los juegos en los que ganan o pierden todos juntos: ahí, que ganen todos no es un empate. */
+const COOPERATIVOS: ReadonlySet<string> = new Set(['asado']);
+
 export interface PartidaJugada {
   id: string;
   juego: string;
@@ -104,9 +107,9 @@ export class Historial {
       sinTele: p.sinTele,
       personas: personas.map((j) => j.nombre),
       bots: p.sentados.length - personas.length,
-      // Si ganaron todos, no ganó nadie.
+      // Si ganaron todos, no ganó nadie: salvo que jugaran juntos.
       ganaron:
-        ganadores === undefined || ganadores.length === p.sentados.length
+        ganadores === undefined || (ganadores.length === p.sentados.length && !COOPERATIVOS.has(p.juego))
           ? []
           : personas.filter((j) => ganadores.includes(j.id)).map((j) => j.nombre),
     };

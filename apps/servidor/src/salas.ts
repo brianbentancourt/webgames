@@ -8,6 +8,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { WebSocket } from 'ws';
+import type { Aspecto } from '@asado/core';
 import { MOTORES, type Estado, type IdMotor } from './motores.js';
 
 /** Sin vocales: no salen palabras y no se confunden por teléfono. */
@@ -22,6 +23,8 @@ export interface Asiento {
   socket: WebSocket | null;
   /** La sala cambió de juego y este celu todavía no llegó: ni se lo espera ni juega hasta que venga. */
   porVenir?: true;
+  /** Cómo eligió verse. Hoy solo se elige en «Todos al asado». */
+  aspecto?: Aspecto;
   /** Cuándo mandó la última reacción, para que nadie tape la pantalla a toques. */
   reaccionoEn?: number;
 }

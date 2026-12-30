@@ -628,3 +628,14 @@ puntos suben contando y, al final, los puestos entran del último al primero.
 - **La tele hace lo mismo:** la carta que puede quemar espera tapada, el ataque sale de quien lo
   tira, lo que está en juego va rayado en la barra y quién ganó se dice recién con el primer puesto.
 - **La cuenta espera a la carta** en las dos pantallas: si no, el total la delata antes de darse vuelta.
+
+### D39 — «Todos al asado»: ganar juntos, y nadie espera a un celu bloqueado
+
+Es el primero en el que ganan o pierden todos: para el historial, si llegaron, ganó la mesa entera.
+
+- **Una partida depende de que estén todos,** así que un celular que calla 4 segundos sale de la
+  terraza y el recorrido se ajusta a los que quedan. Apenas toca, vuelve.
+- **El estado se modifica en el lugar.** Los otros motores devuelven una copia; acá la física corre
+  60 veces por segundo y nadie mira el estado anterior.
+- **Sin bots,** como en El Colado: lo divertido es ponerse de acuerdo.
+- **Se calienta antes de que corra el fuego,** con los botones andando: explicarlos en la tele no alcanza.

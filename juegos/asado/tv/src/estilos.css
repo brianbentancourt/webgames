@@ -1,0 +1,640 @@
+/*
+ * Se mira desde el sillón: todo grande, todo en una pantalla, sin scroll.
+ */
+
+:root {
+  --fondo: #171a2b;
+  --tinta: #fff6e0;
+  --suave: rgba(255, 246, 224, 0.65);
+  --oro: #ffcb3d;
+  --brasa: #ff7a3c;
+  --panel: rgba(44, 50, 79, 0.92);
+}
+
+/*
+ * La pantalla se piensa en 16:9. --v vale 1vh; en una más angosta (4:3 o
+ * vertical) se calcula con el ancho, así nada se sale por los costados.
+ */
+:root {
+  --v: 1vh;
+}
+
+@media (max-aspect-ratio: 16/10) {
+  :root {
+    --v: 0.5625vw;
+  }
+}
+
+@media (orientation: portrait) {
+  :root {
+    --v: 0.8vw;
+  }
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#raiz {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: ui-rounded, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  font-size: calc(2.8 * var(--v));
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+.aviso-pantalla {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: calc(2 * var(--v));
+}
+
+.aviso-titulo {
+  font-size: calc(7 * var(--v));
+  font-weight: 900;
+  color: var(--brasa);
+}
+
+/* ------------------------------------------------------------------ */
+/* Sala                                                                */
+/* ------------------------------------------------------------------ */
+
+.sala {
+  position: relative;
+  height: 100%;
+  padding: calc(4 * var(--v)) 4vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(2 * var(--v));
+}
+
+.sala-cabecera {
+  display: flex;
+  align-items: baseline;
+  gap: 2vw;
+}
+
+.sala-cabecera h1 {
+  font-size: calc(7 * var(--v));
+  font-weight: 900;
+  color: var(--oro);
+  text-shadow: 0 calc(0.6 * var(--v)) 0 #000;
+}
+
+.sala-cabecera a {
+  margin-left: auto;
+  color: var(--suave);
+}
+
+/* Si no entra todo, el que se parte es el lema: ni el título ni los botones. */
+.sala-cabecera h1,
+.sala-botones {
+  white-space: nowrap;
+}
+
+.sala-botones {
+  display: flex;
+  align-items: center;
+  gap: 2vw;
+  margin-left: auto;
+}
+
+.activar-sonido {
+  padding: calc(1 * var(--v)) calc(2.4 * var(--v));
+  border: 0;
+  border-radius: 999px;
+  background: var(--brasa);
+  color: #2a0f00;
+  font: inherit;
+  font-size: calc(2.6 * var(--v));
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sala-cuerpo {
+  display: flex;
+  gap: 3vw;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Con ancho tope: si la dirección es larga, parte el renglón en vez de comerse la lista. */
+.sumate {
+  flex: none;
+  max-width: 24vw;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.sumate img {
+  height: calc(34 * var(--v));
+  border-radius: calc(2 * var(--v));
+  display: block;
+  margin: 0 auto calc(1 * var(--v));
+}
+
+.sumate-codigo {
+  font-size: calc(10 * var(--v));
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  color: var(--brasa);
+  line-height: 1;
+}
+
+.sala-cuerpo,
+.reglas {
+  position: relative;
+  z-index: 1;
+}
+
+.sala-mesa {
+  flex: 1;
+  min-width: 0;
+}
+
+.sala-jugadores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(1.2 * var(--v)) 1vw;
+}
+
+/* Un renglón por nombre: con dos, diez personas tapaban el título y las reglas. */
+.sala-nombre {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sala-jugadores li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.8vw;
+  padding: calc(0.6 * var(--v)) 0.9vw;
+  border-radius: calc(2 * var(--v));
+  background: var(--panel);
+  border-left: calc(1 * var(--v)) solid var(--color);
+  font-size: calc(3 * var(--v));
+  font-weight: 800;
+  animation: aparecer 0.35s ease-out;
+}
+
+.sala-macaco {
+  flex: none;
+  height: calc(8 * var(--v));
+  /* El lugar del gorro sobra arriba: que no estire el renglón. */
+  margin: calc(-1.4 * var(--v)) 0 calc(-0.3 * var(--v));
+}
+
+.sala-check {
+  color: #7fe07a;
+}
+
+.sala-jugadores button {
+  margin-left: auto;
+  background: none;
+  border: 0;
+  color: var(--suave);
+  font-size: calc(3 * var(--v));
+  cursor: pointer;
+}
+
+.sala-estado {
+  font-size: calc(4 * var(--v));
+  font-weight: 800;
+  margin-top: calc(2.5 * var(--v));
+}
+
+.sala-bots {
+  color: var(--suave);
+}
+
+.reglas {
+  display: flex;
+  gap: 2vw;
+}
+
+.reglas li {
+  flex: 1;
+  background: var(--panel);
+  border-radius: calc(2 * var(--v));
+  padding: calc(1.6 * var(--v)) 1.4vw;
+  font-size: calc(3.2 * var(--v));
+}
+
+.reglas li {
+  display: flex;
+  align-items: center;
+  gap: 1.2vw;
+  line-height: 1.2;
+}
+
+/* Que no quede una palabra sola en el segundo renglón. */
+.reglas li p {
+  text-wrap: balance;
+}
+
+.reglas li > span {
+  flex: none;
+  width: calc(9 * var(--v));
+  text-align: center;
+  font-size: calc(5.4 * var(--v));
+  line-height: 1.1;
+}
+
+.dibujo {
+  flex: none;
+  width: calc(15 * var(--v));
+}
+
+.sala-estado small {
+  font-size: calc(2.9 * var(--v));
+  font-weight: 400;
+  color: var(--suave);
+}
+
+.sala-mesa {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.sala-estado {
+  margin: calc(1.6 * var(--v)) 0;
+}
+
+/* La portada ocupa lo que sobra. */
+.muestra {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: cover;
+  border-radius: calc(1.6 * var(--v));
+}
+
+.cuenta {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  font-size: calc(50 * var(--v));
+  font-weight: 900;
+  color: var(--oro);
+  background: rgba(10, 12, 24, 0.6);
+  animation: latido 0.9s ease-out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Partida: siempre 16:9, y todo medido contra ese marco                */
+/* ------------------------------------------------------------------ */
+
+.juego {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #14161f;
+}
+
+.marco {
+  position: relative;
+  overflow: hidden;
+  width: min(100vw,177.78vh);
+  aspect-ratio: 16/9;
+  font-size: min(1.25vw,2.22vh);
+}
+
+[data-de=fondo],[data-de=gente] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+[data-de=suelo] {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+[data-de=suelo] canvas {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+
+.pan {
+  background: #171a2be6;
+  border-radius: 2em;
+}
+
+[data-de=arriba] {
+  position: absolute;
+  top: 2.5%;
+  left: 2%;
+  right: 2%;
+  display: flex;
+  gap: 2em;
+  align-items: center;
+  font-weight: 900;
+  font-size: 1.5em;
+}
+
+[data-de=fuego] {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: .6em;
+  padding: .45em 1em;
+}
+
+/* La llama sale un poco del marcador. */
+[data-de=llama] {
+  flex: none;
+  width: 1.9em;
+  height: 2.4em;
+  margin: -1em -.1em -.25em;
+}
+
+[data-de=fuego] i {
+  flex: 1;
+  height: .75em;
+  border-radius: 1em;
+  background: #fff6e022;
+  overflow: hidden;
+}
+
+[data-de=fuego] i::before {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: 1em;
+  transform-origin: left;
+  transform: scaleX(var(--q,1));
+  background: linear-gradient(90deg,#b3200c,#ff6a1f 45%,#ffcb3d 85%,#fff3c4);
+}
+
+[data-de=seg] {
+  min-width: 2.2em;
+  text-align: right;
+}
+
+.poco [data-de=seg] {
+  color: #ff5a4d;
+}
+
+[data-de=emp] {
+  display: flex;
+  align-items: center;
+  gap: .6em;
+  padding: .45em 1em;
+}
+
+[data-de=emp] i {
+  position: relative;
+  width: 15em;
+  height: .75em;
+  border-radius: 1em;
+  background: #fff6e022;
+}
+
+[data-de=emp] i b {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--q,0);
+  border-radius: 1em;
+  background: #e9a94a;
+}
+
+[data-de=cuantas] {
+  min-width: 2em;
+  text-align: right;
+}
+
+[data-de=emp] s {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  text-decoration: none;
+  opacity: .45;
+  font-size: .95em;
+}
+
+[data-de=emp] s.si {
+  opacity: 1;
+}
+
+[data-de=cartel] {
+  position: absolute;
+  top: 12.5%;
+  left: 50%;
+  translate: -50% 0;
+  background: #ffcb3d;
+  color: #14161f;
+  border: .2em solid #14161f;
+  border-radius: 2em;
+  padding: .35em 1.4em;
+  font-weight: 900;
+  font-size: 1.6em;
+  white-space: nowrap;
+}
+
+[data-de=cartel]:empty {
+  display: none;
+}
+
+.practica [data-de=cartel] {
+  top: 5%;
+  font-size: 2em;
+}
+
+[data-de=final] {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2em;
+  background: #141a3cee;
+  text-align: center;
+}
+
+[data-de=final] h1 {
+  font-size: 4.4em;
+  color: #ffcb3d;
+  line-height: 1;
+}
+
+[data-de=final] h2 {
+  font-size: 1.6em;
+}
+
+[data-de=est] {
+  font-size: 4em;
+  line-height: 1;
+}
+
+[data-de=est] span {
+  opacity: .2;
+  filter: grayscale(1);
+}
+
+[data-de=est] .si {
+  opacity: 1;
+  filter: none;
+}
+
+[data-de=premios] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .8em;
+  max-width: 92%;
+}
+
+[data-de=premios] div {
+  background: #2c324f;
+  border: .25em solid var(--c);
+  border-radius: 1.2em;
+  padding: .7em 1em;
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  text-align: left;
+  width: 19em;
+}
+
+[data-de=premios] canvas {
+  flex: none;
+  height: 4.7em;
+  margin: -1em 0 -.1em;
+}
+
+[data-de=premios] b {
+  display: block;
+  color: #ffcb3d;
+  font-size: 1.15em;
+}
+
+[data-de=premios] em {
+  display: block;
+  font-style: normal;
+  font-weight: 800;
+}
+
+[data-de=premios] small {
+  opacity: .75;
+  font-size: .95em;
+}
+
+[data-de=voto] {
+  font-size: 1.5em;
+  font-weight: 800;
+  color: #ffcb3d;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes latido {
+  50% {
+    scale: 1.14;
+  }
+}
+
+@media (orientation: portrait) {
+  .sala-cabecera {
+    flex-wrap: wrap;
+  }
+
+  /* Si no entra, que sobre por abajo y no tape el título. */
+  .sala-cuerpo {
+    flex-direction: column;
+    justify-content: center;
+    justify-content: safe center;
+  }
+
+  .sumate {
+    max-width: 100%;
+  }
+
+  .sumate img {
+    height: min(34vw, 22vh);
+  }
+
+  .sala-mesa {
+    flex: none;
+    width: 100%;
+    height: auto;
+  }
+
+  .sala-jugadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reglas {
+    flex-direction: column;
+  }
+}
+
+.otra-tele {
+  padding: calc(1 * var(--v)) calc(2.4 * var(--v));
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: calc(2.2 * var(--v));
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.otra-tele:disabled {
+  opacity: 0.45;
+}
+
+.otra-tele-form,
+.otra-tele-form label {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  font-size: calc(2.2 * var(--v));
+}
+
+.otra-tele-form input {
+  width: 6em;
+  padding: calc(0.8 * var(--v));
+  border: 2px solid currentColor;
+  border-radius: calc(1 * var(--v));
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-align: center;
+}

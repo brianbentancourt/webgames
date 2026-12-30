@@ -121,6 +121,8 @@ function enviarAPantallas(sala: Sala, mensaje: object): void {
   }
 }
 
+const conAspecto = ({ aspecto }: Asiento) => (aspecto === undefined ? {} : { aspecto });
+
 function publicarSala(sala: Sala, cuentaRegresiva?: number): void {
   if (sala.partida) {
     publicarVistasPartida(sala, 'todos');
@@ -129,7 +131,7 @@ function publicarSala(sala: Sala, cuentaRegresiva?: number): void {
   const mensaje = {
     t: 'sala',
     codigo: sala.codigo,
-    jugadores: presentes(sala).map((a) => ({ id: a.id, nombre: a.nombre, listo: a.listo })),
+    jugadores: presentes(sala).map((a) => ({ id: a.id, nombre: a.nombre, listo: a.listo, ...conAspecto(a) })),
     bots: sala.bots,
     ...(cuentaRegresiva !== undefined ? { cuentaRegresiva } : {}),
   };
@@ -371,7 +373,7 @@ function cambiarDeJuego(sala: Sala, juego: IdMotor, quien: Asiento): void {
 /** Las personas de la sala y, si están activados, los bots que completan la mesa. */
 function mesa(sala: Sala): Participante[] {
   const motor: Motor = MOTORES[sala.juego];
-  const personas = presentes(sala).map((a) => ({ id: a.id, nombre: a.nombre, bot: false }));
+  const personas = presentes(sala).map((a) => ({ id: a.id, nombre: a.nombre, bot: false, ...conAspecto(a) }));
   // Sin bots igual hace falta un rival: solo contra nadie no hay juego.
   const objetivo = sala.bots ? motor.limites.mesaConBots : 2;
   const bots = motor.nombresBot.slice(0, Math.max(0, objetivo - personas.length)).map((nombre, i) => ({
@@ -631,6 +633,14 @@ wss.on('connection', (socket: WebSocket, juego: IdMotor) => {
       if (asiento === undefined) return;
       if (!sala.partida || terminada(sala)) salir(sala, asiento);
       else abandonar(sala, asiento);
+      return;
+    }
+
+    if (msg.t === 'aspecto') {
+      if (asiento === undefined) return;
+      asiento.aspecto = msg.aspecto;
+      // Con la partida andando queda anotado para la próxima.
+      if (!sala.partida) revisarListos(sala);
       return;
     }
 

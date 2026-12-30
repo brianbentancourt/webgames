@@ -58,6 +58,13 @@ describe('historial', () => {
     expect(h.partidas.map((p) => p.ganaron)).toEqual([[], []]);
   });
 
+  it('en un juego cooperativo, si ganan todos, ganaron todos', () => {
+    const h = abrir();
+    h.empieza('ABCD', { ...datos, juego: 'asado', sentados: sentados.slice(0, 2) });
+    h.termina('ABCD', ['a', 'b']);
+    expect(h.partidas[0]!.ganaron).toEqual(['Ana', 'Beto']);
+  });
+
   it('cerrar una sala que no estaba jugando no anota nada', () => {
     const h = abrir();
     h.empieza('ABCD', datos);

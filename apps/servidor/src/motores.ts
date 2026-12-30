@@ -3,6 +3,7 @@
  * pone sus reglas en su `core`; acá solo se enchufan a la misma forma.
  */
 
+import * as asado from '@asado/core';
 import * as avalancha from '@avalancha/core';
 import * as bondi from '@bondi/core';
 import * as carpinchos from '@carpinchos/core';
@@ -16,6 +17,8 @@ export interface Participante {
   id: string;
   nombre: string;
   bot: boolean;
+  /** Cómo se ve, en los juegos donde se elige. */
+  aspecto?: asado.Aspecto;
 }
 
 /** Los mensajes de sala, iguales en todos los juegos, más las jugadas de cada uno. */
@@ -24,6 +27,7 @@ export type Entrante =
   | rebote.MensajeEntrante
   | salvese.MensajeEntrante
   | unamas.MensajeEntrante
+  | asado.MensajeEntrante
   | avalancha.MensajeEntrante
   | bondi.MensajeEntrante
   | carpinchos.MensajeEntrante
@@ -242,6 +246,27 @@ export const MOTORES = {
     proyectarTV: (e, ctx) => bondi.proyectarTV(e as bondi.EstadoPartida, ctx),
     proyectarJugador: (e, id, ctx) => bondi.proyectarJugador(e as bondi.EstadoPartida, id, ctx),
   },
+  asado: {
+    ruta: '/ws/asado',
+    version: asado.VERSION_PROTOCOLO,
+    limites: asado.LIMITES,
+    // Sin bots: la torre se arma hablando.
+    nombresBot: [],
+    leer: asado.leerEntrante,
+    jugada: (m, jugador) => {
+      if (m.t === 'ir') return { t: 'ir', jugador, v: m.v } as Comando;
+      if (m.t === 'saltar' || m.t === 'tirar') return { t: m.t, jugador } as Comando;
+      return null;
+    },
+    reducir: (e, c) => asado.reducir(e as asado.EstadoPartida | null, c as asado.Comando),
+    marcador: (e) => {
+      const p = e as asado.EstadoPartida;
+      const guardo = (n: number) => p.partida.jugadores.find((j) => j.n === n)?.cuenta.comio ?? 0;
+      return { fase: p.fase, puntos: p.asientos.flatMap((a, n) => (a.afuera ? [] : [{ id: a.id, nombre: a.nombre, puntos: guardo(n) }])) };
+    },
+    proyectarTV: (e, ctx) => asado.proyectarTV(e as asado.EstadoPartida, ctx),
+    proyectarJugador: (e, id, ctx) => asado.proyectarJugador(e as asado.EstadoPartida, id, ctx),
+  },
 } satisfies Record<string, Motor>;
 
 export type IdMotor = keyof typeof MOTORES;
@@ -251,6 +276,11 @@ export function ganadores(juego: IdMotor, estado: Estado): string[] {
   if (juego === 'naval') {
     const p = estado as naval.EstadoPartida;
     return p.jugadores.filter((j) => j.equipo === p.ganador).map((j) => j.id);
+  }
+  if (juego === 'asado') {
+    // Ganan o pierden juntos.
+    const p = estado as asado.EstadoPartida;
+    return p.partida.fase === 'gano' ? p.asientos.filter((a) => !a.afuera).map((a) => a.id) : [];
   }
   if (juego === 'avalancha') {
     const id = avalancha.campeon(estado as avalancha.EstadoPartida);

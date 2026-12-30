@@ -19,6 +19,7 @@ su ruta.
 | [Gran Premio Carpincho](juegos/carpinchos/) — apostar en plena carrera; los que corren se trepan unos a otros | 1 a 10 | 6 min | jugable, falta playtest con gente |
 | [Rebote](juegos/rebote/) — tanques y balas que rebotan; el celu es el joystick | 1 a 10 | 5 min | jugable, falta playtest con gente |
 | [Se llenó el bondi](juegos/bondi/) — cartas de números; el sexto no entra y se come las quejas | 1 a 10 | 6 min | jugable, falta playtest con gente |
+| [Todos al asado](juegos/asado/) — plataformas entre todos: correr, saltar y hacerse torre para llegar a la parrilla | 1 a 10 | 2 min | jugable, falta playtest con gente |
 
 Qué otros se podrían sumar, y por qué: [`docs/juegos-candidatos.md`](docs/juegos-candidatos.md).
 

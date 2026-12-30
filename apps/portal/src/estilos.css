@@ -364,6 +364,37 @@ body::before {
   }
 }
 
+/* Más de ocho: de a cinco. Las tarjetas quedan más angostas, así que la letra afloja un poco. */
+@media (orientation: landscape) and (min-width: 1000px), (max-height: 600px) and (min-width: 800px) and (orientation: landscape) {
+  .lista:has(> :nth-child(9)) {
+    --columnas: 5;
+    --hueco: max(1.8vh, 12px);
+  }
+
+  .lista:has(> :nth-child(9)) .tarjeta-cuerpo {
+    padding-inline: max(1.4vh, 10px);
+  }
+
+  .lista:has(> :nth-child(9)) .tarjeta-nombre {
+    font-size: max(2.7vh, 18px);
+  }
+
+  .lista:has(> :nth-child(9)) .tarjeta-resumen {
+    font-size: max(1.8vh, 13px);
+    line-height: 1.25;
+  }
+
+  .lista:has(> :nth-child(9)) .boton {
+    font-size: max(1.8vh, 14px);
+  }
+}
+
+@media (max-width: 1500px) and (orientation: landscape) {
+  .lista:has(> :nth-child(9)) .boton span {
+    display: none;
+  }
+}
+
 /* En un celular, lo que se quiere casi siempre es sumarse: ese botón va primero
    y se pinta de brasa. En la tele, abrir el tablero. */
 @media (hover: none) and (max-width: 700px) {

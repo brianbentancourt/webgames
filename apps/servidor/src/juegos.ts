@@ -102,6 +102,15 @@ export const JUEGOS: readonly FichaJuego[] = [
     estado: 'jugable',
     carpeta: 'bondi',
   },
+  {
+    id: 'asado',
+    nombre: 'Todos al asado',
+    resumen: 'Corran, salten y háganse torre para llegar juntos a la parrilla antes de que se apague el fuego.',
+    jugadores: '1 a 10',
+    minutos: 2,
+    estado: 'jugable',
+    carpeta: 'asado',
+  },
 ];
 
 /**

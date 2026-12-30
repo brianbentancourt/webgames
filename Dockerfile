@@ -8,6 +8,9 @@ WORKDIR /app
 COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY apps/portal/package.json apps/portal/
 COPY apps/servidor/package.json apps/servidor/
+COPY juegos/asado/core/package.json juegos/asado/core/
+COPY juegos/asado/tv/package.json juegos/asado/tv/
+COPY juegos/asado/control/package.json juegos/asado/control/
 COPY juegos/avalancha/core/package.json juegos/avalancha/core/
 COPY juegos/avalancha/tv/package.json juegos/avalancha/tv/
 COPY juegos/avalancha/control/package.json juegos/avalancha/control/
