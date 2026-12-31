@@ -1,8 +1,9 @@
 /** El celular durante la partida: casi todo el tiempo es un joystick. */
 
 import { useEffect, useState } from 'react';
-import { MALDADES, MINIJUEGOS, cara, lista, type Aspecto, type Aviso, type MensajeEntrante, type VistaJugador } from '@empujones/core';
+import { MALDADES, MINIJUEGOS, REGLAS, cara, lista, porPuntos, type Aspecto, type Aviso, type MensajeEntrante, type VistaJugador } from '@empujones/core';
 import { Vestir } from '../../../asado/control/src/Vestir.js';
+import { Elegir } from './Elegir.js';
 import { Mando } from './Mando.js';
 import { Abandonar, irse } from './Abandonar.js';
 import { CambiarJuego } from './CambiarJuego.js';
@@ -19,7 +20,12 @@ const VIBRA: Partial<Record<Aviso['t'], number | number[]>> = {
   papa: [120, 60, 120, 60, 120],
   explote: [400],
   guarde: 30,
+  pelotazo: 60,
+  subi: [40, 40, 40],
+  agarre: 60,
 };
+
+const JUNTASTE = { manotazo: 'En tu plato hay', pelotazo: 'Pelotazos:', bondi: 'Viajes:', carpincho: 'Segundos con el carpincho:' } as const;
 
 /** El último aviso, un ratito. El teléfono vibra: los ojos están en la tele. */
 function useAviso(aviso: Aviso | null): Aviso | null {
@@ -44,17 +50,26 @@ function Jugar({ vista, mandar, pantalla }: { vista: VistaJugador; mandar: Manda
   const { emoji, color } = cara(yo.aspecto);
   const m = MINIJUEGOS[vista.minijuego];
   const aviso = useAviso(vista.yo.aviso);
+  const conCopas = vista.modo === 'tablero';
   const paloma = yo.en === 'paloma' || yo.en === 'cayendo';
+
+  const tira = vista.minijuego === 'pelotazo';
 
   let cartel: string;
   if (aviso !== null) cartel = aviso.texto;
-  else if (vista.fase === 'fin') cartel = yo.puesto === 1 ? '🏆 ¡Lo ganaste!' : `Saliste ${yo.puesto}º: +${yo.enRonda}`;
+  else if (vista.fase === 'fin') {
+    const premio = vista.desempate !== null ? '' : conCopas ? `: ${yo.pasos} pasos` : `: +${yo.enRonda}`;
+    cartel = yo.puesto === 1 ? `🏆 ¡Lo ganaste!${conCopas && vista.desempate === null ? ` ${yo.pasos} pasos` : ''}` : `Saliste ${yo.puesto}º${premio}`;
+  }
   else if (vista.yo.papa) cartel = '🥔 ¡La tenés vos! Empujá a alguien';
   else if (paloma) cartel = '🐦 Sos paloma: soltales algo encima';
   else if (vista.fase === 'practica') cartel = `Prueben: ${m.linea}`;
   else if (vista.fase === 'listos') cartel = pantalla ? `Sos ${emoji}` : `Buscate en la tele: sos ${emoji}`;
   else if (yo.maldad !== null) cartel = `${MALDADES[yo.maldad].emoji} Te tocó ${MALDADES[yo.maldad].nombre}`;
-  else if (vista.minijuego === 'manotazo') cartel = vista.yo.carga > 0 ? `🌭 Llevás ${vista.yo.carga}: al plato` : `En tu plato hay ${yo.guardados}`;
+  else if (vista.yo.carpincho) cartel = '🦫 ¡Lo tenés! Escapate';
+  else if (vista.yo.viaja) cartel = '🚌 Tenés lugar: no te dejes sacar';
+  else if (vista.yo.carga > 0) cartel = `🌭 Llevás ${vista.yo.carga}: al plato`;
+  else if (porPuntos(vista.minijuego) && yo.guardados !== 0) cartel = `${JUNTASTE[vista.minijuego as keyof typeof JUNTASTE]} ${yo.guardados}`;
   else cartel = m.linea;
 
   return (
@@ -69,12 +84,12 @@ function Jugar({ vista, mandar, pantalla }: { vista: VistaJugador; mandar: Manda
         <span className={`cartel ${aviso?.t ?? (vista.yo.papa ? 'papa' : '')}`}>{cartel}</span>
         <strong className="jugar-puntos">
           {yo.puntos}
-          <small>{yo.puntos === 1 ? 'punto' : 'puntos'}</small>
+          <small>{conCopas ? '🏆' : yo.puntos === 1 ? 'punto' : 'puntos'}</small>
         </strong>
         <Abandonar mandar={mandar} />
       </header>
       {pantalla && <Pantalla codigo={pantalla} />}
-      <Mando color={color} mandar={mandar} accion={paloma ? '💩' : '👊'}>
+      <Mando color={color} mandar={mandar} accion={paloma ? '💩' : tira ? '🥎' : '👊'} verbo={paloma ? 'soltar' : tira ? 'tirar' : 'empujar'} recarga={paloma ? REGLAS.paloma.recarga : tira ? REGLAS.pelotazo.recarga : REGLAS.empujon.recarga}>
         {yo.dormido && (
           <p className="dormido">
             <span>💤</span>
@@ -82,6 +97,24 @@ function Jugar({ vista, mandar, pantalla }: { vista: VistaJugador; mandar: Manda
           </p>
         )}
       </Mando>
+    </div>
+  );
+}
+
+/** Mientras caminan se mira la tele. Desde otra casa, la tele es esta. */
+function Caminan({ vista, mandar, pantalla }: { vista: VistaJugador; mandar: Mandar; pantalla: string }) {
+  const yo = vista.jugadores[vista.yo.asiento]!;
+  return (
+    <div className="jugar con-pantalla mirando">
+      <header className="jugar-barra">
+        <span className="cartel">👣 A caminar</span>
+        <strong className="jugar-puntos">
+          {yo.puntos}
+          <small>🏆</small>
+        </strong>
+        <Abandonar mandar={mandar} />
+      </header>
+      <Pantalla codigo={pantalla} />
     </div>
   );
 }
@@ -184,7 +217,7 @@ function Final({ vista, mandar, elegir }: { vista: VistaJugador; mandar: Mandar;
       ? `Empate: ${lista(ganadores.map((p) => nombre(p.jugador)))}`
       : f.puesto === 1
         ? '¡Ganaste!'
-        : `¡Ganó ${nombre(ganadores[0]!.jugador)} con ${ganadores[0]!.total}!`;
+        : `¡Ganó ${nombre(ganadores[0]!.jugador)} con ${ganadores[0]!.total}${vista.modo === 'tablero' ? ' 🏆' : ''}!`;
   return (
     <>
       <div className="estado">
@@ -241,15 +274,18 @@ export function JuegoControl({
   if (fase === 'practica' || fase === 'listos' || fase === 'jugando' || fase === 'fin') {
     return <Jugar vista={vista} mandar={mandar} pantalla={lejos ? codigo : null} />;
   }
+  if (fase === 'camino' && lejos) return <Caminan vista={vista} mandar={mandar} pantalla={codigo} />;
   const yo = vista.jugadores[vista.yo.asiento]!;
+  const conCopas = vista.modo === 'tablero';
   return (
     <Marco
+      clase={fase === 'elegir' ? 'marco-elegir' : ''}
       ficha={{ ...cara(yo.aspecto), nombre: yo.nombre }}
       derecha={
         <>
           <span className="mi-oro">
             {yo.puntos}
-            <small>{yo.puntos === 1 ? 'punto' : 'puntos'}</small>
+            <small>{conCopas ? '🏆' : yo.puntos === 1 ? 'punto' : 'puntos'}</small>
           </span>
           {fase !== 'final' && <Abandonar mandar={mandar} />}
         </>
@@ -259,6 +295,28 @@ export function JuegoControl({
         <Final vista={vista} mandar={mandar} elegir={elegir} />
       ) : fase === 'maldad' && vista.maldad ? (
         <Maldecir vista={vista} mandar={mandar} />
+      ) : fase === 'elegir' && vista.tablero ? (
+        <Elegir key={vista.paso} vista={vista} mandar={mandar} />
+      ) : fase === 'camino' ? (
+        <div className="estado">
+          <span className="estado-icono">👣</span>
+          <p className="estado-titulo">Mirá la tele</p>
+          <p>Primero vuelan los objetos y después caminan todos.</p>
+        </div>
+      ) : fase === 'desempate' ? (
+        <div className="estado">
+          <span className="estado-icono">🤼</span>
+          <p className="estado-titulo">{vista.desempate?.includes(vista.yo.asiento) ? '¡Empataste arriba!' : 'Hay empate arriba'}</p>
+          <p>{vista.desempate?.includes(vista.yo.asiento) ? 'Lo definen en la terraza: que no te tiren.' : 'Lo definen en la terraza. Vos vas de paloma: molestá.'}</p>
+        </div>
+      ) : conCopas ? (
+        <div className="estado">
+          <span className="estado-icono">👣</span>
+          <p className="estado-titulo">
+            Saliste {yo.puesto}º: {yo.pasos} pasos
+          </p>
+          <p>{yo.enRonda > 0 ? 'Y te llevás un objeto 🎁 por salir al final.' : 'Ahora, al tablero.'}</p>
+        </div>
       ) : (
         <>
           <div className="estado">

@@ -24,12 +24,24 @@ export interface Visto extends Marcas {
   carga: number;
 }
 
+/** Una pelota, o un carpincho que nadie tiene. */
+export interface Suelto {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  de: number;
+}
+
 export class Cinta {
   /** La última vista entera que llegó. */
   vista: VistaConMesa | null = null;
   /** Cambia cuando arranca otra cosa: lo dibujado hasta ahí ya no va. */
   corte = 0;
   mecha = 0;
+  /** Cuándo llegó la última mesa: sus relojes cuentan desde ahí. */
+  mesaEn = 0;
   private cuadro: Cuadro | null = null;
   private paso = -1;
   private sucesos: Suceso[] = [];
@@ -59,7 +71,10 @@ export class Cinta {
     }
     this.cuadro = cuadro;
     this.mecha = cuadro.mecha;
-    if (v.mesa !== null) this.vista = v;
+    if (v.mesa !== null) {
+      this.vista = v;
+      this.mesaEn = ahora;
+    }
     this.paso = paso;
 
     const demora = ahora - cuadro.tick * PULSO_MS;
@@ -74,10 +89,10 @@ export class Cinta {
   }
 
   /** Lo que hay que dibujar ahora, y lo que pasó desde la última vez. */
-  en(ahora: number): { gente: Visto[]; sucesos: Suceso[] } {
+  en(ahora: number): { gente: Visto[]; sueltos: Suelto[]; sucesos: Suceso[] } {
     const { cuadro, vista, sucesos, dibujados } = this;
     this.sucesos = [];
-    if (cuadro === null || vista === null) return { gente: [], sucesos };
+    if (cuadro === null || vista === null) return { gente: [], sueltos: [], sucesos };
 
     this.demora += (Math.min(...this.demoras) - this.demora) * 0.1;
     const salio = this.demora + cuadro.tick * PULSO_MS;
@@ -106,6 +121,8 @@ export class Cinta {
       return t;
     });
     this.dibujados = new Map(gente.map((g) => [g.asiento, g]));
-    return { gente, sucesos };
+    // Una pelota que pica cambia de rumbo de golpe: acá corregir de a poco se vería mal.
+    const sueltos = cuadro.sueltos.map(([id, x, y, vx, vy, de]): Suelto => ({ id, x: (x + vx * hace) / 100, y: (y + vy * hace) / 100, vx: vx / 100, vy: vy / 100, de }));
+    return { gente, sueltos, sucesos };
   }
 }

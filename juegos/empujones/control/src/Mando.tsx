@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
-import { REGLAS, type MensajeEntrante } from '@empujones/core';
+import type { MensajeEntrante } from '@empujones/core';
 
 /** Hasta dónde hay que arrastrar para ir a fondo, en puntos de pantalla. */
 const RADIO = 52;
@@ -78,12 +78,17 @@ export function Mando({
   color,
   mandar,
   accion,
+  verbo,
+  recarga,
   children,
 }: {
   color: string;
   mandar: (m: MensajeEntrante) => void;
   /** Lo que dice el botón. */
   accion: string;
+  verbo: string;
+  /** Segundos hasta que se puede usar de nuevo. */
+  recarga: number;
   children?: ReactNode;
 }) {
   const envio = useRef<Envio | null>(null);
@@ -94,13 +99,15 @@ export function Mando({
   const carga = useRef<HTMLSpanElement>(null);
   const dedo = useRef<{ id: number; x: number; y: number } | null>(null);
   const libreEn = useRef(0);
+  const espera = useRef(recarga);
+  espera.current = recarga;
 
   /** El botón se vacía y se vuelve a llenar en lo que tarda de verdad. */
   const empujar = () => {
     envio.current?.empujar();
     const ahora = performance.now();
     if (ahora < libreEn.current) return;
-    const ms = REGLAS.empujon.recarga * 1000;
+    const ms = espera.current * 1000;
     libreEn.current = ahora + ms;
     navigator.vibrate?.(12);
     carga.current!.animate?.([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], ms);
@@ -223,7 +230,7 @@ export function Mando({
           <span className="gatillo-carga" ref={carga} />
           <b>{accion}</b>
         </div>
-        <span className="zona-nombre">empujar</span>
+        <span className="zona-nombre">{verbo}</span>
       </div>
       {children}
     </div>

@@ -66,7 +66,7 @@ function Entrada({
       <div className="portada">
         <img className="portada-arte" src="/empujones/portada.svg" alt="" />
         <p className="portada-marca">A los empujones</p>
-        <p className="portada-bajada">Minijuegos cortos: empujá a todos y que no te empujen.</p>
+        <p className="portada-bajada">Empujá en los minijuegos y complicale la vida a todos en el tablero.</p>
       </div>
       <form
         className="formulario"
@@ -128,6 +128,7 @@ function SalaDeEspera({
   miId,
   jugadores,
   bots,
+  corta,
   cuentaRegresiva,
   codigo,
   publica,
@@ -138,6 +139,7 @@ function SalaDeEspera({
   miId: string | null;
   jugadores: EnSala[];
   bots: boolean;
+  corta: boolean;
   cuentaRegresiva: number | null;
   codigo: string;
   publica: string | null;
@@ -188,6 +190,14 @@ function SalaDeEspera({
           </ul>
           <BotonInvitar codigo={codigo} publica={publica} />
           <CambiarJuego mandar={mandar} discreto />
+          <div className="modos" role="group" aria-label="Qué partida">
+            <button type="button" aria-pressed={!corta} onClick={() => mandar({ t: 'modo', modo: 'tablero' })}>
+              🏆 Con tablero<small>unos 8 minutos</small>
+            </button>
+            <button type="button" aria-pressed={corta} onClick={() => mandar({ t: 'modo', modo: 'corta' })}>
+              👊 Corta<small>unos 3 minutos</small>
+            </button>
+          </div>
           <div className="acciones">
             {jugadores.length < LIMITES.mesaConBots && (
               <label className="opcion-bots">
@@ -225,6 +235,7 @@ export function App() {
   const [jugadores, setJugadores] = useState<EnSala[]>([]);
   const [miId, setMiId] = useState<string | null>(null);
   const [bots, setBots] = useState(true);
+  const [corta, setCorta] = useState(false);
   /** La sala tiene tele, pero este celu está en otro lado y no la ve. */
   const [lejos, setLejos] = useState(false);
   /** La página de este juego desde internet: es la que va en las invitaciones. */
@@ -281,6 +292,7 @@ export function App() {
       setCuentaRegresiva(msg.cuentaRegresiva ?? null);
       setJugadores(msg.jugadores);
       setBots(msg.bots);
+      setCorta(msg.modo === 'corta');
       setVistaJuego(null);
       // Volvieron todos a la sala: el que esperaba ya está adentro.
       setEnEspera(false);
@@ -389,7 +401,7 @@ export function App() {
           </span>
           <p className="estado-titulo">La partida ya empezó.</p>
           <p className="estado-texto">
-            Entrás en la próxima: cuando termine, alguien pide otra y quedás adentro. Dura cuatro minutos.
+            Entrás en la próxima: cuando termine, alguien pide otra y quedás adentro. Dura hasta ocho minutos.
           </p>
         </div>
       </Marco>
@@ -428,6 +440,7 @@ export function App() {
       miId={miId}
       jugadores={jugadores}
       bots={bots}
+      corta={corta}
       cuentaRegresiva={cuentaRegresiva}
       codigo={codigo}
       publica={publica}

@@ -37,7 +37,7 @@ export type Entrante =
   | naval.MensajeEntrante;
 
 export type Comando =
-  | { t: 'empezar'; semilla: string; jugadores: Participante[] }
+  | { t: 'empezar'; semilla: string; jugadores: Participante[]; modo?: string }
   | { t: 'vencio_fase' }
   | { t: 'revancha'; jugador: string; jugadores: Participante[] }
   | { t: string; jugador: string };
@@ -279,6 +279,7 @@ export const MOTORES = {
       if (m.t === 'palanca') return { t: 'palanca', jugador, x: m.x, y: m.y } as Comando;
       if (m.t === 'empujar') return { t: 'empujar', jugador } as Comando;
       if (m.t === 'maldad') return { t: 'maldad', jugador, cual: m.cual } as Comando;
+      if (m.t === 'jugada') return { t: 'jugada', jugador, jugada: m.jugada } as Comando;
       return null;
     },
     reducir: (e, c) => empujones.reducir(e as empujones.EstadoPartida | null, c as empujones.Comando),

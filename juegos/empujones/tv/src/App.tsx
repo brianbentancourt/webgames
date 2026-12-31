@@ -43,6 +43,7 @@ function Sala({
   mudo,
   jugadores,
   bots,
+  corta,
   cuentaRegresiva,
   quitar,
 }: {
@@ -50,6 +51,7 @@ function Sala({
   mudo: boolean;
   jugadores: JugadorEnSala[];
   bots: boolean;
+  corta: boolean;
   cuentaRegresiva: number | null;
   quitar: (id: string) => void;
 }) {
@@ -80,7 +82,7 @@ function Sala({
     <main className="sala">
       <header className="sala-cabecera">
         <h1>A los empujones</h1>
-        <p>Minijuegos cortos: empujá a todos y que no te empujen.</p>
+        <p>Minijuegos de un botón y un tablero para molestarse.</p>
         <div className="sala-botones">
           {/* Sin onClick: cualquier clic o tecla en la pantalla lo enciende. */}
           {mudo && (
@@ -125,6 +127,7 @@ function Sala({
                 + {cuantosBots} bot{cuantosBots === 1 ? '' : 's'} para completar
               </small>
             )}
+            <small> · {corta ? 'partida corta, unos 3 minutos' : 'con tablero, unos 8 minutos'}</small>
           </p>
           <Muestra />
         </div>
@@ -146,7 +149,15 @@ function Sala({
         <li>
           <Dibujo de="maldad" />
           <p>
-            <strong>El último elige una maldad</strong> para el que va primero
+            {corta ? (
+              <>
+                <strong>El último elige una maldad</strong> para el que va primero
+              </>
+            ) : (
+              <>
+                <strong>En el tablero, a buscar copas</strong> 🏆 y a usar objetos contra los demás
+              </>
+            )}
           </p>
         </li>
       </ol>
@@ -166,6 +177,7 @@ export function App() {
   const [cuentaRegresiva, setCuentaRegresiva] = useState<number | null>(null);
   const [vista, setVista] = useState<VistaConMesa | null>(null);
   const [bots, setBots] = useState(true);
+  const [corta, setCorta] = useState(false);
   const cinta = useRef<Cinta | null>(null);
   cinta.current ??= new Cinta();
   const pelicula = cinta.current;
@@ -176,6 +188,7 @@ export function App() {
       setJugadores(msg.jugadores);
       setCuentaRegresiva(msg.cuentaRegresiva ?? null);
       setBots(msg.bots);
+      setCorta(msg.modo === 'corta');
       setVista(null);
       pelicula.vaciar();
     }
@@ -220,6 +233,7 @@ export function App() {
       mudo={mudo}
       jugadores={jugadores}
       bots={bots}
+      corta={corta}
       cuentaRegresiva={cuentaRegresiva}
       quitar={(id) => mandar({ t: 'quitar_jugador', jugador: id })}
     />

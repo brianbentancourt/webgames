@@ -456,6 +456,9 @@ importers:
       '@asado/core':
         specifier: workspace:*
         version: link:../../asado/core
+      '@rebote/core':
+        specifier: workspace:*
+        version: link:../../rebote/core
       zod:
         specifier: ^3.24.1
         version: 3.25.76

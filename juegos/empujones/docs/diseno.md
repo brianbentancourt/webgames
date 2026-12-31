@@ -2,7 +2,7 @@
 
 Minijuegos cortos de empujarse, para una tele y hasta diez celulares, en la línea de los party games de tablero y maldades. Minijuegos, nombre y arte propios. El nombre es provisorio.
 
-**Estado (30 de diciembre de 2026):** prototipo con tres minijuegos, publicado para probarlo. Falta jugarlo con gente. Los números viven en [`config.ts`](../core/src/config.ts).
+**Estado (30 de diciembre de 2026):** publicado con tres minijuegos y la partida corta. En la rama `tablero` hay seis minijuegos y un tablero, sin publicar. Falta jugarlo con gente. Los números viven en [`config.ts`](../core/src/config.ts).
 
 ## La idea
 
@@ -66,6 +66,16 @@ Se descartó un botón distinto en cada minijuego: hay que aprenderlo cada vez, 
 - Guardados en el plato están a salvo.
 - Los últimos 10 segundos sale el choripán dorado, que vale 5.
 
+### Los tres prestados
+
+Salen de otros juegos de la casa, con el mismo botón. Todos se juegan por puntos y nadie queda afuera.
+
+| Minijuego | De dónde sale | Cómo se gana |
+|---|---|---|
+| **Rebote a pelotazos** 🥎 | Los mapas de Rebote y cómo pican sus balas | El botón tira una pelota. Cada pelotazo suma, y de rebote suma más |
+| **Se llenó el bondi** 🚌 | Los lugares contados del bondi | Son 5 viajes: arriba entran pocos, y hay que sacar al que sobra a empujones antes de que arranque |
+| **El carpincho suelto** 🦫 | El carpincho del Gran Premio | Lo agarrás y sumás segundos mientras lo tenés; un empujón y se escapa |
+
 ## El que se cae sigue jugando
 
 En los de último en pie, vuelve como paloma: vuela por encima y el botón deja caer una sorpresa que hace patinar. Una cada 4 segundos. No suma puntos, pero puede decidir quién gana.
@@ -115,7 +125,7 @@ Se ve el minijuego arriba de la palanca, como en Rebote. Ningún minijuego se de
 
 ## Lo que queda para después
 
-Un tablero en el que todos eligen a la vez, y objetos. Solo si con los minijuegos piden otra ronda.
+Más minijuegos y más objetos. El tablero ya está: [`tablero.md`](tablero.md).
 
 ## Cómo se sabe si anda
 

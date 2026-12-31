@@ -6,7 +6,7 @@
 
 import { ALTO, ANCHO, REGLAS, cara, centroDe, type Aspecto, type JugadorVista, type MinijuegoId, type Rect, type Suceso } from '@empujones/core';
 import { ALTO as ALTO_MACACO, ANCHO as ANCHO_MACACO, PIES, altoGorro, macaco } from '../../../asado/tv/src/macaco.js';
-import type { Cinta, Visto } from './cinta.js';
+import type { Cinta, Suelto, Visto } from './cinta.js';
 import { definicion } from './definicion.js';
 
 const LETRA = `ui-rounded, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif`;
@@ -17,6 +17,9 @@ const CUERPO = 1.25;
 const CUERPO_DIBUJO = 80;
 /** A qué altura vuela una paloma. */
 const VUELO = 0.95;
+/** Los mapas de Rebote miden 26 por 12, y el de acá arranca una casilla antes. */
+const MAPA = { ancho: 26, x: -1, y: 0.25 };
+const BONDIS = ['#e0392b', '#2f86d6', '#2f9e55'];
 
 interface Particula {
   x: number;
@@ -97,6 +100,7 @@ export function crearEscena(tela: HTMLCanvasElement, cinta: Cinta, opciones: Opc
   let letreros: Letrero[] = [];
   let caidas: Caida[] = [];
   let derrumbes: { borde: Rect; va: number }[] = [];
+  let seVan: { rect: Rect; color: string; va: number }[] = [];
   const pasos = new Map<number, number>();
   /** Cuándo apareció cada charco y cada chorizo, para que entren creciendo. */
   const nacidos = new Map<number, number>();
@@ -245,7 +249,38 @@ export function crearEscena(tela: HTMLCanvasElement, cinta: Cinta, opciones: Opc
     d.stroke();
   };
 
-  const pintarFondo = (m: MinijuegoId, s: Rect) => {
+  const paredes = (d: Pincel, mapa: string) => {
+    const pared = (x: number, y: number) => mapa[y * MAPA.ancho + x] ?? '#';
+    [...mapa].forEach((q, k) => {
+      if (q === '.') return;
+      const [cx, cy] = [k % MAPA.ancho, Math.floor(k / MAPA.ancho)];
+      const [x, y] = [(cx + MAPA.x) * T, (cy + MAPA.y) * T];
+      if (pared(cx, cy + 1) === '.') {
+        d.fillStyle = 'rgba(0,0,0,0.3)';
+        d.fillRect(x, y + T, T, T * 0.16);
+      }
+      d.fillStyle = q === '#' ? '#5b6787' : '#c46a45';
+      d.fillRect(x, y, T + 0.5, T + 0.5);
+      d.fillStyle = q === '#' ? '#7785a8' : '#de8a62';
+      d.fillRect(x, y, T + 0.5, T * 0.72);
+      if (q !== '+') return;
+      d.fillStyle = 'rgba(90,35,15,0.55)';
+      d.fillRect(x, y + T * 0.34, T, T * 0.05);
+      d.fillRect(x + T * 0.48, y, T * 0.05, T * 0.34);
+      d.fillRect(x + T * 0.22, y + T * 0.38, T * 0.05, T * 0.34);
+      d.fillRect(x + T * 0.74, y + T * 0.38, T * 0.05, T * 0.34);
+    });
+  };
+
+  const calle = (d: Pincel, s: Rect) => {
+    baldosas(d, s, ['#5b616e', '#565c69'], 'rgba(0,0,0,0.12)');
+    d.fillStyle = 'rgba(255,246,224,0.5)';
+    const medio = (s.y0 + s.y1) / 2;
+    for (let x = s.x0 + 0.5; x < s.x1 - 0.8; x += 1.8) d.fillRect(x * T, (medio - 0.06) * T, T, T * 0.12);
+    cerco(d, s, '#b8bcc6', '#e3e6ec');
+  };
+
+  const pintarFondo = (m: MinijuegoId, s: Rect, mapa: string) => {
     const [el, d] = lienzo(tela.width, tela.height);
     if (m === 'sumo') terraza(d, s);
     else {
@@ -253,6 +288,17 @@ export function crearEscena(tela: HTMLCanvasElement, cinta: Cinta, opciones: Opc
       if (m === 'papa') {
         baldosas(d, s, ['#8fb7c9', '#83abbe'], 'rgba(30,60,80,0.25)');
         cerco(d, s, '#e8e2d2', '#ffffff');
+      } else if (m === 'pelotazo') {
+        baldosas(d, { x0: 0, y0: 0, x1: ANCHO, y1: ALTO }, ['#a9b98f', '#a0b186'], 'rgba(40,60,20,0.2)');
+        paredes(d, mapa);
+        // De los otros tres lados la pared queda justo afuera: que se vea dónde termina.
+        d.fillStyle = '#5b6787';
+        d.fillRect(0, (ALTO - 0.25) * T, ANCHO * T, 0.25 * T);
+        for (const x of [0, ANCHO - 0.12]) d.fillRect(x * T, 0, 0.12 * T, ALTO * T);
+      } else if (m === 'bondi') calle(d, s);
+      else if (m === 'carpincho') {
+        baldosas(d, s, ['#7fb35f', '#77ab58'], 'rgba(30,70,20,0.18)');
+        cerco(d, s, '#8a5a33', '#b57c4b');
       } else {
         baldosas(d, s, ['#c9a678', '#bf9a6b'], 'rgba(80,50,20,0.28)');
         cerco(d, s, '#9b5a38', '#c98257');
@@ -388,12 +434,16 @@ export function crearEscena(tela: HTMLCanvasElement, cinta: Cinta, opciones: Opc
     }
     for (let k = 0; k < g.carga; k++) chorizo(c, g.x, cabeza - 0.1 - k * 0.24, k % 2 ? 0.12 : -0.12);
     if (g.carga > 0) cabeza -= 0.2 + g.carga * 0.24;
+    if (cinta.vista!.mesa.carpinchos.includes(g.asiento)) {
+      carpincho(g.x, cabeza + 0.12, Math.cos(g.a) < 0 ? -1 : 1, Math.sin(ahora / 90) * 0.08);
+      cabeza -= 0.75;
+    }
     if (g.aturdido) estampar(c, '💫', g.x * T, (cabeza - 0.1) * T, 0.5);
     if (j.maldad === 'pegame') estampar(c, '📌', (g.x + 0.42 * tam) * T, (pies - 0.75) * T, 0.5);
     if (opciones.muestra) return;
     // Los nombres solo hacen falta para encontrarse: después estorban.
     if (grande) escribir(j.nombre, g.x, cabeza - 0.35, 0.55, color);
-    else escribir(j.nombre, g.x, pies + 0.32, 0.3, '#fff6e0');
+    else escribir(j.nombre, g.x, Math.min(pies + 0.32, ALTO - 0.12), 0.3, '#fff6e0');
   };
 
   const paloma = (g: Visto, j: JugadorVista, ahora: number) => {
@@ -453,6 +503,94 @@ export function crearEscena(tela: HTMLCanvasElement, cinta: Cinta, opciones: Opc
     d.scale(escala, escala);
     d.drawImage(s, -s.width / 2, -s.height / 2);
     d.restore();
+  };
+
+  /** El del Gran Premio, con los mismos trazos. Apoyado en (x, y). */
+  const carpincho = (x: number, y: number, lado: number, giro = 0) => {
+    const s = sello('carpincho', 2, (e, m) => {
+      const k = (1.35 * T) / 124;
+      e.translate(m - 67 * k, m - 47 * k);
+      e.scale(k, k);
+      const [claro, oscuro] = ['#b5763d', '#6d4220'];
+      const forma = (d: string, color: string, alfa = 1) => {
+        e.globalAlpha = alfa;
+        e.fillStyle = color;
+        e.fill(new Path2D(d));
+        e.globalAlpha = 1;
+      };
+      const pata = (px: number, py: number) => forma(`M${px} ${py}h13v22h-13z`, oscuro);
+      pata(24, 68);
+      pata(66, 68);
+      const cuerpo = 'M10 56C8 30 26 18 52 18C66 18 74 20 84 24L92 62C92 74 82 80 66 80L32 80C18 80 11 72 10 56Z';
+      e.strokeStyle = TINTA;
+      e.lineWidth = 6;
+      e.stroke(new Path2D(cuerpo));
+      forma(cuerpo, claro);
+      forma('M11 62C20 74 30 75 46 75L70 75C80 75 88 71 92 62C93 75 82 80 66 80L32 80C20 80 12 74 11 62Z', oscuro, 0.6);
+      pata(14, 70);
+      pata(78, 70);
+      const cabeza = 'M70 34C68 14 78 6 92 7L112 10C124 12 128 20 127 32C126 44 120 49 108 50L88 52C78 52 71 46 70 34Z';
+      e.stroke(new Path2D(cabeza));
+      forma(cabeza, claro);
+      forma('M106 9.2C122 11 128 18 127 31C126 43 121 48 109 49.8C103 42 102 20 106 9.2Z', oscuro, 0.5);
+      const bola = (bx: number, by: number, r: number, color: string) => {
+        e.fillStyle = color;
+        e.beginPath();
+        e.arc(bx, by, r, 0, 7);
+        e.fill();
+      };
+      bola(79, 9, 7.5, oscuro);
+      bola(97, 21, 5.6, '#fff');
+      bola(98.6, 22.4, 3, '#20140a');
+      bola(122, 21, 3.3, '#20140a');
+    });
+    c.save();
+    c.translate(x * T, (y - 0.5) * T);
+    c.rotate(giro);
+    c.scale(lado, 1);
+    c.drawImage(s, -s.width / 2, -s.height / 2);
+    c.restore();
+  };
+
+  const suelto = (b: Suelto, esPelota: boolean, gente: JugadorVista[], ahora: number) => {
+    if (!esPelota) {
+      const corre = Math.hypot(b.vx, b.vy) > 0.5;
+      sombra(b.x, b.y + 0.3, 0.55);
+      carpincho(b.x, b.y + 0.3 - (corre ? Math.abs(Math.sin(ahora / 70)) * 0.12 : 0), b.vx < 0 ? -1 : 1, corre ? Math.sin(ahora / 70) * 0.06 : 0);
+      return;
+    }
+    const r = REGLAS.pelotazo.radio * 1.25;
+    sombra(b.x, b.y + 0.32, r);
+    c.fillStyle = cara(gente[b.de]!.aspecto).color;
+    c.strokeStyle = '#fff6e0';
+    c.lineWidth = T * 0.06;
+    c.beginPath();
+    c.arc(b.x * T, b.y * T, r * T, 0, 7);
+    c.fill();
+    c.stroke();
+  };
+
+  const bondi = (r: Rect, color: string, cartel: string, lleno: boolean, falta: number) => {
+    const [x, y, w, h] = [r.x0 * T, r.y0 * T, (r.x1 - r.x0) * T, (r.y1 - r.y0) * T];
+    c.fillStyle = 'rgba(0,0,0,0.3)';
+    redondo(c, x + T * 0.1, y + T * 0.18, w, h, T * 0.35);
+    c.fill();
+    c.fillStyle = color;
+    redondo(c, x, y, w, h, T * 0.35);
+    c.fill();
+    c.fillStyle = 'rgba(255,246,224,0.3)';
+    redondo(c, x + T * 0.18, y + T * 0.18, w - T * 0.36, h - T * 0.36, T * 0.22);
+    c.fill();
+    c.strokeStyle = lleno ? '#ff5a4d' : '#fff6e0';
+    c.lineWidth = T * 0.09;
+    redondo(c, x, y, w, h, T * 0.35);
+    c.stroke();
+    // Lo que falta para que arranque.
+    c.fillStyle = 'rgba(0,0,0,0.4)';
+    c.fillRect(x + T * 0.3, y + h - T * 0.16, w - T * 0.6, T * 0.12);
+    c.fillStyle = falta < 0.3 ? '#ff5a4d' : '#ffcb3d';
+    c.fillRect(x + T * 0.3, y + h - T * 0.16, (w - T * 0.6) * falta, T * 0.12);
+    escribir(cartel, (r.x0 + r.x1) / 2, r.y0 - 0.12, 0.5, lleno ? '#ff8a75' : '#fff6e0');
   };
 
   /* Lo que salta -------------------------------------------------------------- */
@@ -515,6 +653,29 @@ export function crearEscena(tela: HTMLCanvasElement, cinta: Cinta, opciones: Opc
         anillo(s.x, s.y, 3, '#ffcb3d', 0.7);
         decir(s.x, s.y - 1.8, `¡Choripán de oro! Vale ${REGLAS.manotazo.dorado.vale}`, '#ffcb3d', 2.4);
         break;
+      case 'rompe':
+        reventar(s.x, s.y, 14, 3.5, ['#c46a45', '#de8a62', '#8d4528']);
+        break;
+      case 'pica':
+        anillo(s.x, s.y, 0.35, '#fff6e0', 0.2);
+        break;
+      case 'pelotazo':
+        reventar(s.x, s.y - 0.4, 12, 4.5, ['#fff6e0', '#ffcb3d', color(s.de)]);
+        if (s.vale !== 0) decir(s.x, s.y - 1.4, s.vale > 1 ? `¡de rebote! +${s.vale}` : s.vale > 0 ? `+${s.vale}` : String(s.vale), s.vale > 0 ? color(s.de) : '#ff8a75', 1.2);
+        sacudon = Math.max(sacudon, 0.05);
+        break;
+      case 'viaja':
+        decir(s.x, s.y - 1.3, `+${s.vale}`, '#ffcb3d', 1.2);
+        break;
+      case 'arranco':
+        seVan.push({ rect: s.bondi, color: BONDIS[s.id % BONDIS.length]!, va: 0 });
+        break;
+      case 'carpincho':
+        anillo(s.x, s.y - 0.4, 1.1, color(s.quien), 0.4);
+        break;
+      case 'escapa':
+        decir(s.x, s.y - 1.3, '¡se escapó!', '#ffcb3d', 1);
+        break;
       case 'vuelve':
         anillo(s.x, s.y - 0.4, 1, color(s.quien), 0.5);
         break;
@@ -543,7 +704,7 @@ export function crearEscena(tela: HTMLCanvasElement, cinta: Cinta, opciones: Opc
     antes = ahora;
     if (T === 0 || cinta.vista === null) return;
 
-    const { gente, sucesos } = cinta.en(ahora);
+    const { gente, sueltos, sucesos } = cinta.en(ahora);
     const { minijuego, fase, mesa } = cinta.vista;
     if (fase === 'jugando') definicion.paso(paso);
     if (parte !== definicion.parte) medir();
@@ -553,14 +714,15 @@ export function crearEscena(tela: HTMLCanvasElement, cinta: Cinta, opciones: Opc
       letreros = [];
       caidas = [];
       derrumbes = [];
+      seVan = [];
       nacidos.clear();
     }
     for (const s of sucesos) pasar(s, mesa.jugadores);
 
     const s = mesa.suelo;
-    const clave = `${minijuego}:${s.x0}:${s.y0}:${s.x1}:${s.y1}`;
+    const clave = `${minijuego}:${s.x0}:${s.y0}:${s.x1}:${s.y1}:${mesa.mapa}`;
     if (fondoDe !== clave) {
-      pintarFondo(minijuego, s);
+      pintarFondo(minijuego, s, mesa.mapa);
       fondoDe = clave;
     }
 
@@ -588,6 +750,30 @@ export function crearEscena(tela: HTMLCanvasElement, cinta: Cinta, opciones: Opc
       c.fillStyle = prende ? 'rgba(255,60,40,0.6)' : 'rgba(255,203,61,0.45)';
       c.fillRect(b.x0 * T, b.y0 * T, (b.x1 - b.x0) * T, (b.y1 - b.y0) * T);
     }
+
+    if (mesa.bondis.length > 0) {
+      const ultimo = mesa.viaje === REGLAS.bondi.viajes - 1;
+      const falta = Math.max(0, mesa.salenMs - (ahora - cinta.mesaEn)) / (REGLAS.bondi.espera * 1000);
+      for (const b of mesa.bondis) {
+        const lleno = b.suben.length >= b.entran;
+        bondi(b.rect, BONDIS[b.id % BONDIS.length]!, opciones.muestra ? '' : `${ultimo ? 'x2 · ' : ''}${lleno ? '¡lleno!' : `${b.suben.length} de ${b.entran}`}`, lleno, falta);
+      }
+      for (const g of gente) {
+        if (!mesa.bondis.some((b) => b.suben.includes(g.asiento))) continue;
+        c.fillStyle = 'rgba(120,255,140,0.55)';
+        c.beginPath();
+        c.ellipse(g.x * T, (g.y + 0.35) * T, 0.72 * T, 0.42 * T, 0, 0, 7);
+        c.fill();
+      }
+    }
+    for (const b of seVan) {
+      b.va += dt / 0.9;
+      const dx = b.va * b.va * 9;
+      c.globalAlpha = Math.max(0, 1 - b.va);
+      bondi({ ...b.rect, x0: b.rect.x0 + dx, x1: b.rect.x1 + dx }, b.color, '', false, 0);
+      c.globalAlpha = 1;
+    }
+    seVan = seVan.filter((b) => b.va < 1);
 
     for (const [id, x, y] of mesa.charcos) {
       const k = crecio(id, ahora);
@@ -654,6 +840,7 @@ export function crearEscena(tela: HTMLCanvasElement, cinta: Cinta, opciones: Opc
     const grande = fase === 'listos';
     const orden = [...gente].sort((a, b) => a.y - b.y);
     for (const g of orden) if (!g.paloma) macacoVivo(g, mesa.jugadores[g.asiento]!, ahora, grande);
+    for (const b of sueltos) suelto(b, minijuego === 'pelotazo', mesa.jugadores, ahora);
     for (const g of orden) if (g.paloma) paloma(g, mesa.jugadores[g.asiento]!, ahora);
 
     for (const p of particulas) {

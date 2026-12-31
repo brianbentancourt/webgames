@@ -133,6 +133,7 @@ function publicarSala(sala: Sala, cuentaRegresiva?: number): void {
     codigo: sala.codigo,
     jugadores: presentes(sala).map((a) => ({ id: a.id, nombre: a.nombre, listo: a.listo, ...conAspecto(a) })),
     bots: sala.bots,
+    ...(sala.modo !== undefined ? { modo: sala.modo } : {}),
     ...(cuentaRegresiva !== undefined ? { cuentaRegresiva } : {}),
   };
   enviarAPantallas(sala, mensaje);
@@ -340,6 +341,7 @@ function cambiarDeJuego(sala: Sala, juego: IdMotor, quien: Asiento): void {
   delete sala.venceEn;
   delete sala.vencio;
   delete sala.partida;
+  delete sala.modo;
   sala.juego = juego;
 
   // Los que ya se habían ido no le sacan el lugar a nadie en un juego para menos gente.
@@ -407,7 +409,7 @@ function bienvenida(sala: Sala, asiento: Asiento, version: number): void {
 }
 
 function iniciarPartida(sala: Sala): void {
-  const res = correr(sala, { t: 'empezar', semilla: randomUUID(), jugadores: mesa(sala) });
+  const res = correr(sala, { t: 'empezar', semilla: randomUUID(), jugadores: mesa(sala), ...(sala.modo !== undefined ? { modo: sala.modo } : {}) });
   if (!res.ok) console.error(`[${sala.juego} ${sala.codigo}] no se pudo empezar la partida:`, res.motivo);
 }
 
@@ -686,6 +688,11 @@ wss.on('connection', (socket: WebSocket, juego: IdMotor) => {
       case 'bots':
         if (asiento === undefined) return;
         sala.bots = msg.activos;
+        publicarSala(sala);
+        return;
+      case 'modo':
+        if (asiento === undefined) return;
+        sala.modo = msg.modo;
         publicarSala(sala);
         return;
       default:

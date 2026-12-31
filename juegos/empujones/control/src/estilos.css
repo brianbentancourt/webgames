@@ -1079,3 +1079,205 @@ button:disabled {
     display: block;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* El tablero                                                          */
+/* ------------------------------------------------------------------ */
+
+.modos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.modos button {
+  padding: 10px;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+}
+
+.modos button[aria-pressed='true'] {
+  border-color: var(--oro);
+}
+
+.modos small {
+  display: block;
+  color: var(--suave);
+  font-weight: 400;
+}
+
+.marco-elegir .contenido {
+  padding: 6px 8px max(12px, env(safe-area-inset-bottom));
+}
+
+.elegir {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mapa {
+  display: block;
+  width: 100%;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.mapa .prende {
+  cursor: pointer;
+}
+
+.mapa text {
+  pointer-events: none;
+}
+
+.yo-aca {
+  animation: yo-aca 0.9s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes yo-aca {
+  to {
+    transform: scale(1.12);
+  }
+}
+
+.elegir-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.elegir-dice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.elegir-dice b {
+  flex: none;
+  min-width: 1.4em;
+  color: var(--oro);
+  font-size: 28px;
+  text-align: right;
+}
+
+.elegir-dice .apuro {
+  color: #ff5a4d;
+}
+
+.mochila {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mochila button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+  padding: 8px 10px;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.mochila button[aria-pressed='true'],
+.a-quien button[aria-pressed='true'] {
+  border-color: #5fe07a;
+}
+
+.mochila span {
+  font-size: 28px;
+}
+
+.mochila small {
+  grid-column: 1 / 3;
+  color: var(--suave);
+  font-size: 14px;
+  line-height: 1.15;
+}
+
+.mochila-vacia {
+  color: var(--suave);
+}
+
+.a-quien p {
+  margin-bottom: 6px;
+  font-weight: 800;
+}
+
+.a-quien > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.a-quien button {
+  padding: 8px 12px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+}
+
+.a-quien small {
+  margin-left: 6px;
+  color: var(--suave);
+}
+
+/* Con objetos y rivales para elegir la lista crece: confirmar queda siempre a mano. */
+.elegir-ir {
+  position: sticky;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  z-index: 2;
+  box-shadow: 0 0 0 6px var(--fondo);
+}
+
+.elegir-ir:disabled {
+  opacity: 1;
+  background: #4a4358;
+  color: var(--suave);
+}
+
+@media (orientation: landscape) {
+  .elegir {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .mapa {
+    max-height: calc(100dvh - 70px);
+  }
+
+  .marco-elegir {
+    max-width: none;
+  }
+
+  .elegir-ir {
+    padding: 12px;
+  }
+}
+
+.jugar.mirando .pantalla {
+  flex: 1;
+  height: auto;
+}

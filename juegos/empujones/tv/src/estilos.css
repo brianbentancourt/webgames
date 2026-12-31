@@ -1174,3 +1174,89 @@ ul {
 .marcador:has(> :nth-child(7)) .ficha-nota span {
   display: none;
 }
+
+/* ------------------------------------------------------------------ */
+/* El tablero                                                          */
+/* ------------------------------------------------------------------ */
+
+.barra-tablero {
+  grid-template-columns: auto 1fr auto;
+  gap: 1.4vw;
+}
+
+.relato {
+  text-align: center;
+  font-size: calc(4.4 * var(--v));
+  font-weight: 900;
+  line-height: 1;
+  animation: aparecer 0.2s ease-out;
+}
+
+.relato.largo {
+  font-size: calc(2.9 * var(--v));
+}
+
+.tablero-tela {
+  position: absolute;
+  inset: 0;
+}
+
+.tablero-tela canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tablero-ayuda {
+  flex: none;
+  padding: calc(0.8 * var(--v)) 2vw;
+  background: var(--oro);
+  color: #2a1a00;
+  font-size: calc(3.3 * var(--v));
+  font-weight: 800;
+  text-align: center;
+}
+
+.ficha-objetos {
+  font-size: calc(2.6 * var(--v));
+}
+
+.tanque-ficha strong i {
+  font-size: 0.6em;
+  font-style: normal;
+}
+
+.marcador:has(> :nth-child(7)) .ficha-objetos {
+  font-size: calc(1.9 * var(--v));
+}
+
+.marcador:has(> :nth-child(7)) .tanque-ficha strong i {
+  display: none;
+}
+
+.podio .podio-pasos {
+  min-width: 2.6em;
+  white-space: nowrap;
+}
+
+.desempate {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3vw;
+}
+
+.desempate > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: calc(4 * var(--v));
+}
+
+.desempate-chico {
+  height: calc(15 * var(--v));
+}
+
+.en-el-celu .tablero-ayuda {
+  display: none;
+}

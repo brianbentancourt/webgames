@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@asado/core": "workspace:*",
+    "@rebote/core": "workspace:*",
     "zod": "^3.24.1"
   }
 }

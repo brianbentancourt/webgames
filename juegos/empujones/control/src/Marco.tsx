@@ -1,4 +1,4 @@
-import { MALDADES, MINIJUEGOS, PUNTOS } from '@empujones/core';
+import { MALDADES, MINIJUEGOS, OBJETOS, PASOS, PUNTOS, TABLERO } from '@empujones/core';
 import { useState, type ReactNode } from 'react';
 
 /**
@@ -80,9 +80,24 @@ function Ayuda({ cerrar }: { cerrar: () => void }) {
           ))}
           <li>Si perdés, volvés como paloma 🐦: el botón deja caer algo que hace patinar.</li>
         </ul>
-        <h3>Los puntos</h3>
+        <h3>El tablero</h3>
         <ul className="modal-lista-ayuda">
-          <li>Por puesto: {PUNTOS.join(', ')}. El último minijuego vale doble.</li>
+          <li>Son {TABLERO.rondas} rondas: un minijuego y una caminata. Gana quien junta más copas 🏆.</li>
+          <li>Según cómo te fue, caminás {PASOS.join(', ')} pasos. Si pasás por una copa, es tuya. En la última valen doble.</li>
+          <li>Si terminás en 🎁 te llevás un objeto. En 😈, le mandás una maldad a alguien.</li>
+          <li>Si empatan arriba, lo definen en un sumo.</li>
+        </ul>
+        <h3>Los objetos</h3>
+        <ul className="modal-lista-ayuda">
+          {Object.values(OBJETOS).map((o) => (
+            <li key={o.nombre}>
+              {o.emoji} <strong>{o.nombre}:</strong> {o.que}.
+            </li>
+          ))}
+        </ul>
+        <h3>La partida corta</h3>
+        <ul className="modal-lista-ayuda">
+          <li>Tres minijuegos, sin tablero. Puntos por puesto: {PUNTOS.join(', ')}. El último vale doble.</li>
           <li>Entre uno y otro, el que va último le elige una maldad al que va primero.</li>
         </ul>
         <h3>Las maldades</h3>

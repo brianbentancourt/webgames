@@ -36,7 +36,7 @@ export function Muestra() {
       do {
         if (e === null || e.fase === 'final') {
           const jugadores = ['a', 'b', 'c', 'd', 'e'].map((x) => ({ id: x, nombre: x, bot: true }));
-          const nueva = reducir(null, { t: 'empezar', semilla: String(Date.now()), jugadores });
+          const nueva = reducir(null, { t: 'empezar', semilla: String(Date.now()), jugadores, modo: 'corta' });
           if (!nueva.ok) return;
           e = nueva.estado;
         }

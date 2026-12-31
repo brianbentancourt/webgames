@@ -650,3 +650,16 @@ Varios minijuegos en una partida (`juegos/empujones`), con el joystick de Rebote
 - **El que cae vuelve como paloma** y molesta desde arriba. Con diez, si no, la mitad mira.
 - **El último le elige una maldad al primero.** Acerca el puntaje, y es una excusa para pelearse.
 - **El aspecto es uno solo** para los dos juegos que lo usan: el celu lo guarda una vez.
+
+### D41 — El tablero de «A los empujones»: todos a la vez, y minijuegos prestados
+
+Seis rondas de minijuego y caminata (`juegos/empujones/docs/tablero.md`). La partida de antes queda como corta.
+
+- **Todos eligen a la vez y la tele lo muestra después.** Nadie mira a otros nueve tirar un dado.
+- **El servidor resuelve la ronda de una** y manda la película escena por escena. La tele la
+  reproduce y el marcador sigue la escena, así no cuenta el final antes de tiempo.
+- **El celu dice qué va a pasar** antes de confirmar, con las mismas funciones que usa el motor.
+- **Seis rondas fijas, y el empate se define en un sumo.** «El primero que junta tres copas» casi
+  nunca se cumplía en la simulación.
+- **Rebote presta código, no una copia:** el motor importa sus mapas y cómo pican las balas. Del bondi
+  y del Gran Premio sale la idea; el carpincho está redibujado porque el original es SVG.

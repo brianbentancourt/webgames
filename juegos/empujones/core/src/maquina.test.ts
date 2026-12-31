@@ -17,7 +17,7 @@ const hacer = (e: EstadoPartida | null, c: Comando): EstadoPartida => {
   return r.estado;
 };
 const vencer = (e: EstadoPartida) => hacer(e, { t: 'vencio_fase' });
-const empezar = (jugadores: Participante[], semilla = 's') => hacer(null, { t: 'empezar', semilla, jugadores });
+const empezar = (jugadores: Participante[], semilla = 's') => hacer(null, { t: 'empezar', semilla, jugadores, modo: 'corta' });
 const hasta = (e: EstadoPartida, sirve: (e: EstadoPartida) => boolean, tope = 40_000) => {
   for (let i = 0; i < tope && !sirve(e); i++) e = vencer(e);
   expect(sirve(e)).toBe(true);
@@ -227,7 +227,7 @@ describe('las maldades', () => {
 });
 
 describe('la partida entera', () => {
-  it.each([2, 3, 4, 7, 10])('con %i llega al final con cada minijuego una vez', (n) => {
+  it.each([2, 3, 4, 7, 10])('corta: con %i llega al final con tres minijuegos distintos', (n) => {
     for (const semilla of ['a', 'b', 'c']) {
       let e = empezar(mesa(0, n), semilla);
       const vistos: string[] = [];
@@ -238,7 +238,7 @@ describe('la partida entera', () => {
         expect(tick).toBeLessThan(60 * 60 * 5);
         for (const j of e.jugadores) expect(Number.isFinite(j.x + j.y + j.vx + j.vy)).toBe(true);
       }
-      expect(vistos.sort()).toEqual(['manotazo', 'papa', 'sumo']);
+      expect(new Set(vistos).size).toBe(3);
       expect(ranking(e)[0]!.puesto).toBe(1);
       expect(e.jugadores.every((j) => j.puntos > 0)).toBe(true);
     }
@@ -262,7 +262,10 @@ describe('la partida entera', () => {
 
 describe('las vistas', () => {
   it('un pulso común viaja liviano y sin mesa', () => {
-    let e = hasta(empezar(mesa(0, 10)), (x) => x.fase === 'jugando');
+    let e = empezar(mesa(0, 10));
+    e.orden = ['manotazo', 'papa', 'sumo'];
+    armar(e);
+    e = hasta(e, (x) => x.fase === 'jugando');
     let sin = 0;
     for (let i = 0; i < 120; i++) {
       e = vencer(e);
@@ -280,5 +283,8 @@ describe('las vistas', () => {
     expect(leerEntrante('{"t":"maldad","cual":"jabon"}').ok).toBe(true);
     expect(leerEntrante('{"t":"maldad","cual":"rayo"}').ok).toBe(false);
     expect(leerEntrante('{"t":"palanca","x":300,"y":0}').ok).toBe(false);
+    expect(leerEntrante('{"t":"modo","modo":"corta"}').ok).toBe(true);
+    expect(leerEntrante('{"t":"jugada","jugada":{"destino":3,"objeto":"guante","a":1,"para":null}}').ok).toBe(true);
+    expect(leerEntrante('{"t":"jugada","jugada":{"destino":29,"objeto":null,"a":null,"para":null}}').ok).toBe(false);
   });
 });

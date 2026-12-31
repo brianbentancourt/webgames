@@ -12,9 +12,12 @@ export interface Premio {
   nombre: string;
 }
 
+/** Los puntos, y medio más para quien ganó el desempate. */
+const vale = (e: EstadoPartida, j: Jugador) => j.puntos + (e.campeones.includes(e.jugadores.indexOf(j)) ? 0.5 : 0);
+
 export function ranking(e: EstadoPartida): Puesto[] {
-  const orden = [...e.jugadores].sort((a, b) => b.puntos - a.puntos);
-  return orden.map((j) => ({ jugador: j.id, total: j.puntos, puesto: orden.findIndex((o) => o.puntos === j.puntos) + 1 }));
+  const orden = [...e.jugadores].sort((a, b) => vale(e, b) - vale(e, a));
+  return orden.map((j) => ({ jugador: j.id, total: j.puntos, puesto: orden.findIndex((o) => vale(e, o) === vale(e, j)) + 1 }));
 }
 
 /** "Ana", "Ana y Beto", "Ana, Beto y Caro". */
@@ -34,9 +37,13 @@ export function premios(e: EstadoPartida): Premio[] {
   };
   const n = (cuantos: number, uno: string, varios: string) => (cuantos === 1 ? `1 ${uno}` : `${cuantos} ${varios}`);
   return [
+    ...dar('🥊 Sin piedad', (x) => `${n(x, 'golpe', 'golpes')} en el tablero`, (j) => j.stats.maltratos, 2),
     ...dar('🕳️ Vaciaterrazas', (x) => `${n(x, 'tirado', 'tirados')} al vacío`, (j) => j.stats.tirados),
     ...dar('👊 Mano larga', (x) => n(x, 'empujón', 'empujones'), (j) => j.stats.empujones, 3),
     ...dar('🥔 No es mía', (x) => `${n(x, 'papa pasada', 'papas pasadas')}`, (j) => j.stats.papas),
+    ...dar('🥎 Buena puntería', (x) => n(x, 'pelotazo', 'pelotazos'), (j) => j.stats.pelotazos, 2),
+    ...dar('🦫 De la mano', (x) => `${n(x, 'segundo', 'segundos')} con el carpincho`, (j) => Math.floor(j.stats.carpincho / 60), 3),
+    ...dar('🚌 Pasajero frecuente', (x) => n(x, 'viaje', 'viajes'), (j) => j.stats.viajes, 2),
     ...dar('🐦 Puntería de paloma', (x) => `${n(x, 'resbalón', 'resbalones')}`, (j) => j.stats.palomazos),
     ...dar('🤦 Sin ayuda', () => 'se cayó sin que nadie empujara', (j) => j.stats.solo),
     ...dar('🌭 Buen diente', (x) => n(x, 'chorizo', 'chorizos'), (j) => j.stats.chorizos),

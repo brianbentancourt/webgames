@@ -5,8 +5,10 @@
 
 import { OPCIONES } from '@asado/core';
 import { z } from 'zod';
-import { MALDADES, type Maldad } from './estado.js';
+import { MALDADES, OBJETOS, type Maldad, type ObjetoId } from './estado.js';
+import { LIMITES } from './config.js';
 import type { CodigoError } from './protocolo.js';
+import { CASILLEROS } from './tablero.js';
 
 const una = (cuantas: number) => z.number().int().min(0).max(cuantas - 1);
 
@@ -36,6 +38,18 @@ export const MensajeEntranteSchema = z.discriminatedUnion('t', [
   }),
   /** Un toque del botón. */
   z.object({ t: z.literal('empujar') }),
+  /** La sala elige entre la partida con tablero y la corta. */
+  z.object({ t: z.literal('modo'), modo: z.enum(['tablero', 'corta']) }),
+  /** Lo que hace en el tablero esta ronda. */
+  z.object({
+    t: z.literal('jugada'),
+    jugada: z.object({
+      destino: una(CASILLEROS),
+      objeto: z.enum(Object.keys(OBJETOS) as [ObjetoId, ...ObjetoId[]]).nullable(),
+      a: una(LIMITES.jugadoresMax).nullable(),
+      para: una(LIMITES.jugadoresMax).nullable(),
+    }),
+  }),
   /** La que el último le elige al primero. */
   z.object({ t: z.literal('maldad'), cual: z.enum(Object.keys(MALDADES) as [Maldad, ...Maldad[]]) }),
   /** Cómo quiere verse. Vale desde la próxima partida. */

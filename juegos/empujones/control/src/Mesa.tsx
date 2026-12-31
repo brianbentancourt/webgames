@@ -11,9 +11,9 @@ export function Mesa({ vista }: { vista: VistaJugador }) {
           <span>{orden.findIndex((o) => o.puntos === j.puntos) + 1}º</span>
           <span className="mesa-nombre">
             {cara(j.aspecto).emoji} {j.id === vista.yo.id ? 'Vos' : j.nombre}
-            {!vista.final && <small>+{j.enRonda} en este</small>}
+            {!vista.final && vista.modo === 'corta' && <small>+{j.enRonda} en este</small>}
           </span>
-          <strong className="mesa-total">{j.puntos}</strong>
+          <strong className="mesa-total">{j.puntos}{vista.modo === 'tablero' && ' 🏆'}</strong>
         </li>
       ))}
     </ol>

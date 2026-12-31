@@ -4,11 +4,11 @@
  */
 
 import type { Aspecto } from '@asado/core';
-import type { JugadorId } from './estado.js';
+import type { JugadorId, Modo } from './estado.js';
 import type { VistaJugador, VistaTV } from './vistas.js';
 
 /** Se sube cuando un cliente viejo deja de funcionar contra un servidor nuevo. */
-export const VERSION_PROTOCOLO = 1;
+export const VERSION_PROTOCOLO = 2;
 
 /** Para que un proxy no corte el socket en los silencios de la sala. */
 export const INTERVALO_PING_MS = 25_000;
@@ -30,6 +30,8 @@ export type MensajeSaliente =
       jugadores: { id: JugadorId; nombre: string; listo: boolean; aspecto?: Aspecto }[];
       cuentaRegresiva?: number;
       bots: boolean;
+      /** Falta si nadie lo cambió: es con tablero. */
+      modo?: Modo;
     }
   | { t: 'tv'; vista: VistaTV }
   | { t: 'jugador'; vista: VistaJugador }

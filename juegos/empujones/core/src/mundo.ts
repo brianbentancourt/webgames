@@ -2,24 +2,25 @@
 
 import { pensar } from './bots.js';
 import { ALTO, ANCHO, REGLAS, pulsos } from './config.js';
-import { conParedes, elMinijuego, jugando, tienePapa, type Aviso, type EstadoPartida, type Jugador, type MinijuegoId, type Punto, type Rect, type Suceso } from './estado.js';
+import { conParedes, conTablero, elMinijuego, jugando, porPuntos, tieneCarpincho, tienePapa, type Aviso, type EstadoPartida, type Jugador, type MinijuegoId, type Punto, type Rect, type Suceso } from './estado.js';
 import { acelerar, adentro, apuntar, aturdir, avanzar, centroDe, contraParedes, contraParrilla, distancia, entre, golpes, radio, separar, volar } from './fisica.js';
+import { SUELO_PELOTAZO, armarCarpinchos, armarPelotazo, bondi, carpincho, pelotazo, soltarCarpincho, tirarPelota } from './prestados.js';
 import { crearRng, type Rng } from './rng.js';
 
 const { empujon: EMPUJON, paloma: PALOMA, sumo: SUMO, papa: PAPA, manotazo: MANOTAZO, maldades: MALDAD } = REGLAS;
 
-function cambio(e: EstadoPartida, a: 'tele' | 'todos'): void {
+export function cambio(e: EstadoPartida, a: 'tele' | 'todos'): void {
   if (e.cambio !== 'todos') e.cambio = a;
 }
-function pasa(e: EstadoPartida, s: Suceso): void {
+export function pasa(e: EstadoPartida, s: Suceso): void {
   e.sucesos.push(s);
 }
-function avisar(e: EstadoPartida, i: number, t: Aviso['t'], texto: string): void {
+export function avisar(e: EstadoPartida, i: number, t: Aviso['t'], texto: string): void {
   e.jugadores[i]!.aviso = { n: e.serie++, t, texto };
   cambio(e, 'todos');
 }
 const nombre = (e: EstadoPartida, i: number) => e.jugadores[i]!.nombre;
-const enPractica = (e: EstadoPartida) => e.fase === 'practica';
+export const enPractica = (e: EstadoPartida) => e.fase === 'practica';
 
 /* Armar ------------------------------------------------------------------- */
 
@@ -33,6 +34,7 @@ export function sueloPara(m: MinijuegoId, n: number): Rect {
     const r = alMedio(12 + n * 0.9, 7.6 + n * 0.3);
     return { ...r, y0: r.y0 + 0.5, y1: r.y1 + 0.5 };
   }
+  if (m === 'pelotazo') return SUELO_PELOTAZO;
   return alMedio(15 + n * 0.75, 9.2 + n * 0.23);
 }
 
@@ -64,6 +66,7 @@ export function armar(e: EstadoPartida): void {
   e.chorizos = [];
   e.sucesos = [];
   e.proximoChorizo = 0;
+  Object.assign(e, { mapa: '', pelotas: [], bondis: [], salen: pulsos(0.8), viaje: 0, carpinchos: [] });
   e.lados = rng.barajar(['n', 's', 'e', 'o', 'n', 's', 'e', 'o'] as const);
   e.mecha = m === 'papa' ? pulsos(0.6) : 0;
   e.mechaEntera = 1;
@@ -79,11 +82,15 @@ export function armar(e: EstadoPartida): void {
       x: p.x, y: p.y, vx: 0, vy: 0, a: Math.atan2(medio.y - p.y, medio.x - p.x),
       en: j.dormido ? 'fuera' : 'pista',
       arranque: 0, recarga: 0, aturdido: 0, patina: 0, vuelve: 0,
-      culpa: null, carga: [], guardados: 0,
+      culpa: null, carga: [], guardados: 0, tiempo: 0, inmune: 0, arriba: null,
     });
+    // En el desempate los demás miran de arriba.
+    if (e.desempate !== null && !e.desempate.includes(i) && !j.dormido) j.en = 'paloma';
     j.mando.toque = 0;
     j.mente = { x: 0, y: 0, repiensa: 0, empuja: e.tick + pulsos(0.8 + rng.siguiente() * 1.5) };
   });
+  if (m === 'pelotazo') armarPelotazo(e, rng);
+  if (m === 'carpincho') armarCarpinchos(e);
 }
 
 /* El pulso ---------------------------------------------------------------- */
@@ -108,6 +115,9 @@ export function pulsoDelMundo(e: EstadoPartida): void {
 
   if (m === 'sumo') sumo(e);
   else if (m === 'papa') papa(e, rng);
+  else if (m === 'pelotazo') pelotazo(e);
+  else if (m === 'bondi') bondi(e, rng);
+  else if (m === 'carpincho') carpincho(e);
   else manotazo(e, rng);
 }
 
@@ -165,6 +175,10 @@ function manejar(e: EstadoPartida, j: Jugador, i: number, rng: Rng): void {
   }
   if (mando.toque >= e.tick && j.recarga <= 0 && j.aturdido <= 0) {
     mando.toque = 0;
+    if (elMinijuego(e) === 'pelotazo') {
+      tirarPelota(e, i);
+      return;
+    }
     j.a = apuntar(e, i, j.a);
     Object.assign(j, {
       vx: Math.cos(j.a) * EMPUJON.velocidad, vy: Math.sin(j.a) * EMPUJON.velocidad,
@@ -173,7 +187,7 @@ function manejar(e: EstadoPartida, j: Jugador, i: number, rng: Rng): void {
     pasa(e, { t: 'arranca', x: j.x, y: j.y, quien: i });
     return;
   }
-  const rapido = REGLAS.velocidad * (1 - j.carga.length * MANOTAZO.peso) * (tienePapa(e, i) ? PAPA.apuro : 1) * (j.bot ? 0.9 : 1);
+  const rapido = REGLAS.velocidad * (1 - j.carga.length * MANOTAZO.peso) * (tienePapa(e, i) ? PAPA.apuro : 1) * (tieneCarpincho(e, i) ? REGLAS.carpincho.peso : 1) * (j.bot ? 0.9 : 1);
   const { agarre } = REGLAS;
   acelerar(
     j,
@@ -198,11 +212,14 @@ function pegar(e: EstadoPartida): void {
     if (e.fase === 'jugando') j.stats.empujones += 1;
     if (pegame) {
       o.maldad = null;
-      j.puntos += MALDAD.pegame;
+      // Con tablero los puntos son copas: se cobra en pasos.
+      if (conTablero(e)) j.pasos += MALDAD.pegame;
+      else j.puntos += MALDAD.pegame;
     }
     pasa(e, { t: 'golpe', x: (j.x + o.x) / 2, y: (j.y + o.y) / 2, quien: a, de, pegame });
     avisar(e, a, 'me_pegaron', `💥 Te empujó ${j.nombre}`);
-    avisar(e, de, 'pegue', pegame ? `📌 ¡Le pegaste a ${o.nombre}! +${MALDAD.pegame}` : `👊 ¡Le diste a ${o.nombre}!`);
+    avisar(e, de, 'pegue', pegame ? `📌 ¡Le pegaste a ${o.nombre}! +${MALDAD.pegame}${conTablero(e) ? ' pasos' : ''}` : `👊 ¡Le diste a ${o.nombre}!`);
+    soltarCarpincho(e, a);
     pasarPapa(e, de, a);
     soltarChorizos(e, a);
   }
@@ -235,7 +252,8 @@ function dormirse(e: EstadoPartida, j: Jugador, i: number): void {
   if (j.en === 'pista') {
     pasa(e, { t: 'dormido', x: j.x, y: j.y, quien: i });
     soltarChorizos(e, i);
-    if (e.fase === 'jugando' && elMinijuego(e) !== 'manotazo') pierden(e, [i]);
+    soltarCarpincho(e, i);
+    if (e.fase === 'jugando' && !porPuntos(elMinijuego(e))) pierden(e, [i]);
   }
   // Su papa no desaparece: le toca al que tiene más cerca.
   for (const p of e.papas.filter((x) => x.quien === i)) {
@@ -248,7 +266,7 @@ function dormirse(e: EstadoPartida, j: Jugador, i: number): void {
 
 function despertar(e: EstadoPartida, j: Jugador): void {
   const i = e.jugadores.indexOf(j);
-  const perdio = e.caidos.some((g) => g.includes(i));
+  const perdio = e.caidos.some((g) => g.includes(i)) || (e.desempate !== null && !e.desempate.includes(i));
   j.en = perdio ? 'paloma' : 'pista';
   if (!adentro(e.suelo, j, 0.5)) Object.assign(j, centroDe(e.suelo));
   Object.assign(j, { vx: 0, vy: 0 });
@@ -442,16 +460,18 @@ function soltarChorizos(e: EstadoPartida, i: number): void {
 /* Se terminó? -------------------------------------------------------------- */
 
 export function termino(e: EstadoPartida): boolean {
-  if (elMinijuego(e) === 'manotazo') return e.quedan <= 0;
+  if (porPuntos(elMinijuego(e))) return e.quedan <= 0;
   if (e.jugadores.filter(jugando).length <= 1) return true;
   return elMinijuego(e) === 'sumo' && e.quedan <= 0;
 }
 
 /** Los asientos por puesto, del primero al último. Los que empatan van juntos. */
 export function puestos(e: EstadoPartida): number[][] {
-  if (elMinijuego(e) === 'manotazo') {
-    const cuantos = [...new Set(e.jugadores.map((j) => j.guardados))].sort((a, b) => b - a);
-    return cuantos.map((n) => e.jugadores.flatMap((j, i) => (j.guardados === n ? [i] : [])));
+  if (porPuntos(elMinijuego(e))) {
+    // Al carpincho se lo cuenta en pulsos: en segundos enteros empatarían todos.
+    const junto = (j: Jugador) => (elMinijuego(e) === 'carpincho' ? j.tiempo : j.guardados);
+    const cuantos = [...new Set(e.jugadores.map(junto))].sort((a, b) => b - a);
+    return cuantos.map((n) => e.jugadores.flatMap((j, i) => (junto(j) === n ? [i] : [])));
   }
   const perdieron = new Set(e.caidos.flat());
   const quedan = e.jugadores.flatMap((_, i) => (perdieron.has(i) || e.jugadores[i]!.en === 'fuera' ? [] : [i]));

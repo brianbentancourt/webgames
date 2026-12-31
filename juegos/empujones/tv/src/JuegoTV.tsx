@@ -4,12 +4,13 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { MALDADES, MINIJUEGOS, cara, lista, type JugadorVista, type Suceso, type VistaConMesa } from '@empujones/core';
+import { MALDADES, MINIJUEGOS, cara, lista, porPuntos, type JugadorVista, type MinijuegoId, type Suceso, type VistaConMesa } from '@empujones/core';
 import { Macaco } from '../../../asado/tv/src/VerMacaco.js';
 import { EN_EL_CELU } from './conexion.js';
 import type { Cinta } from './cinta.js';
 import { Confeti, useContado } from './efectos.js';
 import { Pista } from './Pista.js';
+import { TableroTV } from './TableroTV.js';
 import { useRestante } from './reloj.js';
 import { sonidos } from './sonido.js';
 
@@ -55,6 +56,8 @@ function useMecha(cinta: Cinta, corre: boolean) {
   }, [cinta, corre]);
 }
 
+const JUNTA: Partial<Record<MinijuegoId, string>> = { manotazo: '🌭', pelotazo: '🥎', bondi: '🚌', carpincho: '⏱️' };
+
 function Ficha({ j, vista }: { j: JugadorVista; vista: VistaConMesa }) {
   const { emoji, color } = cara(j.aspecto);
   // Con mucha gente solo entra el dibujito.
@@ -66,9 +69,10 @@ function Ficha({ j, vista }: { j: JugadorVista; vista: VistaConMesa }) {
         ? [MALDADES[j.maldad].emoji, MALDADES[j.maldad].nombre]
         : j.en === 'paloma'
           ? ['🐦', 'de paloma']
-          : vista.minijuego === 'manotazo'
-            ? [`🌭 ${j.guardados}`, '']
+          : porPuntos(vista.minijuego)
+            ? [`${JUNTA[vista.minijuego] ?? ''} ${j.guardados}`, '']
             : ['', ''];
+  const conTablero = vista.modo === 'tablero';
   return (
     <li className={`tanque-ficha ${j.en === 'pista' ? '' : 'roto'}`} style={{ '--color': color } as React.CSSProperties}>
       <span className="ficha-cara">{emoji}</span>
@@ -76,7 +80,10 @@ function Ficha({ j, vista }: { j: JugadorVista; vista: VistaConMesa }) {
       <small className="ficha-nota">
         {dibujo} <span>{nota}</span>
       </small>
-      <strong key={j.puntos}>{j.puntos}</strong>
+      <strong key={j.puntos}>
+        {j.puntos}
+        {conTablero && <i>🏆</i>}
+      </strong>
     </li>
   );
 }
@@ -163,6 +170,46 @@ function Tabla({ vista }: { vista: VistaConMesa }) {
   );
 }
 
+/** Con tablero, lo que importa de cómo salió son los pasos. */
+function Pasos({ vista }: { vista: VistaConMesa }) {
+  const orden = [...vista.mesa.jugadores].sort((a, b) => a.puesto - b.puesto);
+  return (
+    <div className="velo">
+      <h2 className="intro-titulo">Al tablero</h2>
+      <ol className="podio">
+        {orden.map((j) => (
+          <li key={j.id} className={j.puesto === 1 ? 'primero' : ''} style={{ animationDelay: `${j.puesto * 90}ms` }}>
+            <span>{j.puesto}º</span>
+            <Macaco aspecto={j.aspecto} className="podio-macaco" />
+            <span className="podio-nombre">{j.nombre}</span>
+            {j.enRonda > 0 && <em>+🎁</em>}
+            <strong className="podio-pasos">{j.pasos} 👣</strong>
+          </li>
+        ))}
+      </ol>
+      <p className="tabla-sigue">Cuanto mejor te fue, más pasos. Y un objeto para quien peor salió 🎁</p>
+    </div>
+  );
+}
+
+function Desempate({ vista }: { vista: VistaConMesa }) {
+  const van = vista.desempate!.map((i) => vista.mesa.jugadores[i]!);
+  return (
+    <div className="velo">
+      <h2 className="final-titulo">¡Empate!</h2>
+      <div className="desempate">
+        {van.map((j) => (
+          <div key={j.id}>
+            <Macaco aspecto={j.aspecto} className={van.length > 5 ? 'desempate-chico' : 'maldad-macaco'} />
+            <strong>{j.nombre}</strong>
+          </div>
+        ))}
+      </div>
+      <p className="tabla-sigue">Lo definen en la terraza: el último en pie gana la partida.</p>
+    </div>
+  );
+}
+
 function Maldecir({ vista }: { vista: VistaConMesa }) {
   const m = vista.maldad!;
   const { jugadores } = vista.mesa;
@@ -218,7 +265,10 @@ function Final({ vista }: { vista: VistaConMesa }) {
               <span>{p.puesto}º</span>
               <Macaco aspecto={j.aspecto} className="podio-macaco" />
               <span className="podio-nombre">{j.nombre}</span>
-              <strong>{p.total}</strong>
+              <strong>
+                {p.total}
+                {vista.modo === 'tablero' && ' 🏆'}
+              </strong>
             </li>
           );
         })}
@@ -259,6 +309,15 @@ const SONIDO: Partial<Record<Suceso['t'], () => void>> = {
   resbala: sonidos.resbala,
   dorado: sonidos.dorado,
   vuelve: sonidos.vuelve,
+  tira: sonidos.tira,
+  pica: sonidos.pica,
+  rompe: sonidos.solto,
+  pelotazo: sonidos.golpe,
+  bondi: sonidos.bocina,
+  arranco: sonidos.arranco,
+  viaja: sonidos.guarda,
+  carpincho: sonidos.papa,
+  escapa: sonidos.solto,
 };
 
 export function JuegoTV({ vista, cinta, codigo }: { vista: VistaConMesa; cinta: Cinta; codigo: string | null }) {
@@ -278,8 +337,10 @@ export function JuegoTV({ vista, cinta, codigo }: { vista: VistaConMesa; cinta: 
           : `🕳️ ${nombre(s.de)} tiró a ${nombre(s.quien)}`
         : s.t === 'explota'
           ? `💥 ${nombre(s.quien)}`
-          : s.t === 'golpe' && s.pegame
-            ? `📌 ${nombre(s.de)} cobró el cartel`
+          : s.t === 'carpincho'
+            ? `🦫 ${nombre(s.quien)} lo agarró`
+            : s.t === 'golpe' && s.pegame
+              ? `📌 ${nombre(s.de)} cobró el cartel`
             : null;
     if (texto !== null) setGrito({ n: ++cuantos.current, texto });
   };
@@ -290,6 +351,8 @@ export function JuegoTV({ vista, cinta, codigo }: { vista: VistaConMesa; cinta: 
     if (fase === 'fin') sonidos.gano();
     if (fase === 'maldad') (vista.maldad?.elegida === null ? sonidos.maldad : sonidos.papelon)();
     if (fase === 'final') sonidos.triunfo();
+    if (fase === 'elegir') sonidos.campana();
+    if (fase === 'desempate') sonidos.maldad();
     if (fase !== 'jugando' && fase !== 'fin') setGrito(null);
     // Cada paso suena una vez: una vista repetida del mismo paso no repite.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -301,14 +364,23 @@ export function JuegoTV({ vista, cinta, codigo }: { vista: VistaConMesa; cinta: 
     return () => clearTimeout(id);
   }, [grito]);
 
+  const clases = `juego ${vista.doble ? 'doble' : ''} ${EN_EL_CELU ? 'en-el-celu' : ''}`;
+  if ((fase === 'elegir' || fase === 'camino') && vista.tablero !== null) {
+    return (
+      <main className={clases}>
+        <TableroTV vista={vista} codigo={codigo} />
+      </main>
+    );
+  }
+  const corta = vista.modo === 'corta';
   return (
-    <main className={`juego ${vista.doble ? 'doble' : ''} ${EN_EL_CELU ? 'en-el-celu' : ''}`}>
+    <main className={clases}>
       <header className="barra">
         <p className="barra-ronda">
-          <strong>{MINIJUEGOS[vista.minijuego].nombre}</strong>
+          <strong>{vista.desempate !== null ? 'Desempate' : MINIJUEGOS[vista.minijuego].nombre}</strong>
           <small>
             {vista.ronda} de {vista.rondas}
-            {vista.doble && ' · ¡vale doble!'}
+            {vista.doble && (corta ? ' · ¡vale doble!' : ' · después, copas x2')}
             {codigo && ` · sala ${codigo}`}
           </small>
         </p>
@@ -337,7 +409,8 @@ export function JuegoTV({ vista, cinta, codigo }: { vista: VistaConMesa; cinta: 
         </ul>
       )}
 
-      {fase === 'tabla' && <Tabla vista={vista} />}
+      {fase === 'tabla' && (corta ? <Tabla vista={vista} /> : <Pasos vista={vista} />)}
+      {fase === 'desempate' && <Desempate vista={vista} />}
       {fase === 'maldad' && vista.maldad && <Maldecir vista={vista} />}
       {fase === 'final' && vista.final && <Final vista={vista} />}
     </main>

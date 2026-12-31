@@ -27,7 +27,36 @@ export const TIEMPOS = {
   /** Tres, dos, uno. */
   listos: 2_400,
   revanchaSinEsperar: 8_000,
+
+  /* El tablero */
+  /** Cuántos pasos ganó cada uno. */
+  pasos: 5_000,
+  /** La primera vez hay que entender el tablero. */
+  primeraJugada: 25_000,
+  jugada: 16_000,
+  escenaCorta: 1_100,
+  escena: 1_500,
+  escenaLarga: 2_600,
+  /** Un casillero. */
+  paso: 340,
+  respiro: 900,
+  desempate: 4_500,
 } as const;
+
+export const TABLERO = {
+  rondas: 6,
+  /** En la partida corta, sin tablero. */
+  minijuegosCorta: 3,
+  mochila: 2,
+  /** Desde cuántos hay tres copas en vez de dos. */
+  mesaGrande: 8,
+  guante: 3,
+  zapatillas: 3,
+} as const;
+
+/** Pasos por puesto. Del cuarto en adelante, 3. */
+export const PASOS = [6, 5, 4, 3] as const;
+export const pasosDe = (puesto: number): number => PASOS[Math.min(puesto, PASOS.length) - 1]!;
 
 /** Distancias en baldosas, tiempos en segundos. */
 export const REGLAS = {
@@ -75,6 +104,43 @@ export const REGLAS = {
     plato: 0.95,
     alcance: 0.75,
     dorado: { faltan: 10, vale: 5 },
+  },
+
+  /** Sale de Rebote: sus mapas y sus pelotas que pican. */
+  pelotazo: {
+    dura: 35,
+    velocidad: 9,
+    radio: 0.17,
+    recarga: 0.75,
+    rebotes: 2,
+    vida: 2.4,
+    /** La propia recién vuelve en contra después de picar y de este rato. */
+    propia: 0.5,
+    inmune: 1.1,
+    vale: { directo: 1, rebote: 2, propia: -1 },
+    ayuda: { angulo: 0.26, alcance: 10 },
+  },
+  /** Sale de «Se llenó el bondi». */
+  bondi: {
+    viajes: 5,
+    espera: 5.2,
+    pausa: 1.1,
+    /** Qué parte de la mesa entra. En el último, menos. */
+    entran: 0.6,
+    entranUltimo: 0.4,
+    ancho: 3.8,
+    alto: 2.4,
+  },
+  /** Sale del Gran Premio Carpincho. */
+  carpincho: {
+    dura: 35,
+    velocidad: 3.9,
+    alcance: 0.85,
+    peso: 0.9,
+    /** Al que se le escapó no le vuelve enseguida. */
+    veda: 1.2,
+    vuela: 7,
+    mesaGrande: 7,
   },
 
   maldades: { cabezon: 1.5, fideo: 0.5, alReves: 10, pegame: 2 },

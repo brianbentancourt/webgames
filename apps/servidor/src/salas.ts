@@ -47,6 +47,8 @@ export interface Sala {
   asientos: Map<string, Asiento>;
   /** Completar la mesa con bots. */
   bots: boolean;
+  /** Qué partida eligieron, en los juegos que tienen más de una. */
+  modo?: string;
   creadaEn: number;
   partida?: Estado;
   /** Cuenta regresiva de "todos listos" antes de que exista `partida`. */

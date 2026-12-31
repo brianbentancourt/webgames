@@ -1,4 +1,4 @@
-/** Movimiento, empujones y bordes: igual en los tres minijuegos. */
+/** Movimiento, empujones y bordes: igual en todos los minijuegos. */
 
 import { REGLAS, PULSOS, pulsos } from './config.js';
 import { jugando, type EstadoPartida, type Jugador, type Punto, type Rect } from './estado.js';

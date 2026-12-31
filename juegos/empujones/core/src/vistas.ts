@@ -5,8 +5,10 @@
 
 import type { Aspecto } from '@asado/core';
 import { PULSOS } from './config.js';
-import { elMinijuego, esUltimo, tienePapa, type Aviso, type EstadoPartida, type Fase, type JugadorId, type Maldad, type MinijuegoId, type Punto, type Rect, type Suceso } from './estado.js';
+import { conTablero, elMinijuego, esUltimo, tieneCarpincho, tienePapa, type Aviso, type EstadoPartida, type Fase, type JugadorId, type Maldad, type MinijuegoId, type Modo, type ObjetoId, type Punto, type Rect, type Suceso } from './estado.js';
 import { faltanVotar } from './maquina.js';
+import { pasajeros } from './prestados.js';
+import type { Pelicula } from './tablero.js';
 import { premios, ranking, type Premio, type Puesto } from './premios.js';
 
 export interface Contexto {
@@ -24,8 +26,13 @@ export interface JugadorVista {
   /** Los del último minijuego, y en qué puesto salió. */
   enRonda: number;
   puesto: number;
-  /** Chorizos en el plato. */
+  /** Chorizos, pelotazos, viajes o segundos: lo que se junte en este. */
   guardados: number;
+  /** Con tablero: su casillero, los pasos que ganó, lo que lleva y si ya eligió. */
+  pos: number;
+  pasos: number;
+  objetos: ObjetoId[];
+  eligio: boolean;
   en: 'pista' | 'cayendo' | 'paloma' | 'fuera';
   dormido: boolean;
   maldad: Maldad | null;
@@ -39,6 +46,8 @@ export interface Cuadro {
   gente: [number, number, number, number, number, number, number, number][];
   /** Qué tan cerca está de explotar la papa, de 0 a 100. */
   mecha: number;
+  /** Pelotas y carpinchos sueltos: [id, x, y, vx, vy, de quién]. */
+  sueltos: [number, number, number, number, number, number][];
   sucesos: Suceso[];
 }
 
@@ -63,7 +72,21 @@ export interface MesaTV {
   /** [id, x, y, vale] */
   chorizos: [number, number, number, number][];
   platos: Punto[];
+  mapa: string;
+  /** Con quiénes viajan si arrancara ahora. */
+  bondis: { id: number; rect: Rect; entran: number; suben: number[] }[];
+  /** Milisegundos hasta que arranquen. */
+  salenMs: number;
+  viaje: number;
+  /** Quiénes llevan un carpincho. */
+  carpinchos: number[];
   jugadores: JugadorVista[];
+}
+export interface TableroVista {
+  copas: number[];
+  bananas: number[];
+  /** Solo mientras caminan. El resto de la vista ya es como queda. */
+  pelicula: Pelicula | null;
 }
 
 export interface Voto {
@@ -81,6 +104,11 @@ export interface MaldadVista {
 interface VistaComun {
   fase: Fase;
   paso: number;
+  modo: Modo;
+  /** Falta en la partida corta. */
+  tablero: TableroVista | null;
+  /** Los que definen en el sumo final. */
+  desempate: number[] | null;
   /** De 1 a `rondas`. */
   ronda: number;
   rondas: number;
@@ -102,7 +130,7 @@ export type VistaTV = VistaConMesa | { paso: number; cuadro: Cuadro; mesa: null 
 
 export interface VistaJugador extends VistaComun {
   jugadores: JugadorVista[];
-  yo: { id: JugadorId; asiento: number; papa: boolean; carga: number; puesto: number; aviso: Aviso | null };
+  yo: { id: JugadorId; asiento: number; papa: boolean; carpincho: boolean; viaja: boolean; carga: number; puesto: number; aviso: Aviso | null };
   final: { puesto: number; de: number; ranking: Puesto[]; todos: Premio[]; voto: Voto } | null;
 }
 
@@ -113,6 +141,9 @@ const voto = (e: EstadoPartida): Voto => ({ otraVez: e.otraVez, faltan: faltanVo
 const comun = (e: EstadoPartida, ctx: Contexto): VistaComun => ({
   fase: e.fase,
   paso: e.paso,
+  modo: e.modo,
+  tablero: conTablero(e) ? { copas: e.copas, bananas: e.bananas, pelicula: e.pelicula } : null,
+  desempate: e.desempate,
   ronda: e.ronda + 1,
   rondas: e.orden.length,
   minijuego: elMinijuego(e),
@@ -127,6 +158,7 @@ const jugadores = (e: EstadoPartida, ctx: Contexto): JugadorVista[] =>
   e.jugadores.map((j, asiento) => ({
     id: j.id, nombre: j.nombre, asiento, aspecto: j.aspecto, bot: j.bot,
     puntos: j.puntos, enRonda: j.enRonda, puesto: j.puesto, guardados: j.guardados,
+    pos: j.pos, pasos: j.pasos, objetos: j.objetos, eligio: j.jugada !== null,
     en: j.en, dormido: j.dormido, maldad: j.maldad,
     conectado: j.bot || (ctx.conectados?.has(j.id) ?? true),
   }));
@@ -142,6 +174,10 @@ function cuadro(e: EstadoPartida): Cuadro {
       return [[i, cien(j.x), cien(j.y), cien(j.a), marcas, cien(j.vx), cien(j.vy), j.carga.length]];
     }),
     mecha: e.papas.length > 0 && e.fase === 'jugando' ? Math.round(100 * (1 - e.mecha / e.mechaEntera)) : 0,
+    sueltos: [
+      ...e.pelotas.map((b): Cuadro['sueltos'][number] => [b.id, cien(b.x), cien(b.y), cien(b.vx), cien(b.vy), b.de]),
+      ...e.carpinchos.filter((c) => c.quien === null).map((c): Cuadro['sueltos'][number] => [c.id, cien(c.x), cien(c.y), cien(c.vx), cien(c.vy), -1]),
+    ],
     sucesos: e.sucesos.map((s) => ({ ...s, x: cien(s.x) / 100, y: cien(s.y) / 100 })),
   };
 }
@@ -159,6 +195,11 @@ export function proyectarTV(e: EstadoPartida, ctx: Contexto): VistaTV {
       charcos: e.charcos.map((c) => [c.id, cien(c.x), cien(c.y)]),
       chorizos: e.chorizos.map((c) => [c.id, cien(c.x), cien(c.y), c.vale]),
       platos: e.platos,
+      mapa: e.mapa,
+      bondis: e.bondis.map((b, k) => ({ ...b, suben: pasajeros(e, k) })),
+      salenMs: e.bondis.length > 0 ? enMs(e.salen) : 0,
+      viaje: e.viaje,
+      carpinchos: e.carpinchos.flatMap((c) => (c.quien === null ? [] : [c.quien])),
       jugadores: jugadores(e, ctx),
     },
     final: e.fase === 'final' ? { ranking: ranking(e), premios: premios(e), voto: voto(e) } : null,
@@ -174,7 +215,7 @@ export function proyectarJugador(e: EstadoPartida, id: JugadorId, ctx: Contexto)
   return {
     ...comun(e, ctx),
     jugadores: jugadores(e, ctx),
-    yo: { id, asiento, papa: tienePapa(e, asiento), carga: yo.carga.length, puesto, aviso: yo.aviso },
+    yo: { id, asiento, papa: tienePapa(e, asiento), carpincho: tieneCarpincho(e, asiento), viaja: e.bondis.some((_, k) => pasajeros(e, k).includes(asiento)), carga: yo.carga.length, puesto, aviso: yo.aviso },
     final: e.fase === 'final' ? { puesto, de: orden.length, ranking: orden, todos: premios(e), voto: voto(e) } : null,
   };
 }
