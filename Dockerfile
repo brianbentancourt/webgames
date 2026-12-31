@@ -23,6 +23,9 @@ COPY juegos/carpinchos/control/package.json juegos/carpinchos/control/
 COPY juegos/colado/core/package.json juegos/colado/core/
 COPY juegos/colado/tv/package.json juegos/colado/tv/
 COPY juegos/colado/control/package.json juegos/colado/control/
+COPY juegos/empujones/core/package.json juegos/empujones/core/
+COPY juegos/empujones/tv/package.json juegos/empujones/tv/
+COPY juegos/empujones/control/package.json juegos/empujones/control/
 COPY juegos/naval/core/package.json juegos/naval/core/
 COPY juegos/naval/tv/package.json juegos/naval/tv/
 COPY juegos/naval/control/package.json juegos/naval/control/

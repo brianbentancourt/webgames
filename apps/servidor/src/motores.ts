@@ -8,6 +8,7 @@ import * as avalancha from '@avalancha/core';
 import * as bondi from '@bondi/core';
 import * as carpinchos from '@carpinchos/core';
 import * as colado from '@colado/core';
+import * as empujones from '@empujones/core';
 import * as naval from '@naval/core';
 import * as rebote from '@rebote/core';
 import * as salvese from '@salvese/core';
@@ -32,6 +33,7 @@ export type Entrante =
   | bondi.MensajeEntrante
   | carpinchos.MensajeEntrante
   | colado.MensajeEntrante
+  | empujones.MensajeEntrante
   | naval.MensajeEntrante;
 
 export type Comando =
@@ -266,6 +268,26 @@ export const MOTORES = {
     },
     proyectarTV: (e, ctx) => asado.proyectarTV(e as asado.EstadoPartida, ctx),
     proyectarJugador: (e, id, ctx) => asado.proyectarJugador(e as asado.EstadoPartida, id, ctx),
+  },
+  empujones: {
+    ruta: '/ws/empujones',
+    version: empujones.VERSION_PROTOCOLO,
+    limites: empujones.LIMITES,
+    nombresBot: ['Tuerca', 'Chispa', 'Pampa'],
+    leer: empujones.leerEntrante,
+    jugada: (m, jugador) => {
+      if (m.t === 'palanca') return { t: 'palanca', jugador, x: m.x, y: m.y } as Comando;
+      if (m.t === 'empujar') return { t: 'empujar', jugador } as Comando;
+      if (m.t === 'maldad') return { t: 'maldad', jugador, cual: m.cual } as Comando;
+      return null;
+    },
+    reducir: (e, c) => empujones.reducir(e as empujones.EstadoPartida | null, c as empujones.Comando),
+    marcador: (e) => {
+      const p = e as empujones.EstadoPartida;
+      return { fase: p.fase, puntos: p.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, puntos: j.puntos })) };
+    },
+    proyectarTV: (e, ctx) => empujones.proyectarTV(e as empujones.EstadoPartida, ctx),
+    proyectarJugador: (e, id, ctx) => empujones.proyectarJugador(e as empujones.EstadoPartida, id, ctx),
   },
 } satisfies Record<string, Motor>;
 

@@ -111,6 +111,15 @@ export const JUEGOS: readonly FichaJuego[] = [
     estado: 'jugable',
     carpeta: 'asado',
   },
+  {
+    id: 'empujones',
+    nombre: 'A los empujones',
+    resumen: 'Minijuegos cortos con un solo botón: empujar. El último le elige una maldad al primero.',
+    jugadores: '1 a 10',
+    minutos: 4,
+    estado: 'jugable',
+    carpeta: 'empujones',
+  },
 ];
 
 /**

@@ -23,7 +23,7 @@ export interface Asiento {
   socket: WebSocket | null;
   /** La sala cambió de juego y este celu todavía no llegó: ni se lo espera ni juega hasta que venga. */
   porVenir?: true;
-  /** Cómo eligió verse. Hoy solo se elige en «Todos al asado». */
+  /** Cómo eligió verse. Se elige en «Todos al asado» y en «A los empujones». */
   aspecto?: Aspecto;
   /** Cuándo mandó la última reacción, para que nadie tape la pantalla a toques. */
   reaccionoEn?: number;

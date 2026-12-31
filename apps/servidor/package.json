@@ -17,6 +17,7 @@
     "@bondi/core": "workspace:*",
     "@carpinchos/core": "workspace:*",
     "@colado/core": "workspace:*",
+    "@empujones/core": "workspace:*",
     "@naval/core": "workspace:*",
     "@unamas/core": "workspace:*",
     "ws": "^8.18.0",

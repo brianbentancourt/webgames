@@ -639,3 +639,14 @@ Es el primero en el que ganan o pierden todos: para el historial, si llegaron, g
   60 veces por segundo y nadie mira el estado anterior.
 - **Sin bots,** como en El Colado: lo divertido es ponerse de acuerdo.
 - **Se calienta antes de que corra el fuego,** con los botones andando: explicarlos en la tele no alcanza.
+
+### D40 — «A los empujones»: un solo verbo, y el que pierde sigue jugando
+
+Varios minijuegos en una partida (`juegos/empujones`), con el joystick de Rebote y los macacos del asado.
+
+- **El botón siempre empuja.** Cada minijuego cambia el lugar y cómo se gana, no los controles: así
+  uno nuevo se explica en una línea.
+- **Se practica antes de que cuente,** en el mismo lugar y con la explicación abajo.
+- **El que cae vuelve como paloma** y molesta desde arriba. Con diez, si no, la mitad mira.
+- **El último le elige una maldad al primero.** Acerca el puntaje, y es una excusa para pelearse.
+- **El aspecto es uno solo** para los dos juegos que lo usan: el celu lo guarda una vez.
